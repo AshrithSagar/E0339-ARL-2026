@@ -113,3 +113,61 @@ Optimal policy \(
     \func{J}{\boldsymbol{\pi}}
     , \forall \boldsymbol{\pi} \in \boldsymbol{\Pi}
 \).
+
+\chapter{Markov decision process}
+
+\section{Finite-horizon finite state-action Markov decision process}
+
+A stochastic process.
+
+Defined by
+\begin{enumerate}
+    \item State space \( \mathcal{S} \),
+    \item Action space \( \mathcal{A} \),
+    \item Initial state distribution \( \mathscr{S} \),
+    \item Transition kernels/probabilities \( \set{P_t}_{t = 0}^{T} \),
+    \item Single-stage costs \( \set{C_t}_{t = 0}^{T} \),
+    \item Terminal cost \( C_{T+1} \).
+\end{enumerate}
+
+\begin{equation}
+    \func{\phi_t}{h_t}
+    =
+    s_t
+\end{equation}
+\begin{equation}
+    \func{\mathscr{S}}{s}
+    =
+    \func{\mathbb{P}}{S_s = s}
+    , \quad
+    \forall s \in \mathcal{S}
+\end{equation}
+\begin{equation}
+    \func{\mathbb{P}}{S_{t+1} = s' \given H_t = h_t, A_t = a_t}
+    =
+    \func{\mathbb{P}}{S_{t+1} = s' \given S_t = s_t, A_t = a_t}
+    =
+    \func{P_t}{s' \given s_t, a_t}
+\end{equation}
+
+Cost decomposition
+\begin{equation}
+    C(O_T)
+    =
+    \sum_{k=0}^{T} C_k(S_k, A_k)
+    +
+    C_{T+1}(S_{T+1})
+\end{equation}
+
+\section{Infinite horizon Markov decision process}
+
+Exponential discounting,
+\begin{equation}
+    \sum_{t=0}^{\infty} \gamma^t \func{C}{S_t, A_t}
+\end{equation}
+
+Bellman operator.
+
+Hyperbolic discounting.
+
+Quasi-hyperbolic discounting.
