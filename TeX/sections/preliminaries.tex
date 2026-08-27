@@ -1,2 +1,115 @@
 
-\chapter{Reinforcement learning}
+\part{Reinforcement learning}
+
+\chapter{Single-stage decision making}
+
+\chapter{Multi-stage decision making}
+
+Rough notation:-
+Uppercase: Random variable,
+Lowercase: Realisation,
+Bold: Vectored.
+
+\begin{equation}
+    W_0 \rightarrow
+    %
+    Y_1 \rightarrow
+    A_1 \rightarrow
+    W_1 \rightarrow
+    %
+    Y_2 \rightarrow
+    A_2 \rightarrow
+    W_2 \rightarrow
+    %
+    \dots
+    %
+    Y_T \rightarrow
+    A_T \rightarrow
+    W_T
+\end{equation}
+\( W_t \): Primitive noise/uncertainty variables,
+\( Y_t \): Observations,
+\( A_t \): Actions,
+\( T \geq 1 \).
+
+\begin{equation}
+    O_t
+    =
+    (H_t, A_t, W_t)
+    , \qquad
+    H_t
+    =
+    (W_{0 : t-1}, Y_{1 : t}, A_{1 : t-1})
+\end{equation}
+\( O_t \): Outcomes,
+\( H_t \): History available at time \( t \).
+
+\begin{equation}
+    \mathcal{H}_t
+    =
+    \mathcal{W}^t
+    \times
+    \mathcal{Y}^t
+    \times
+    \mathcal{A}^{t-1}
+\end{equation}
+
+Cost \( C(O_t): \mathcal{O}_t \to \R \).
+
+Policy \( \boldsymbol{\pi} \),
+with \( \pi_t: \mathcal{H}_t \to \mathcal{A} \),
+\begin{equation}
+    \boldsymbol{\pi} = (\pi_1, \pi_2, \cdots, \pi_T)
+\end{equation}
+
+\section{Backward dynamic programming}
+
+Value function
+\( J: \boldsymbol{\Pi} \to \R \),
+\begin{equation}
+    J(\boldsymbol{\pi})
+    =
+    \E^{\boldsymbol{\pi}}{C(O_T)}
+\end{equation}
+
+\begin{equation}
+    \func{Q_T^\star}{h_T, a_T}
+    =
+    \E{C(h_T, a_T, W_T) \given H_T = h_T}
+\end{equation}
+\begin{equation}
+    \func{V_T^\star}{h_T}
+    =
+    \min_{a_T \in \mathcal{A}}{\func{Q_T^\star}{h_T, a_T}}
+\end{equation}
+\begin{equation}
+    \func{\pi_T^\star}{h_T}
+    \in
+    \argmin_{a_T \in \mathcal{A}}{\func{Q_T^\star}{h_T, a_T}}
+\end{equation}
+
+For \( t \in \set{T-1, \dots, 1} \),
+\begin{equation}
+    \func{Q_t^\star}{h_t, a_t}
+    =
+    \E{\func{V_{t+1}^\star}{H_{t+1}} \given H_t = h_t, A_t = a_t}
+\end{equation}
+\begin{equation}
+    \func{V_t^\star}{h_t}
+    =
+    \min_{a_t \in \mathcal{A}}{\func{Q_t^\star}{h_t, a_t}}
+\end{equation}
+\begin{equation}
+    \func{\pi_t^\star}{h_t}
+    \in
+    \argmin_{a_t \in \mathcal{A}}{\func{Q_t^\star}{h_t, a_t}}
+\end{equation}
+
+Optimal policy \(
+    \boldsymbol{\pi}^\star = (\pi_1^\star, \pi_2^\star, \cdots, \pi_T^\star)
+\), in the sense that \(
+    \func{J}{\boldsymbol{\pi}^\star}
+    \leq
+    \func{J}{\boldsymbol{\pi}}
+    , \forall \boldsymbol{\pi} \in \boldsymbol{\Pi}
+\).

@@ -45,5 +45,7 @@
 \newcommand{\smalloh}[1]{\func{{\scriptstyle\calO}}{#1}}
 \newcommand{\bigoh}[1]{\func{\calO}{#1}}
 
+\NewDocumentCommand{\E}{e{^_}m}{\mathbb{E}\IfValueT{#1}{^{#1}}\IfValueT{#2}{_{#2}}\bbrac{#3}}
+
 \newcommand{\half}{{\frac{1}{2}}}
 \newcommand{\zero}{{\mathbf{0}}}
