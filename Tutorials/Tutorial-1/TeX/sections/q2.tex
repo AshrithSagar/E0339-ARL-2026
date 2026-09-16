@@ -1,3 +1,29 @@
 \section*{Question 2}
 
+Consider a finite MDP and a fixed stationary Markov policy $\pi$.
+Let $r_{\pi} \in \mathbb{R}^{|\mathcal{S}|}$ and $P_{\pi}$ denote the induced reward vector and transition matrix.
+Let
+\[
+    D(t)=
+    \begin{cases}1, & t=0, \\ \beta \gamma^{t}, & t \geq 1,
+    \end{cases}
+\]
+denote the quasi-hyperbolic discounting, where $\beta \in(0,1]$ and $\gamma \in(0,1)$.
+Define the quasi-hyperbolically discounted value of $\pi$ by
+\[
+    U^{\pi}(s):=\mathbb{E}_{s}^{\pi}\left[R\left(S_{0}, A_{0}\right)+\beta \sum_{t=1}^{\infty} \gamma^{t} R\left(S_{t}, A_{t}\right)\right] .
+\]
+\begin{itemize}
+    \item[(a)] Show that $U^{\pi}$ satisfies
+        \[
+            U^{\pi}=r_{\pi}+\gamma P_{\pi} U^{\pi}-(1-\beta) \gamma P_{\pi} r_{\pi} .
+        \]
+    \item[(b)] Define
+        \[
+            \mathcal{H}_{\pi}(U):=r_{\pi}+\gamma P_{\pi} U-(1-\beta) \gamma P_{\pi} r_{\pi} .
+        \]
+        Show that $\mathcal{H}_{\pi}$ is a $\gamma$-contraction in $\|\cdot\|_{\infty}$.
+    \item[(c)] Conclude that $\mathcal{H}_{\pi}$ admits a unique fixed point and that this fixed point is $U^{\pi}$.
+\end{itemize}
+
 \subsection*{Solution}

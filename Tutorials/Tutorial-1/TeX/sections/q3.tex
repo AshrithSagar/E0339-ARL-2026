@@ -1,3 +1,42 @@
 \section*{Question 3}
 
+Consider a one-state decision process.
+At every time $t$, the state is $s$ and the decision maker chooses one of two actions, $S$ and $R$.
+The one-stage reward distributions are
+\[
+    R(\mathrm{~S})=1 \quad \text { almost surely },
+\]
+and
+\[
+    R(\mathrm{R})=
+    \begin{cases}0, & \text { with probability } 1 / 2, \\ 4, & \text { with probability } 1 / 2 .
+    \end{cases}
+\]
+Assume that the rewards generated at different times are independent conditional on the chosen actions.
+Let
+\[
+    \gamma=\frac{1}{2}, \quad \lambda=\log 2
+\]
+and consider the direct entropic-risk objective
+\[
+    \mathcal{E}_{\lambda}\left[\sum_{t=0}^{\infty} \gamma^{t} R\left(A_{t}\right)\right] .
+\]
+\begin{itemize}
+    \item[(a)] For a deterministic sequence of actions $\left(a_{0}, a_{1}, \ldots\right)$, show that
+        \[
+            \mathcal{E}_{\lambda}\left[\sum_{t=0}^{\infty} \gamma^{t} R\left(a_{t}\right)\right]=\sum_{t=0}^{\infty} \gamma^{t} \mathcal{E}_{\lambda \gamma^{t}}\left[R\left(a_{t}\right)\right] .
+        \]
+    \item[(b)]
+        \[
+            \mathcal{E}_{\lambda}[R(\mathrm{~S})] \quad \text { and } \quad \mathcal{E}_{\lambda}[R(\mathrm{R})],
+        \]
+        and determine the optimal action at time $t=0$.
+    \item[(c)] Compute
+        \[
+            \mathcal{E}_{\gamma \lambda}[R(\mathrm{~S})] \quad \text { and } \quad \mathcal{E}_{\gamma \lambda}[R(\mathrm{R})],
+        \]
+        and determine the action at time $t=1$ prescribed by a policy that is optimal when evaluated at time $t=0$.
+    \item[(d)] Using the fact that $\mathcal{E}_{\eta}[R(\mathrm{R})]$ increases as $\eta>0$ decreases, determine an optimal policy for all $t \geq 0$.
+\end{itemize}
+
 \subsection*{Solution}

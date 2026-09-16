@@ -1,3 +1,40 @@
 \section*{Question 4}
 
+Consider a finite discounted MDP with discount factor $\gamma \in(0,1)$.
+For a stationary deterministic Markov policy $\pi$, define
+\[
+    \left(T_{\pi} V\right)(s):=r(s, \pi(s))+\gamma \sum_{s^{\prime} \in \mathcal{S}} P\left(s^{\prime} \mid s, \pi(s)\right) V\left(s^{\prime}\right),
+\]
+and define the Bellman optimality operator
+\[
+    (T V)(s):=\max _{a \in \mathcal{A}}\left\{r(s, a)+\gamma \sum_{s^{\prime} \in \mathcal{S}} P\left(s^{\prime} \mid s, a\right) V\left(s^{\prime}\right)\right\} .
+\]
+Let $\pi$ be a stationary deterministic policy, and let $\mu$ be greedy with respect to $Q^{\pi}$, i.e.,
+\[
+    \mu(s) \in \arg \max _{a \in \mathcal{A}} Q^{\pi}(s, a), \quad s \in \mathcal{S} .
+\]
+Equivalently,
+\[
+    T_{\mu} V^{\pi}=T V^{\pi} .
+\]
+\begin{itemize}
+    \item[(a)] Show that
+        \[
+            T_{\mu} V^{\pi} \geq V^{\pi} .
+        \]
+    \item[(b)] Using the monotonicity of $T_{\mu}$, show that
+        \[
+            T_{\mu}^{n} V^{\pi} \geq V^{\pi} \quad \text { for every } n \geq 1 .
+        \]
+    \item[(c)] Use the contraction property of $T_{\mu}$ to conclude that
+        \[
+            V^{\mu} \geq V^{\pi} .
+        \]
+    \item[(d)] Suppose now that $\pi$ is greedy with respect to its own $Q$ - value function, i.e.,
+        \[
+            T_{\pi} V^{\pi}=T V^{\pi} .
+        \]
+        Show that $\pi$ is an optimal policy.
+\end{itemize}
+
 \subsection*{Solution}

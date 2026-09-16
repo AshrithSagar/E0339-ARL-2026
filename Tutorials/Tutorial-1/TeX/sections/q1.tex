@@ -1,3 +1,27 @@
 \section*{Question 1}
 
+For a bounded random variable $X$ and $\lambda \neq 0$, define
+\[
+    \mathcal{E}_{\lambda}[X]:=-\frac{1}{\lambda} \log \mathbb{E}\left[e^{-\lambda X}\right] .
+\]
+Prove the following properties.
+\begin{itemize}
+    \item[(a)] \textbf{Monotonicity:} If $X \leq Y$ almost surely, then
+        \[
+            \mathcal{E}_{\lambda}[X] \leq \mathcal{E}_{\lambda}[Y] .
+        \]
+    \item[(b)] \textbf{Translation equivariance:} For every $c \in \mathbb{R}$,
+        \[
+            \mathcal{E}_{\lambda}[X+c]=\mathcal{E}_{\lambda}[X]+c .
+        \]
+    \item[(c)] \textbf{Scaling:} For every $c>0$,
+        \[
+            \mathcal{E}_{\lambda}[c X]=c \mathcal{E}_{c \lambda}[X] .
+        \]
+    \item[(d)] Deduce that, for $\gamma \in(0,1)$,
+        \[
+            \mathcal{E}_{\lambda}[r+\gamma X]=r+\gamma \mathcal{E}_{\gamma \lambda}[X] .
+        \]
+\end{itemize}
+
 \subsection*{Solution}
