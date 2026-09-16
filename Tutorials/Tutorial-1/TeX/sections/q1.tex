@@ -25,3 +25,87 @@ Prove the following properties.
 \end{itemize}
 
 \subsection*{Solution}
+
+\subsubsection*{(a) Monotonicity}
+
+Since $X \leq Y$ almost surely, multiplying by $-\lambda$ gives
+\begin{itemize}
+    \item If $\lambda > 0$: $-\lambda X \geq -\lambda Y \implies e^{-\lambda X} \geq e^{-\lambda Y} \implies \mathbb{E}[e^{-\lambda X}] \geq \mathbb{E}[e^{-\lambda Y}]$
+    \item If $\lambda < 0$: $-\lambda X \leq -\lambda Y \implies e^{-\lambda X} \leq e^{-\lambda Y} \implies \mathbb{E}[e^{-\lambda X}] \leq \mathbb{E}[e^{-\lambda Y}]$
+\end{itemize}
+where we note that the exponential function \( f(t) = e^{-\lambda t} \) is strictly decreasing for \( \lambda > 0 \) and strictly increasing for \( \lambda < 0 \), and that taking expectations preserves inequalities.
+
+Taking the natural logarithm (strictly increasing) preserves these respective inequalities,
+\begin{itemize}
+    \item If $\lambda > 0$: $\log \mathbb{E}[e^{-\lambda X}] \geq \log \mathbb{E}[e^{-\lambda Y}]$
+    \item If $\lambda < 0$: $\log \mathbb{E}[e^{-\lambda X}] \leq \log \mathbb{E}[e^{-\lambda Y}]$
+\end{itemize}
+
+Multiplying by $-\frac{1}{\lambda}$ reverses the inequality when $\lambda > 0$ (since $-\frac{1}{\lambda} < 0$) and preserves it when $\lambda < 0$ (since $-\frac{1}{\lambda} > 0$).
+In both cases,
+\[
+    -\frac{1}{\lambda} \log \mathbb{E}[e^{-\lambda X}]
+    \leq
+    -\frac{1}{\lambda} \log \mathbb{E}[e^{-\lambda Y}]
+    \implies
+    \mathcal{E}_{\lambda}[X]
+    \leq
+    \mathcal{E}_{\lambda}[Y]
+\]
+
+\subsubsection*{(b) Translation equivariance}
+
+\begin{equation*}
+    \mathcal{E}_{\lambda}[X + c]
+    =
+    -\frac{1}{\lambda} \log \mathbb{E}\left[ e^{-\lambda (X + c)} \right]
+    =
+    -\frac{1}{\lambda} \log \mathbb{E}\left[ e^{-\lambda X - \lambda c} \right]
+    =
+    -\frac{1}{\lambda} \log \mathbb{E}\left[ e^{-\lambda X} e^{- \lambda c} \right]
+\end{equation*}
+
+Since \( e^{- \lambda c} \) is a constant, and from the scaling property of the expectation, we then have
+\begin{align*}
+    \implies
+    \mathcal{E}_{\lambda}[X + c]
+    & =
+    -\frac{1}{\lambda} \log\Big( e^{- \lambda c} \; \mathbb{E}\left[ e^{-\lambda X} \right] \Big)
+    =
+    -\frac{1}{\lambda} \Big[ \log e^{-\lambda c} + \log \mathbb{E}\left[ e^{-\lambda X} \right] \Big]
+    \\ & =
+    \frac{-1}{\lambda} (-\lambda c)
+    +
+    \frac{-1}{\lambda} \log \mathbb{E}\left[ e^{-\lambda X} \right]
+    =
+    c
+    +
+    \mathcal{E}_{\lambda}[X]
+    , \qquad
+    \forall c \in \mathbb{R}
+\end{align*}
+
+\subsubsection*{(c) Scaling}
+
+\begin{equation*}
+    \mathcal{E}_{\lambda}[c X]
+    =
+    -\frac{1}{\lambda} \log \mathbb{E}\left[ e^{-\lambda (c X)} \right]
+    =
+    \frac{c}{c} \cdot \frac{-1}{\lambda} \log \mathbb{E}\left[ e^{-(\lambda c) X} \right]
+    =
+    c \cdot \frac{-1}{(\lambda c)} \log \mathbb{E}\left[ e^{-(\lambda c) X} \right]
+    =
+    c \; \mathcal{E}_{c \lambda}[X]
+\end{equation*}
+
+\subsubsection*{(d)}
+
+From the translation equivariance and scaling properties proved above, we have
+\begin{equation*}
+    \mathcal{E}_{\lambda}[r + \gamma X]
+    =
+    r + \mathcal{E}_{\lambda}[\gamma X]
+    =
+    r + \gamma \mathcal{E}_{\gamma \lambda}[X]
+\end{equation*}
