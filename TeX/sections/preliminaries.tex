@@ -1,7 +1,17 @@
 
 \part{Reinforcement learning}
 
+\chapter{Introduction}
+
+\section{Newsvendor problem}
+
+\section{Weather-aware newsvendor problem}
+
+Computing the optimal policy via state-wise optimisation is only polynomial in \( \vert \mathcal{S} \vert \vert \mathcal{A} \vert \).
+
 \chapter{Single-stage decision making}
+
+\section{Bellman backup}
 
 \chapter{Multi-stage decision making}
 
@@ -9,6 +19,15 @@ Rough notation:-
 Uppercase: Random variable,
 Lowercase: Realisation,
 Bold: Vectored.
+
+\begin{equation}
+    Y_t
+    =
+    \func{f_t}{W_{0 : t-1}, A_{1 : t-1}}
+    , \quad
+    t \geq 1
+\end{equation}
+for a given sequence of functions \( \set{f_t}_{t \geq 1} \).
 
 \begin{equation}
     W_0 \rightarrow
@@ -27,9 +46,9 @@ Bold: Vectored.
     A_T \rightarrow
     W_T
 \end{equation}
-\( W_t \): Primitive noise/uncertainty variables,
-\( Y_t \): Observations,
-\( A_t \): Actions,
+\( W_t \): Primitive noise/uncertainty variables / Stochastic input,
+\( Y_t \): Observations / Output,
+\( A_t \): Actions / Controlled input,
 \( T \geq 1 \).
 
 \begin{equation}
@@ -41,7 +60,7 @@ Bold: Vectored.
     =
     (W_{0 : t-1}, Y_{1 : t}, A_{1 : t-1})
 \end{equation}
-\( O_t \): Outcomes,
+\( O_t \): Outcomes of the system,
 \( H_t \): History available at time \( t \).
 
 \begin{equation}
@@ -168,6 +187,12 @@ Exponential discounting,
 
 Bellman operator.
 
-Hyperbolic discounting.
+\chapter{Beyond exponential discounting}
 
-Quasi-hyperbolic discounting.
+\section{Exponential discounting}
+
+\section{Hyperbolic discounting}
+
+\section{Quasi-hyperbolic discounting}
+
+\chapter{Risk-sensitive reinforcement learning}
