@@ -58,3 +58,56 @@ and consider the direct entropic-risk objective
     =
     \sum_{t = 0}^{\infty} \gamma^t \mathcal{E}_{\lambda \gamma^t} [R(a_t)]
 \end{align*}
+
+\subsubsection*{(b)}
+
+At time \( t = 0 \), we have
+\begin{equation*}
+    \mathcal{E}_{\lambda} [R(\mathrm{S})]
+    =
+    -\frac{1}{\lambda} \log \mathbb{E} [e^{-\lambda R(\mathrm{S})}]
+    =
+    -\frac{1}{\lambda} \log e^{-\lambda}
+    =
+    1
+    \implies
+    \mathcal{E}_{\log 2} [R(\mathrm{S})]
+    =
+    1
+\end{equation*}
+\begin{align*}
+    \mathcal{E}_{\lambda} [R(\mathrm{R})]
+    & =
+    -\frac{1}{\lambda} \log \mathbb{E} [e^{-\lambda R(\mathrm{R})}]
+    =
+    -\frac{1}{\lambda} \log \left( \frac{1}{2} e^{-\lambda 0} + \frac{1}{2} e^{-\lambda 4} \right)
+    =
+    -\frac{1}{\lambda} \log \left( \frac{1}{2} + \frac{1}{2} e^{-\lambda 4} \right)
+    \\
+    \implies
+    \mathcal{E}_{\log 2} [R(\mathrm{R})]
+    & =
+    -\frac{1}{\log 2} \log \left( \frac{1}{2} + \frac{1}{2} e^{-4 \log 2} \right)
+    =
+    -\frac{1}{\log 2} \log \left( \frac{1}{2} + \frac{1}{2^5} \right)
+    =
+    \frac{1}{\log 2} \log \left( \frac{32}{17} \right)
+    \\
+    \implies
+    &
+    \mathcal{E}_{\log 2} [R(\mathrm{R})]
+    =
+    5 - \log_{2} 17
+    \implies
+    \mathcal{E}_{\log 2} [R(\mathrm{R})]
+    <
+    1
+\end{align*}
+\begin{equation*}
+    \therefore
+    \mathcal{E}_{\log 2} [R(\mathrm{R})]
+    <
+    \mathcal{E}_{\log 2} [R(\mathrm{S})]
+\end{equation*}
+
+Hence, the optimal action at \( t = 0 \) is \( \mathrm{S} \).
