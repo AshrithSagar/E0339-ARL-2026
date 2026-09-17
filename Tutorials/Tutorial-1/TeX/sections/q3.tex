@@ -40,3 +40,21 @@ and consider the direct entropic-risk objective
 \end{itemize}
 
 \subsection*{Solution}
+
+\subsubsection*{(a)}
+
+\begin{align*}
+    \implies
+    &
+    \mathcal{E}_{\lambda} \left[ \sum_{t = 0}^{\infty} \gamma^t R(a_t) \right]
+    =
+    -\frac{1}{\lambda} \log \mathbb{E}\left[ e^{-\lambda \sum_{t = 0}^{\infty} \gamma^t R(a_t)} \right]
+    =
+    -\frac{1}{\lambda} \log \mathbb{E}\left[ \prod_{t = 0}^{\infty} e^{-\lambda \gamma^t R(a_t)} \right]
+    \\ & =
+    -\frac{1}{\lambda} \log \prod_{t = 0}^{\infty} \mathbb{E}\left[ e^{-\lambda \gamma^t R(a_t)} \right]
+    =
+    \sum_{t = 0}^{\infty} -\frac{1}{\lambda} \log \mathbb{E}\left[ e^{-\lambda \gamma^t R(a_t)} \right]
+    =
+    \sum_{t = 0}^{\infty} \gamma^t \mathcal{E}_{\lambda \gamma^t} [R(a_t)]
+\end{align*}
