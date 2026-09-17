@@ -124,3 +124,57 @@ where we used the monotonicity of \( T_\mu \) when applying it to both sides of 
 \end{equation*}
 
 Can also show this through mathematical induction on \( n \).
+
+\subsubsection*{(c)}
+
+\paragraph{\( T_\mu \) is a \( \gamma \)--contraction under \( {\Vert \cdot \Vert}_{\infty} \) norm:}
+\begin{align*}
+    T_\mu V
+    & =
+    R + \gamma P_\pi V
+    \\
+    \implies
+    T_\mu V - T_\mu W
+    & =
+    \gamma P_\pi [V - W]
+    \\
+    \implies
+    {\Vert T_\mu V - T_\mu W \Vert}_{\infty}
+    & \leq
+    \vert \gamma \vert \; {\Vert P_\pi \Vert}_{\infty} \; {\Vert V - W \Vert}_{\infty},
+    \\ & \leq
+    \gamma {\Vert V - W \Vert}_{\infty},
+    \qquad
+    \because
+    {\Vert P_\pi \Vert}_{\infty} \leq 1
+\end{align*}
+where we used the sub-multiplicative property of \( {\Vert \cdot \Vert}_{\infty} \) norm, that \( P_\pi \) is row-stochastic, and that \( \gamma \in [0, 1] \).
+
+Now, by Banach fixed point theorem, we have that, iterating \( T_\mu \) starting from any initial vector converges to its unique fixed point \( V^\mu \), i.e.,
+\begin{equation*}
+    \lim_{n \to \infty} T_\mu^n V^\pi
+    =
+    V^\mu
+\end{equation*}
+Now,
+\begin{equation*}
+    \because
+    \quad
+    T_\mu^n V^\pi
+    \geq
+    V^\pi,
+    \quad
+    \forall n \geq 1
+    \implies
+    \lim_{n \to \infty} T_\mu^n V^\pi
+    \geq
+    \lim_{n \to \infty} V^\pi
+    =
+    V^\pi
+\end{equation*}
+\begin{equation*}
+    \therefore
+    V^\mu
+    \geq
+    V^\pi
+\end{equation*}
