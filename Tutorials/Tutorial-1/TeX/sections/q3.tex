@@ -111,3 +111,59 @@ At time \( t = 0 \), we have
 \end{equation*}
 
 Hence, the optimal action at \( t = 0 \) is \( \mathrm{S} \).
+
+\subsubsection*{(c)}
+
+\(
+    \gamma \lambda = \frac{1}{2} \log 2 = \log \sqrt{2}
+\)
+
+\begin{equation*}
+    \mathcal{E}_{\gamma \lambda} [R(\mathrm{S})]
+    =
+    -\frac{1}{\gamma \lambda} \log \mathbb{E} [e^{-\gamma \lambda R(\mathrm{S})}]
+    =
+    -\frac{1}{\gamma \lambda} \log e^{-\gamma \lambda}
+    =
+    1
+    \implies
+    \mathcal{E}_{\log \sqrt{2}} [R(\mathrm{S})]
+    =
+    1
+\end{equation*}
+\begin{align*}
+    \mathcal{E}_{\gamma \lambda} [R(\mathrm{R})]
+    & =
+    -\frac{1}{\gamma \lambda} \log \mathbb{E} [e^{-\gamma \lambda R(\mathrm{R})}]
+    =
+    -\frac{1}{\gamma \lambda} \log \left( \frac{1}{2} + \frac{1}{2} e^{-\gamma \lambda 4} \right)
+    \\
+    \implies
+    \mathcal{E}_{\log \sqrt{2}} [R(\mathrm{R})]
+    & =
+    -\frac{2}{\log 2} \log \left( \frac{1}{2} + \frac{1}{2} e^{-2 \log 2} \right)
+    =
+    -\frac{2}{\log 2} \log \left( \frac{1}{2} + \frac{1}{2^3} \right)
+    =
+    \frac{2}{\log 2} \log \left( \frac{8}{5} \right)
+    \\
+    \implies
+    &
+    \mathcal{E}_{\log \sqrt{2}}
+    =
+    2 (3 - \log_{2} 5)
+    =
+    6 - 2 \log_{2} 5
+    \implies
+    \mathcal{E}_{\log \sqrt{2}}
+    >
+    1
+\end{align*}
+\begin{equation*}
+    \therefore
+    \mathcal{E}_{\log \sqrt{2}} [R(\mathrm{R})]
+    >
+    \mathcal{E}_{\log \sqrt{2}} [R(\mathrm{S})]
+\end{equation*}
+
+Hence, the action at time \( t = 1 \) prescribed by a policy that is optimal when evaluated at time \( t = 0 \) is \( \mathrm{R} \).
