@@ -125,7 +125,7 @@ where we used the monotonicity of \( T_\mu \) when applying it to both sides of 
 
 Can also show this through mathematical induction on \( n \).
 
-\subsubsection*{(c)}
+\subsubsection*{(c) Policy improvement theorem}
 
 \paragraph{\( T_\mu \) is a \( \gamma \)--contraction under \( {\Vert \cdot \Vert}_{\infty} \) norm:}
 \begin{align*}
@@ -178,3 +178,9 @@ Now,
     \geq
     V^\pi
 \end{equation*}
+
+\subsubsection*{(d)}
+
+Since \( V^\pi \) is the fixed point of \( T_\pi \), we have that \( T_\pi V^\pi = V^\pi \), and since we're given that \( T_\pi V^\pi = T V^\pi \), thereby \( T V^\pi = V^\pi \), making \( V^\pi \) a fixed point of the Bellman optimality operator \( T \).
+Since \( T \) is a \( \gamma \)--contraction under \( {\Vert \cdot \Vert}_{\infty} \) norm, it has a unique fixed point \( V^\ast \) by the Banach fixed point theorem, thereby we get that \( V^\pi = V^\ast \).
+Hence, the policy \( \pi \) achieves the optimal value function for all states \( s \in \mathcal{S} \), thereby, \( \pi \) is an optimal policy.
