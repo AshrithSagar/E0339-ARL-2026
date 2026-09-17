@@ -115,7 +115,13 @@ Hence, the optimal action at \( t = 0 \) is \( \mathrm{S} \).
 \subsubsection*{(c)}
 
 \(
-    \gamma \lambda = \frac{1}{2} \log 2 = \log \sqrt{2}
+    \eta
+    =
+    \gamma \lambda
+    =
+    \frac{1}{2} \log 2
+    =
+    \log \sqrt{2}
 \)
 
 \begin{equation*}
@@ -167,3 +173,14 @@ Hence, the optimal action at \( t = 0 \) is \( \mathrm{S} \).
 \end{equation*}
 
 Hence, the action at time \( t = 1 \) prescribed by a policy that is optimal when evaluated at time \( t = 0 \) is \( \mathrm{R} \).
+
+\subsubsection*{(d)}
+
+Using the fact that \( \mathcal{E}_{\eta_t}[R(\mathrm{R})] \) increases over time \( t \) where \( \eta_t \triangleq \gamma^t \lambda \), we get that the optimal action at time \( t \) prescribed by the policy that is optimal when evaluated at time \( t = 0 \) is \( \mathrm{R} \) for \( t \geq 1 \).
+Thereby, the optimal policy evaluated at time \( t = 0 \) is given by \( (\mathrm{S}, \mathrm{R}, \mathrm{R}, \dots) \), i.e.,
+\begin{equation*}
+    a_0^\ast = \mathrm{S},
+    \qquad
+    a_t^\ast = \mathrm{R},
+    \quad \forall t \geq 1
+\end{equation*}
