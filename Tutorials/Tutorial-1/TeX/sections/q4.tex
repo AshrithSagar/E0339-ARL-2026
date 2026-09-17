@@ -30,7 +30,7 @@ Equivalently,
         \[
             V^{\mu} \geq V^{\pi} .
         \]
-    \item[(d)] Suppose now that $\pi$ is greedy with respect to its own $Q$ - value function, i.e.,
+    \item[(d)] Suppose now that $\pi$ is greedy with respect to its own $Q$--value function, i.e.,
         \[
             T_{\pi} V^{\pi}=T V^{\pi} .
         \]
@@ -38,3 +38,89 @@ Equivalently,
 \end{itemize}
 
 \subsection*{Solution}
+
+\subsubsection*{(a)}
+
+Due to the optimality of \( T \), we have that
+\begin{equation*}
+    T V
+    \geq
+    T_\pi V,
+    \quad
+    \forall \pi,
+    \forall V
+    \implies
+    T V^\pi
+    \geq
+    T_\pi V^\pi
+    =
+    V^\pi
+\end{equation*}
+where \( V^\pi \) is the fixed point of \( T_\pi \).
+Thereby, with \(
+    T_\mu V^\pi
+    =
+    T V^\pi
+\), we get that \(
+    T_\mu V^\pi
+    \geq
+    V^\pi,
+    \;
+    \forall \pi
+\).
+
+\subsubsection*{(b)}
+
+\paragraph{Monotonicity of \( T_\mu \):}
+\begin{equation*}
+    V
+    \geq
+    W
+    \implies
+    T_\mu V
+    \geq
+    T_\mu W
+\end{equation*}
+which follows from the definition of \( T_\mu \), after substitution and simplification.
+
+Now,
+\begin{align*}
+    \because
+    \;
+    T_\mu V^\pi
+    & \geq
+    V^\pi
+    \implies
+    T_\mu (T_\mu V^\pi)
+    \geq
+    T_\mu (V^\pi)
+    \implies
+    T_\mu^2 V^\pi
+    \geq
+    V^\pi
+    \\
+    \implies
+    &
+    T_\mu^n V^\pi
+    \geq
+    T_\mu^{n-1} V^\pi
+    \geq
+    \dots
+    \geq
+    T_\mu^2 V^\pi
+    \geq
+    T_\mu V^\pi
+    \geq
+    V^\pi
+\end{align*}
+where we used the monotonicity of \( T_\mu \) when applying it to both sides of the equation.
+\begin{equation*}
+    \therefore
+    T_\mu^n V^\pi
+    \geq
+    V^\pi,
+    \quad
+    \forall n \geq 1
+\end{equation*}
+
+Can also show this through mathematical induction on \( n \).
