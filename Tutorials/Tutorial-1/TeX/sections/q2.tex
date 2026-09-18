@@ -8,7 +8,7 @@ Let
     \begin{cases}1, & t=0, \\ \beta \gamma^{t}, & t \geq 1,
     \end{cases}
 \]
-denote the quasi-hyperbolic discounting, where $\beta \in(0,1]$ and $\gamma \in(0,1)$.
+denote the quasi-hyperbolic discounting, where $\beta \in(0,1]$ and $\gamma \in(0,1)$.  % chktex 9
 Define the quasi-hyperbolically discounted value of $\pi$ by
 \[
     U^{\pi}(s):=\mathbb{E}_{s}^{\pi}\left[R\left(S_{0}, A_{0}\right)+\beta \sum_{t=1}^{\infty} \gamma^{t} R\left(S_{t}, A_{t}\right)\right] .
@@ -27,3 +27,81 @@ Define the quasi-hyperbolically discounted value of $\pi$ by
 \end{itemize}
 
 \subsection*{Solution}
+
+\subsubsection*{(a)}
+
+\begin{align*}
+    U^\pi(s)
+    & \triangleq
+    \mathbb{E}^\pi \left[ R(S_0, A_0) + \beta \sum_{t = 1}^{\infty} \gamma^t R(S_t, A_t) \;\Big|\; S_0 = s \right]
+    \\ & =
+    \mathbb{E}^\pi \left[ R(S_0, A_0) + \beta \gamma R(S_1, A_1) + \beta \gamma \sum_{t = 2}^{\infty} \gamma^{t-1} R(S_t, A_t) \;\Big|\; S_0 = s \right]
+    \\ & =
+    \mathbb{E}^\pi \left[ R(S_0, A_0) - (1 - \beta) \gamma R(S_1, A_1) + \gamma \left[ R(S_1, A_1) + \beta \sum_{t = 2}^{\infty} \gamma^{t-1} R(S_t, A_t) \right] \Bigg| S_0 = s \right]
+\end{align*}
+\begin{align*}
+    \implies
+    U^\pi(s)
+    & =
+    r_\pi(s)
+    -
+    (1 - \beta) \gamma \, (P_\pi r_\pi)(s)
+    +
+    \gamma \, (P_\pi U^\pi)(s)
+    \\
+    \therefore
+    U^\pi
+    & =
+    r_\pi
+    -
+    (1 - \beta) \gamma P_\pi r_\pi
+    +
+    \gamma P_\pi U^\pi
+\end{align*}
+
+\subsubsection*{(b)}
+
+\begin{equation*}
+    \mathcal{H}_\pi(U)
+    \triangleq
+    r_\pi
+    -
+    (1 - \beta) \gamma P_\pi r_\pi
+    +
+    \gamma P_\pi U
+\end{equation*}
+\begin{align*}
+    \implies
+    \mathcal{H}_\pi(U) - \mathcal{H}_\pi(V)
+    & =
+    \gamma P_\pi [U - V]
+    \\
+    \implies
+    {\Vert \mathcal{H}_\pi(U) - \mathcal{H}_\pi(V) \Vert}_{\infty}
+    & \leq
+    \vert \gamma \vert \; {\Vert P_\pi \Vert}_{\infty} \; {\Vert U - V \Vert}_{\infty}
+    \\ & \leq
+    \gamma \; {\Vert U - V \Vert}_{\infty},
+    \qquad
+    \because
+    {\Vert P_\pi \Vert}_{\infty} = 1
+\end{align*}
+where we used the sub-multiplicative property of \( {\Vert \cdot \Vert}_{\infty} \) norm, that \( P_\pi \) is row-stochastic, and that \( \gamma \in (0, 1) \).
+
+Hence, \( \mathcal{H}_\pi \) is a \( \gamma \)--contraction in \( {\Vert \cdot \Vert}_{\infty} \).
+
+\subsubsection*{(c)}
+
+From (a), we can see that
+\begin{equation*}
+    \mathcal{H}_\pi(U^\pi)
+    =
+    U^\pi
+\end{equation*}
+thereby, \( U^\pi \) is a fixed point of \( \mathcal{H}_\pi \).
+
+From (b), since \( \mathcal{H}_\pi \) is a \( \gamma \)--contraction, by Banach's fixed point theorem, we have that \( \mathcal{H}_\pi \) has a unique fixed point.
+
+Thereby, \( U^\pi \) is the unique fixed point of \( \mathcal{H}_\pi \).
+
+% chktex 17
