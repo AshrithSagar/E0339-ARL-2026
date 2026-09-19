@@ -1,3 +1,40 @@
 \section*{Question 3}
 
+Consider an MDP with state space $\mathcal{S}=\{1,2\}$.
+The action sets are
+\[
+    \mathcal{A}(1)=\{a, b\}, \quad \mathcal{A}(2)=\{a\} .
+\]
+Thus, two actions are available at state 1 , while only one action is available at state 2.
+The rewards are
+\[
+    r(1, a)=0, \quad r(1, b)=7, \quad r(2, a)=36 .
+\]
+The transitions are deterministic and satisfy
+\[
+    P(2 \mid 1, a)=1, \quad P(1 \mid 1, b)=1, \quad P(1 \mid 2, a)=1 .
+\]
+Suppose that the quasi-hyperbolic discount function is
+\[
+    D(0)=1, \quad D(t)=\beta \gamma^{t}, \quad t \geq 1,
+\]
+where
+\[
+    \beta=\frac{1}{2}, \quad \gamma=\frac{1}{2} .
+\]
+Let $\bar{f}=(f, f, \ldots)$ and $\bar{g}=(g, g, \ldots)$ denote the two deterministic stationary policies, where
+\[
+    f(1)=a, \quad g(1)=b .
+\]
+At state 2 , both policies choose the only available action $a$.\\
+For a stationary policy $\pi$, let $Q_{\gamma}^{\pi}(s, a)$ denote its exponentially discounted $Q$-value function.
+Similarly, let $Q_{\mathrm{QH}}^{\pi}(s, a)$ denote the corresponding quasi-hyperbolically discounted $Q$-value function.
+\begin{itemize}
+    \item[(a)] Compute $Q_{\gamma}^{\bar{f}}$ and $Q_{\gamma}^{\bar{g}}$.
+    \item[(b)] Compute $Q_{\mathrm{QH}}^{f}$ and $Q_{\mathrm{QH}}^{\bar{g}}$.
+    \item[(c)] Using your answers above, compare the QH-discounted state value function at state 1 under $f \bar{f}$ and $g \bar{f}$.
+        Similarly, compare the QH values at state 1 under $g \bar{g}$ and $f \bar{g}$.
+    \item[(d)] Determine whether either $\bar{f}$ or $\bar{g}$ is a deterministic stationary Markov perfect equilibrium.
+\end{itemize}
+
 \subsection*{Solution}

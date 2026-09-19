@@ -1,3 +1,23 @@
 \section*{Question 2}
 
+Consider a finite discounted MDP with discount factor $\gamma \in(0,1)$ and risk-sensitivity parameter $\lambda>0$.
+For a function
+\[
+    Q: \mathcal{S} \times \mathcal{A} \rightarrow \mathbb{R},
+\]
+define Porteus optimality operator
+\[
+    (T Q)(s, a):=r(s, a)-\frac{1}{\lambda} \ln \left[\sum_{s^{\prime} \in \mathcal{S}} P\left(s^{\prime} \mid s, a\right) e^{-\gamma \lambda \max _{b \in \mathcal{A}} Q\left(s^{\prime}, b\right)}\right] .
+\]
+For a stationary policy $\pi$, define the analogous operator
+\[
+    \left(T_{\pi} Q\right)(s, a):=r(s, a)-\frac{1}{\lambda} \ln \left[\sum_{\left(s^{\prime}, a^{\prime}\right) \in \mathcal{S} \times \mathcal{A}} P\left(s^{\prime} \mid s, a\right) \pi\left(a^{\prime} \mid s^{\prime}\right) e^{-\gamma \lambda Q\left(s^{\prime}, a^{\prime}\right)}\right] .
+\]
+\begin{itemize}
+    \item[(a)] Show that $T_{\pi}$ is a $\gamma$-contraction.
+    \item[(b)] Show that $T$ is a $\gamma$-contraction.
+    \item[(c)] Let $Q_{\pi}$ and $Q_{*}$ be the fixed points of $T_{\pi}$ and $T$, respectively.
+        What can you say about the relation between these fixed points.
+\end{itemize}
+
 \subsection*{Solution}
