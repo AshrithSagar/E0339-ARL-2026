@@ -1,3 +1,31 @@
 \section*{Question 1}
 
+Let $X$ be a bounded random variable satisfying $x_{\min } \leq X \leq x_{\max }$ a.s.
+For $\lambda \in \mathbb{R}$, define the Laplace transform using
+\[
+    L_{X}(\lambda):=\mathbb{E}\left[e^{-\lambda X}\right],
+\]
+the log-Laplace transform
+\[
+    \Lambda_{X}(\lambda)=\ln L_{X}(\lambda),
+\]
+and, for $\lambda \neq 0$, define the entropic-risk measure using
+\[
+    \mathcal{E}_{\lambda}[X]:=-\frac{\ln L_{X}(\lambda)}{\lambda} .
+\]
+\begin{itemize}
+    \item[(a)] Using $f^{\prime}(\lambda)=\lim _{h \rightarrow 0} \frac{f(\lambda+h)-f(\lambda)}{h}$ or otherwise, find $L_{X}^{\prime}(\lambda)$ and $L_{X}^{\prime \prime}(\lambda)$.
+    \item[(b)] Find $\Lambda_{X}^{\prime}(\lambda)$ for any $\lambda \in \mathbb{R}$.
+        Then show that
+        \[
+            \mathcal{E}_{\lambda}[X]=\left(\frac{\Lambda_{X}(\lambda)-\Lambda_{X}(0)}{\lambda}\right)
+        \]
+        Using this relation, show that $\lim _{\lambda \rightarrow 0} \mathcal{E}_{\lambda}[X]=\mathbb{E}[X]$.
+        Define $\mathcal{E}_{0}[X]:=\mathbb{E}[X]$.
+    \item[(c)] Compute $\Lambda_{X}^{\prime \prime}(\lambda)$ and then show that, for every $\lambda \neq 0$,
+        \[
+            \frac{\mathrm{d}}{\mathrm{~d} \lambda} \mathcal{E}_{\lambda}[X]=-\frac{1}{\lambda^{2}} \int_{0}^{\lambda} t \Lambda_{X}^{\prime \prime}(t) \mathrm{d} t
+        \]
+\end{itemize}
+
 \subsection*{Solution}
