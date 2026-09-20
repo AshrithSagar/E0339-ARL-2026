@@ -18,7 +18,7 @@ and, for $\lambda \neq 0$, define the entropic-risk measure using
     \item[(b)] Find $\Lambda_{X}^{\prime}(\lambda)$ for any $\lambda \in \mathbb{R}$.
         Then show that
         \[
-            \mathcal{E}_{\lambda}[X]=\left(\frac{\Lambda_{X}(\lambda)-\Lambda_{X}(0)}{\lambda}\right)
+            \mathcal{E}_{\lambda}[X]=-\left(\frac{\Lambda_{X}(\lambda)-\Lambda_{X}(0)}{\lambda}\right)
         \]
         Using this relation, show that $\lim _{\lambda \rightarrow 0} \mathcal{E}_{\lambda}[X]=\mathbb{E}[X]$.
         Define $\mathcal{E}_{0}[X]:=\mathbb{E}[X]$.
@@ -29,3 +29,213 @@ and, for $\lambda \neq 0$, define the entropic-risk measure using
 \end{itemize}
 
 \subsection*{Solution}
+
+\subsubsection*{(a)}
+
+\begin{equation*}
+    L'_{X}(\lambda)
+    =
+    \lim_{h \to 0}
+    \frac{L_{X}(\lambda + h) - L_{X}(\lambda)}{h}
+    =
+    \lim_{h \to 0}
+    \frac{\mathbb{E}[e^{-(\lambda + h) X}] - \mathbb{E}[e^{-\lambda X}]}{h}
+    =
+    \lim_{h \to 0}
+    \mathbb{E} \left[ \frac{e^{-(\lambda + h) X} - e^{-\lambda X}}{h} \right]
+\end{equation*}
+and by the dominated convergence theorem since \( X \) is a bounded random variable, we can interchange the limit and the expectation, giving
+\begin{align*}
+    \implies
+    L'_{X}(\lambda)
+    & =
+    \mathbb{E} \left[ \lim_{h \to 0} \frac{e^{-(\lambda + h) X} - e^{-\lambda X}}{h} \right]
+    =
+    \mathbb{E} \left[ e^{-\lambda X} \lim_{h \to 0} \frac{e^{-h X} - 1}{h} \right]
+    \\ & =
+    \mathbb{E} \left[ e^{-\lambda X} \lim_{h \to 0} \frac{-X e^{-h X}}{1} \right]
+    =
+    \mathbb{E} \left[ -X e^{-\lambda X} \right]
+    =
+    \boxed{
+        -\mathbb{E} \left[ X e^{-\lambda X} \right]
+    }
+\end{align*}
+
+Now, similarly, we have
+\begin{align*}
+    L''_{X}(\lambda)
+    & =
+    \lim_{h \to 0}
+    \frac{L'_{X}(\lambda + h) - L'_{X}(\lambda)}{h}
+    =
+    \lim_{h \to 0}
+    \frac{\mathbb{E}[-X e^{-(\lambda + h) X}] - \mathbb{E}[-X e^{-\lambda X}]}{h}
+    \\ & =
+    \lim_{h \to 0}
+    \mathbb{E} \left[
+        \frac{-X e^{-(\lambda + h) X} + X e^{-\lambda X}}{h}
+    \right]
+    =
+    \mathbb{E} \left[
+        \lim_{h \to 0}
+        \frac{-X e^{-(\lambda + h) X} + X e^{-\lambda X}}{h}
+    \right]
+    \\ & =
+    \mathbb{E} \left[
+        -X e^{-\lambda X}
+        \lim_{h \to 0}
+        \frac{e^{-h X} - 1}{h}
+    \right]
+    =
+    \mathbb{E} \left[
+        -X e^{-\lambda X}
+        \lim_{h \to 0}
+        \frac{-X e^{-h X}}{1}
+    \right]
+    =
+    \boxed{
+        \mathbb{E} \left[
+            X^2 e^{-\lambda X}
+        \right]
+    }
+\end{align*}
+
+\subsubsection*{(b)}
+
+\begin{equation*}
+    \Lambda'_{X}(\lambda)
+    =
+    \frac{d}{d \lambda} \ln L_{X}(\lambda)
+    =
+    \frac{L'_{X}(\lambda)}{L_{X}(\lambda)}
+    =
+    \boxed{
+        -\frac{
+            \mathbb{E} \left[
+                X e^{-\lambda X}
+            \right]
+        }{
+            \mathbb{E} \left[
+                e^{-\lambda X}
+            \right]
+        }
+    }
+\end{equation*}
+
+Now,
+\begin{equation*}
+    \Lambda_{X}(0)
+    =
+    \ln L_{X}(0)
+    =
+    \ln \mathbb{E}[e^{-0 X}]
+    =
+    \ln \mathbb{E}[1]
+    =
+    \ln 1
+    =
+    0
+\end{equation*}
+\begin{equation*}
+    \implies
+    \mathcal{E}_{\lambda}[X]
+    =
+    -\frac{\ln L_{X}(\lambda)}{\lambda}
+    =
+    -\frac{\Lambda_{X}(\lambda)}{\lambda}
+    =
+    -\left(
+        \frac{
+            \Lambda_{X}(\lambda)
+            -
+            \Lambda_{X}(0)
+        }{\lambda}
+    \right)
+\end{equation*}
+\begin{equation*}
+    \implies
+    \lim_{\lambda \to 0}
+    \mathcal{E}_{\lambda}[X]
+    =
+    -\lim_{\lambda \to 0}
+    \frac{
+        \Lambda_{X}(\lambda)
+        -
+        \Lambda_{X}(0)
+    }{\lambda}
+    =
+    -\Lambda'_{X}(0)
+    =
+    -\frac{
+        -\mathbb{E} \left[
+            X e^{-0 X}
+        \right]
+    }{
+        \mathbb{E} \left[
+            e^{-0 X}
+        \right]
+    }
+    =
+    \frac{\mathbb{E}[X]}{\mathbb{E}[1]}
+    =
+    \mathbb{E}[X]
+\end{equation*}
+Hence, shown.
+
+\subsubsection*{(c)}
+
+\begin{equation*}
+    \Lambda''_{X}(\lambda)
+    =
+    \frac{d}{d \lambda} \Lambda'_{X}(\lambda)
+    =
+    \frac{d}{d \lambda}
+    \frac{L'_{X}(\lambda)}{L_{X}(\lambda)}
+    =
+    \frac{
+        L_{X}(\lambda) L''_{X}(\lambda)
+        -
+        {(L'_{X}(\lambda))}^2
+    }{
+        {(L_{X}(\lambda))}^2
+    }
+    =
+    \boxed{
+        \frac{ \mathbb{E}[X^2 e^{-\lambda X}] }{ \mathbb{E}[e^{-\lambda X}] }
+        -
+        {\left[ \frac{ \mathbb{E}[X e^{-\lambda X}] }{ \mathbb{E}[e^{-\lambda X}] }\right]}^2
+    }
+\end{equation*}
+
+Now, by integration by parts, we have
+\begin{equation*}
+    \int_{0}^{\lambda}
+    t \Lambda''_{X}(t) \, dt
+    =
+    \big[ t \Lambda'_{X}(t) \big]\!\Big|_{t = 0}^{\lambda}
+    -
+    \int_{0}^{\lambda}
+    \Lambda'_{X}(t) \, dt
+    =
+    \lambda \Lambda'_{X}(\lambda)
+    -
+    \big[ \Lambda_{X}(t) \big]\!\Big|_{t = 0}^{\lambda}
+    =
+    \lambda \Lambda'_{X}(\lambda)
+    -
+    \Lambda_{X}(\lambda)
+\end{equation*}
+Now,
+\begin{equation*}
+    \frac{d}{d \lambda} \mathcal{E}_{\lambda}[X]
+    =
+    -\frac{d}{d \lambda} \frac{\Lambda_{X}(\lambda)}{\lambda}
+    =
+    -\frac{\lambda \Lambda'_{X}(\lambda) - \Lambda_{X}(\lambda)}{\lambda^2}
+    =
+    -\frac{1}{\lambda^2}
+    \int_{0}^{\lambda}
+    t \Lambda''_{X}(t) \, dt
+\end{equation*}
+Hence, shown.
