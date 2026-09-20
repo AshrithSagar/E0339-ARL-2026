@@ -366,3 +366,42 @@ Now, for \( \bar{g} \), we have
     }
 \end{align*}
 Hence, the 1-step non-stationary policies are better in both cases.
+
+\subsubsection*{(d)}
+
+A stationary policy \( \pi^\ast \) is a deterministic Markov perfect equilibrium if
+\begin{equation*}
+    \pi^\ast(s)
+    \in
+    \arg \max_{a \in \mathcal{A}(s)}
+    Q_{\text{QH}}^{\pi^\ast}(s, a),
+    \quad
+    \forall s \in \mathcal{S}
+\end{equation*}
+
+Now, for state 1, we have
+\begin{equation*}
+    \arg \max_{u \in \{ a, b \}}
+    Q_{\text{QH}}^{\bar{f}}(1, u)
+    =
+    \{ b \},
+    \qquad
+    f(1)
+    =
+    a
+    \notin
+    \{ b \}
+\end{equation*}
+\begin{equation*}
+    \arg \max_{u \in \{ a, b \}}
+    Q_{\text{QH}}^{\bar{g}}(1, u)
+    =
+    \{ a \},
+    \qquad
+    g(1)
+    =
+    b
+    \notin
+    \{ a \}
+\end{equation*}
+Thereby, \underline{ \( \bar{f} \) and \( \bar{g} \) are not a Markov perfect equilibrium }.
