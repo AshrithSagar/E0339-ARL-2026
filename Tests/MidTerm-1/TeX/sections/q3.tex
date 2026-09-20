@@ -5,7 +5,7 @@ The action sets are
 \[
     \mathcal{A}(1)=\{a, b\}, \quad \mathcal{A}(2)=\{a\} .
 \]
-Thus, two actions are available at state 1 , while only one action is available at state 2.
+Thus, two actions are available at state 1, while only one action is available at state 2.
 The rewards are
 \[
     r(1, a)=0, \quad r(1, b)=7, \quad r(2, a)=36 .
@@ -26,7 +26,7 @@ Let $\bar{f}=(f, f, \ldots)$ and $\bar{g}=(g, g, \ldots)$ denote the two determi
 \[
     f(1)=a, \quad g(1)=b .
 \]
-At state 2 , both policies choose the only available action $a$.\\
+At state 2, both policies choose the only available action $a$.\\
 For a stationary policy $\pi$, let $Q_{\gamma}^{\pi}(s, a)$ denote its exponentially discounted $Q$-value function.
 Similarly, let $Q_{\mathrm{QH}}^{\pi}(s, a)$ denote the corresponding quasi-hyperbolically discounted $Q$-value function.
 \begin{itemize}
@@ -38,3 +38,152 @@ Similarly, let $Q_{\mathrm{QH}}^{\pi}(s, a)$ denote the corresponding quasi-hype
 \end{itemize}
 
 \subsection*{Solution}
+
+\subsubsection*{(a)}
+
+\begin{align*}
+    V_{\gamma}^{\bar{f}}(1)
+    & =
+    Q_{\gamma}^{\bar{f}}(1, a)
+    =
+    r(1, a)
+    +
+    \gamma
+    V_{\gamma}^{\bar{f}}(2)
+    =
+    0
+    +
+    \frac{1}{2}
+    V_{\gamma}^{\bar{f}}(2)
+    \\
+    V_{\gamma}^{\bar{f}}(2)
+    & =
+    Q_{\gamma}^{\bar{f}}(2, a)
+    =
+    r(2, a)
+    +
+    \gamma
+    V_{\gamma}^{\bar{f}}(1)
+    =
+    36
+    +
+    \frac{1}{2}
+    V_{\gamma}^{\bar{f}}(1)
+\end{align*}
+
+Solving the system of equations, we get
+\begin{align*}
+    \implies
+    V_{\gamma}^{\bar{f}}(2)
+    & =
+    36 \times \frac{4}{3}
+    =
+    \boxed{
+        48
+        =
+        Q_{\gamma}^{\bar{f}}(2, a)
+    }
+    \\
+    \implies
+    V_{\gamma}^{\bar{f}}(1)
+    & =
+    48 \times \frac{1}{2}
+    =
+    \boxed{
+        24
+        =
+        Q_{\gamma}^{\bar{f}}(1, a)
+    }
+\end{align*}
+\begin{equation*}
+    \implies
+    Q_{\gamma}^{\bar{f}}(1, b)
+    =
+    r(1, b)
+    +
+    \gamma
+    V_{\gamma}^{\bar{f}}(1)
+    =
+    7
+    +
+    \frac{1}{2}
+    \times
+    24
+    =
+    \boxed{
+        19
+        =
+        Q_{\gamma}^{\bar{f}}(1, b)
+    }
+\end{equation*}
+
+Now, for \( \bar{g} \), we have
+\begin{equation*}
+    V_{\gamma}^{\bar{g}}(1)
+    =
+    Q_{\gamma}^{\bar{g}}(1, b)
+    =
+    r(1, b)
+    +
+    \gamma
+    V_{\gamma}^{\bar{g}}(1)
+    =
+    7
+    +
+    \frac{1}{2}
+    V_{\gamma}^{\bar{g}}(1)
+    \implies
+    V_{\gamma}^{\bar{g}}(1)
+    =
+    7 \times 2
+    =
+    \boxed{
+        14
+        =
+        Q_{\gamma}^{\bar{g}}(1, b)
+    }
+\end{equation*}
+\begin{equation*}
+    \implies
+    V_{\gamma}^{\bar{g}}(2)
+    =
+    Q_{\gamma}^{\bar{g}}(2, a)
+    =
+    r(2, a)
+    +
+    \gamma
+    V_{\gamma}^{\bar{g}}(1)
+    =
+    36
+    +
+    \frac{1}{2}
+    \times
+    14
+    =
+    \boxed{
+        43
+        =
+        Q_{\gamma}^{\bar{g}}(2, a)
+    }
+\end{equation*}
+\begin{equation*}
+    \implies
+    Q_{\gamma}^{\bar{g}}(1, a)
+    =
+    r(1, a)
+    +
+    \gamma
+    V_{\gamma}^{\bar{g}}(2)
+    =
+    0
+    +
+    \frac{1}{2}
+    \times
+    43
+    =
+    \boxed{
+        21.5
+        =
+        Q_{\gamma}^{\bar{g}}(1, a)
+    }
+\end{equation*}
