@@ -37,6 +37,7 @@ Similarly, let $Q_{\mathrm{QH}}^{\pi}(s, a)$ denote the corresponding quasi-hype
     \item[(d)] Determine whether either $\bar{f}$ or $\bar{g}$ is a deterministic stationary Markov perfect equilibrium.
 \end{itemize}
 
+\newpage
 \subsection*{Solution}
 
 \subsubsection*{(a)}
@@ -309,12 +310,14 @@ Now, for \( \bar{g} \), we have
     \boxed{
         10.5
         =
-        Q_{\text{QH}}^{\bar{g}}(2, a)
+        Q_{\text{QH}}^{\bar{g}}(1, b)
     }
 \end{equation*}
 
 \subsubsection*{(c)}
 
+The 1-step non-stationary value function \( V_{\text{QH}}^{h \pi}(s) \) evaluates taking action \( h(s) \) today and following policy \( \pi \) from \( t \ge 1 \) onward, which is equal to \( Q_{\text{QH}}^\pi(s, h(s)) \).
+Thereby,
 \begin{align*}
     V_{\text{QH}}^{f \bar{f}}(1)
     & =
@@ -369,7 +372,7 @@ Hence, the 1-step non-stationary policies are better in both cases.
 
 \subsubsection*{(d)}
 
-A stationary policy \( \pi^\ast \) is a deterministic Markov perfect equilibrium if
+A deterministic stationary policy \( \pi^\ast \) is a Markov perfect equilibrium if and only if every local agent plays a best-response to the future self-policy \( \pi^\ast \), i.e.,
 \begin{equation*}
     \pi^\ast(s)
     \in
@@ -404,4 +407,4 @@ Now, for state 1, we have
     \notin
     \{ a \}
 \end{equation*}
-Thereby, \underline{ \( \bar{f} \) and \( \bar{g} \) are not a Markov perfect equilibrium }.
+Since both policies suffer from profitable 1-step unilateral deviations at state 1, thereby, \underline{neither \( \bar{f} \) nor \( \bar{g} \) is a Markov perfect equilibrium}.
