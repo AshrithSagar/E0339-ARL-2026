@@ -22,6 +22,8 @@ For a stationary policy $\pi$, define the analogous operator
 
 \subsection*{Solution}
 
+\subsubsection*{(a)}
+
 With the Banach space of bounded functions \( Q: \mathcal{S} \times \mathcal{A} \to \mathbb{R} \), equipped with the supremum norm,
 \begin{equation*}
     {\Vert
@@ -76,9 +78,6 @@ where \( Q_1, Q_2 \in \mathbb{R}^{\vert \mathcal{S} \vert \times \vert \mathcal{
     , \quad
     \forall s' \in \mathcal{S}, \; a' \in \mathcal{A}
 \end{equation*}
-
-\subsubsection*{(a)}
-
 Since \( \gamma \lambda > 0 \), multiplying both sides by \( -\gamma \lambda \) reverses the inequality, giving
 \begin{equation*}
     \implies
@@ -319,7 +318,7 @@ Now, taking the maximum over all \(
     \gamma
     \epsilon
     =
-    \gamma
+    \gamma \,
     {\Vert
         Q_1
         -
@@ -335,7 +334,7 @@ Now, taking the maximum over all \(
         T_\pi Q_2
     \Vert}_{\infty}
     \leq
-    \gamma
+    \gamma \,
     {\Vert
         Q_1
         -
@@ -343,3 +342,287 @@ Now, taking the maximum over all \(
     \Vert}_{\infty}
 \end{equation*}
 Hence, \underline{\( T_\pi \) is a \( \gamma \)--contraction in the supremum norm \(  {\Vert \cdot \Vert}_{\infty} \)}.
+
+\subsubsection*{(b)}
+
+By the non-expansiveness property of the \( \max \) operator, we have
+\begin{equation*}
+    \Big\vert
+    \underbrace{
+        \max_{b \in \mathcal{A}}
+        Q_1(s', b)
+    }_{\triangleq V_1(s')}
+    -
+    \underbrace{
+        \max_{b \in \mathcal{A}}
+        Q_2(s', b)
+    }_{\triangleq V_2(s')}
+    \Big\vert
+    \leq
+    \max_{b \in \mathcal{A}}
+    \vert
+    Q_1(s', b)
+    -
+    Q_1(s', b)
+    \vert
+    \leq
+    {\Vert
+        Q_1
+        -
+        Q_2
+    \Vert}_{\infty}
+    =
+    \epsilon
+    , \quad
+    \forall s' \in \mathcal{S}
+\end{equation*}
+\begin{equation*}
+    \implies
+    V_2(s')
+    -
+    \epsilon
+    \leq
+    V_1(s')
+    \leq
+    V_2(s')
+    +
+    \epsilon
+    , \quad
+    \forall s' \in \mathcal{S}
+\end{equation*}
+And similarly as in part (a), we get
+\begin{equation*}
+    \implies
+    -\gamma \lambda
+    V_2(s')
+    -
+    \gamma \lambda
+    \epsilon
+    \leq
+    -\gamma \lambda
+    V_1(s')
+    \leq
+    -\gamma \lambda
+    V_2(s')
+    +
+    \gamma \lambda
+    \epsilon
+    , \quad
+    \forall s' \in \mathcal{S}
+\end{equation*}
+\begin{equation*}
+    \implies
+    e^{
+        -\gamma \lambda
+        V_2(s')
+    }
+    e^{
+        -
+        \gamma \lambda
+        \epsilon
+    }
+    \leq
+    e^{
+        -\gamma \lambda
+        V_1(s')
+    }
+    \leq
+    e^{
+        -\gamma \lambda
+        V_2(s')
+    }
+    e^{
+        \gamma \lambda
+        \epsilon
+    }
+    , \quad
+    \forall s' \in \mathcal{S}
+\end{equation*}
+\begin{align*}
+    \implies
+    &
+    e^{
+        -
+        \gamma \lambda
+        \epsilon
+    }
+    \sum_{s' \in \mathcal{S}}
+    P(s' \mid s, a)
+    e^{
+        -\gamma \lambda
+        V_2(s')
+    }
+    \leq
+    \sum_{s' \in \mathcal{S}}
+    P(s' \mid s, a)
+    e^{
+        -\gamma \lambda
+        V_1(s')
+    }
+    \\ &
+    \qquad
+    \leq
+    e^{
+        \gamma \lambda
+        \epsilon
+    }
+    \sum_{s' \in \mathcal{S}}
+    P(s' \mid s, a)
+    e^{
+        -\gamma \lambda
+        V_2(s')
+    }
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+\end{align*}
+\begin{align*}
+    \implies
+    &
+    -
+    \gamma \lambda
+    \epsilon
+    +
+    \ln \left[
+        \sum_{s' \in \mathcal{S}}
+        P(s' \mid s, a)
+        e^{
+            -\gamma \lambda
+            V_2(s')
+        }
+    \right]
+    \leq
+    \ln \left[
+        \sum_{s' \in \mathcal{S}}
+        P(s' \mid s, a)
+        e^{
+            -\gamma \lambda
+            V_1(s')
+        }
+    \right]
+    \\ &
+    \qquad
+    \leq
+    \gamma \lambda
+    \epsilon
+    +
+    \ln \left[
+        \sum_{s' \in \mathcal{S}}
+        P(s' \mid s, a)
+        e^{
+            -\gamma \lambda
+            V_2(s')
+        }
+    \right]
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+\end{align*}
+\begin{align*}
+    \implies
+    &
+    -
+    \gamma
+    \epsilon
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        \sum_{s' \in \mathcal{S}}
+        P(s' \mid s, a)
+        e^{
+            -\gamma \lambda
+            V_2(s')
+        }
+    \right]
+    \leq
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        \sum_{s' \in \mathcal{S}}
+        P(s' \mid s, a)
+        e^{
+            -\gamma \lambda
+            V_1(s')
+        }
+    \right]
+    \\ &
+    \qquad
+    \leq
+    \gamma
+    \epsilon
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        \sum_{s' \in \mathcal{S}}
+        P(s' \mid s, a)
+        e^{
+            -\gamma \lambda
+            V_2(s')
+        }
+    \right]
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+\end{align*}
+\begin{equation*}
+    \implies
+    (T Q_2)(s, a)
+    -
+    \gamma
+    \epsilon
+    \leq
+    (T Q_1)(s, a)
+    \leq
+    (T Q_2)(s, a)
+    +
+    \gamma
+    \epsilon
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+\end{equation*}
+\begin{equation*}
+    \implies
+    \vert
+    (T Q_1)(s, a)
+    -
+    (T Q_2)(s, a)
+    \vert
+    \leq
+    \gamma
+    \epsilon
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+\end{equation*}
+\begin{equation*}
+    \implies
+    \max_{s \in \mathcal{S}, \; a \in \mathcal{A}}
+    \vert
+    (T Q_1)(s, a)
+    -
+    (T Q_2)(s, a)
+    \vert
+    \leq
+    \gamma
+    \epsilon
+    =
+    \gamma \,
+    {\Vert
+        Q_1
+        -
+        Q_2
+    \Vert}_{\infty}
+\end{equation*}
+\begin{equation*}
+    \therefore
+    \quad
+    {\Vert
+        T Q_1
+        -
+        T Q_2
+    \Vert}_{\infty}
+    \leq
+    \gamma \,
+    {\Vert
+        Q_1
+        -
+        Q_2
+    \Vert}_{\infty}
+\end{equation*}
+Hence, the Porteus optimality operator \underline{\( T \) is a \( \gamma \)--contraction in the supremum norm \(  {\Vert \cdot \Vert}_{\infty} \)}.
