@@ -21,3 +21,325 @@ For a stationary policy $\pi$, define the analogous operator
 \end{itemize}
 
 \subsection*{Solution}
+
+With the Banach space of bounded functions \( Q: \mathcal{S} \times \mathcal{A} \to \mathbb{R} \), equipped with the supremum norm,
+\begin{equation*}
+    {\Vert
+        Q_1
+        -
+        Q_2
+    \Vert}_{\infty}
+    \triangleq
+    \max_{s \in \mathcal{S}, \; a \in \mathcal{A}}
+    \vert
+    Q_1(s, a)
+    -
+    Q_2(s, a)
+    \vert
+\end{equation*}
+where \( Q_1, Q_2 \in \mathbb{R}^{\vert \mathcal{S} \vert \times \vert \mathcal{A} \vert} \), we have
+\begin{equation*}
+    \vert
+    Q_1(s', a')
+    -
+    Q_2(s', a')
+    \vert
+    \leq
+    \max_{s' \in \mathcal{S}, \; a' \in \mathcal{A}}
+    \vert
+    Q_1(s', a')
+    -
+    Q_2(s', a')
+    \vert
+    =
+    \underbrace{
+        {\Vert
+            Q_1
+            -
+            Q_2
+        \Vert}_{\infty}
+    }_{\triangleq \epsilon}
+    , \quad
+    \forall s' \in \mathcal{S}, \; a' \in \mathcal{A}
+\end{equation*}
+\begin{equation*}
+    \implies
+    Q_2(s', a')
+    -
+    \epsilon
+    \leq
+    Q_1(s', a')
+    \leq
+    Q_2(s', a')
+    +
+    \epsilon
+    , \quad
+    \forall s' \in \mathcal{S}, \; a' \in \mathcal{A}
+\end{equation*}
+
+\subsubsection*{(a)}
+
+Since \( \gamma \lambda > 0 \), multiplying both sides by \( -\gamma \lambda \) reverses the inequality, giving
+\begin{equation*}
+    \implies
+    -\gamma \lambda
+    Q_2(s', a')
+    -
+    \gamma \lambda
+    \epsilon
+    \leq
+    -\gamma \lambda
+    Q_1(s', a')
+    \leq
+    -\gamma \lambda
+    Q_2(s', a')
+    +
+    \gamma \lambda
+    \epsilon
+    , \quad
+    \forall s' \in \mathcal{S}, \; a' \in \mathcal{A}
+\end{equation*}
+and since \( e^x \) is a monotonic function in \( x \), which preserves the inequality, giving
+\begin{equation*}
+    \implies
+    e^{
+        -\gamma \lambda
+        Q_2(s', a')
+    }
+    e^{
+        -
+        \gamma \lambda
+        \epsilon
+    }
+    \leq
+    e^{
+        -\gamma \lambda
+        Q_1(s', a')
+    }
+    \leq
+    e^{
+        -\gamma \lambda
+        Q_2(s', a')
+    }
+    e^{
+        \gamma \lambda
+        \epsilon
+    }
+    , \quad
+    \forall s' \in \mathcal{S}, \; a' \in \mathcal{A}
+\end{equation*}
+Now, multiplying by \(
+    P(s' \mid s, a)
+    \,
+    \pi(a' \mid s')
+    >
+    0
+\), and summing over all \(
+    (s', a') \in \mathcal{S} \times \mathcal{A}
+\), gives
+\begin{align*}
+    \implies
+    &
+    e^{
+        -
+        \gamma \lambda
+        \epsilon
+    }
+    \sum_{(s', a') \in \mathcal{S} \times \mathcal{A}}
+    P(s' \mid s, a)
+    \,
+    \pi(a' \mid s')
+    e^{
+        -\gamma \lambda
+        Q_2(s', a')
+    }
+    \\ & \leq
+    \sum_{(s', a') \in \mathcal{S} \times \mathcal{A}}
+    P(s' \mid s, a)
+    \,
+    \pi(a' \mid s')
+    e^{
+        -\gamma \lambda
+        Q_1(s', a')
+    }
+    \\ & \leq
+    e^{
+        \gamma \lambda
+        \epsilon
+    }
+    \sum_{(s', a') \in \mathcal{S} \times \mathcal{A}}
+    P(s' \mid s, a)
+    \,
+    \pi(a' \mid s')
+    e^{
+        -\gamma \lambda
+        Q_2(s', a')
+    }
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+\end{align*}
+Since \( \ln (x) \) is a monotonic function in \( x \), which preserves the inequality, giving
+\begin{align*}
+    \implies
+    &
+    -
+    \gamma \lambda
+    \epsilon
+    +
+    \ln \left[
+        \sum_{(s', a') \in \mathcal{S} \times \mathcal{A}}
+        P(s' \mid s, a)
+        \,
+        \pi(a' \mid s')
+        e^{
+            -\gamma \lambda
+            Q_2(s', a')
+        }
+    \right]
+    \\ & \leq
+    \ln \left[
+        \sum_{(s', a') \in \mathcal{S} \times \mathcal{A}}
+        P(s' \mid s, a)
+        \,
+        \pi(a' \mid s')
+        e^{
+            -\gamma \lambda
+            Q_1(s', a')
+        }
+    \right]
+    \\ & \leq
+    \gamma \lambda
+    \epsilon
+    +
+    \ln \left[
+        \sum_{(s', a') \in \mathcal{S} \times \mathcal{A}}
+        P(s' \mid s, a)
+        \,
+        \pi(a' \mid s')
+        e^{
+            -\gamma \lambda
+            Q_2(s', a')
+        }
+    \right]
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+\end{align*}
+and multiplying by \( -\frac{1}{\lambda} \) reverses the inequality, giving
+\begin{align*}
+    \implies
+    &
+    -
+    \gamma
+    \epsilon
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        \sum_{(s', a') \in \mathcal{S} \times \mathcal{A}}
+        P(s' \mid s, a)
+        \,
+        \pi(a' \mid s')
+        e^{
+            -\gamma \lambda
+            Q_2(s', a')
+        }
+    \right]
+    \\ & \leq
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        \sum_{(s', a') \in \mathcal{S} \times \mathcal{A}}
+        P(s' \mid s, a)
+        \,
+        \pi(a' \mid s')
+        e^{
+            -\gamma \lambda
+            Q_1(s', a')
+        }
+    \right]
+    \\ & \leq
+    \gamma
+    \epsilon
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        \sum_{(s', a') \in \mathcal{S} \times \mathcal{A}}
+        P(s' \mid s, a)
+        \,
+        \pi(a' \mid s')
+        e^{
+            -\gamma \lambda
+            Q_2(s', a')
+        }
+    \right]
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+\end{align*}
+and adding \( r(s, a) \), thereby giving
+\begin{equation*}
+    \implies
+    (T_\pi Q_2)(s, a)
+    -
+    \gamma
+    \epsilon
+    \leq
+    (T_\pi Q_1)(s, a)
+    \leq
+    (T_\pi Q_2)(s, a)
+    +
+    \gamma
+    \epsilon
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+\end{equation*}
+\begin{equation*}
+    \implies
+    \vert
+    (T_\pi Q_1)(s, a)
+    -
+    (T_\pi Q_2)(s, a)
+    \vert
+    \leq
+    \gamma
+    \epsilon
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+\end{equation*}
+Now, taking the maximum over all \(
+    (s, a) \in \mathcal{S} \times \mathcal{A}
+\), gives
+\begin{equation*}
+    \implies
+    \max_{s \in \mathcal{S}, \; a \in \mathcal{A}}
+    \vert
+    (T_\pi Q_1)(s, a)
+    -
+    (T_\pi Q_2)(s, a)
+    \vert
+    \leq
+    \gamma
+    \epsilon
+    =
+    \gamma
+    {\Vert
+        Q_1
+        -
+        Q_2
+    \Vert}_{\infty}
+\end{equation*}
+\begin{equation*}
+    \therefore
+    \quad
+    {\Vert
+        T_\pi Q_1
+        -
+        T_\pi Q_2
+    \Vert}_{\infty}
+    \leq
+    \gamma
+    {\Vert
+        Q_1
+        -
+        Q_2
+    \Vert}_{\infty}
+\end{equation*}
+Hence, \underline{\( T_\pi \) is a \( \gamma \)--contraction in the supremum norm \(  {\Vert \cdot \Vert}_{\infty} \)}.
