@@ -777,14 +777,46 @@ Now,
     , \quad
     \forall s \in \mathcal{S}, \; a \in \mathcal{A}
 \end{equation*}
-Now, by operator monotonicity, we have
+Taking \( Q = Q_\ast \), we get
+\begin{equation*}
+    \implies
+    (T_\pi Q_\ast)(s, a)
+    \leq
+    (T Q_\ast)(s, a)
+    =
+    Q_\ast(s, a)
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+\end{equation*}
+Now, since \( T_\pi \) is a monotonic operator, i.e.,
+\begin{equation*}
+    Q_1(s, a)
+    \leq
+    Q_2(s, a)
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+    \implies
+    (T_\pi Q_1)(s, a)
+    \leq
+    (T_\pi Q_2)(s, a)
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+\end{equation*}
+we get
+\begin{equation*}
+    \implies
+    (T_\pi^n Q)(s, a)
+    \leq
+    Q_\ast(s, a)
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}, \; n \geq 1
+\end{equation*}
 \begin{equation*}
     \implies
     \lim_{n \to \infty}
     (T_\pi^n Q)(s, a)
     \leq
-    \lim_{n \to \infty}
-    (T^n Q)(s, a)
+    Q_\ast(s, a)
     , \quad
     \forall s \in \mathcal{S}, \; a \in \mathcal{A}
 \end{equation*}
