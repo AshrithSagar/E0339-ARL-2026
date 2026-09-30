@@ -634,3 +634,168 @@ And similarly as in part (a), we get
     \forall \, Q_1, Q_2
 \end{equation*}
 Hence, the Porteus optimality operator \underline{\( T \) is a \( \gamma \)--contraction in the supremum norm \(  {\Vert \cdot \Vert}_{\infty} \)}.
+
+\subsubsection*{(c)}
+
+Since \( T \) and \( T_\pi \) are \( \gamma \)--contractions in \( {\Vert \cdot \Vert}_{\infty} \), and since \( (\mathbb{R}^{\vert \mathcal{S} \vert \times \vert \mathcal{A} \vert}, {\Vert \cdot \Vert}_{\infty}) \) is a complete metric space, thereby, by Banach fixed point theorem, we have that the fixed points \( Q_\ast \) and \( Q_\pi \) exist and are unique.
+Now,
+\begin{equation*}
+    Q(s', a')
+    \leq
+    \max_{b \in \mathcal{A}}
+    Q(s', b)
+    , \quad
+    \forall s' \in \mathcal{S}, \; a' \in \mathcal{A}
+\end{equation*}
+\begin{equation*}
+    \implies
+    -\gamma \lambda
+    Q(s', a')
+    \geq
+    -\gamma \lambda
+    \max_{b \in \mathcal{A}}
+    Q(s', b)
+    , \quad
+    \forall s' \in \mathcal{S}, \; a' \in \mathcal{A}
+\end{equation*}
+\begin{equation*}
+    \implies
+    e^{
+        -\gamma \lambda
+        Q(s', a')
+    }
+    \geq
+    e^{
+        -\gamma \lambda
+        \max_{b \in \mathcal{A}}
+        Q(s', b)
+    }
+    , \quad
+    \forall s' \in \mathcal{S}, \; a' \in \mathcal{A}
+\end{equation*}
+\begin{align*}
+    \implies
+    \sum_{a' \in \mathcal{A}}
+    \pi(a' \mid s')
+    e^{
+        -\gamma \lambda
+        Q(s', a')
+    }
+    & \geq
+    \sum_{a' \in \mathcal{A}}
+    \pi(a' \mid s')
+    e^{
+        -\gamma \lambda
+        \max_{b \in \mathcal{A}}
+        Q(s', b)
+    }
+    , \quad
+    \forall s' \in \mathcal{S}
+    \\ & =
+    e^{
+        -\gamma \lambda
+        \max_{b \in \mathcal{A}}
+        Q(s', b)
+    }
+    \underbrace{
+        \sum_{a' \in \mathcal{A}}
+        \pi(a' \mid s')
+    }_{= 1}
+    , \quad
+    \forall s' \in \mathcal{S}
+    \\
+    \implies
+    \sum_{a' \in \mathcal{A}}
+    \pi(a' \mid s')
+    e^{
+        -\gamma \lambda
+        Q(s', a')
+    }
+    & \geq
+    e^{
+        -\gamma \lambda
+        \max_{b \in \mathcal{A}}
+        Q(s', b)
+    }
+    , \quad
+    \forall s' \in \mathcal{S}
+\end{align*}
+\begin{align*}
+    \implies
+    &
+    \sum_{s' \in \mathcal{S}}
+    P(s' \mid s, a)
+    \sum_{a' \in \mathcal{A}}
+    \pi(a' \mid s')
+    e^{
+        -\gamma \lambda
+        Q(s', a')
+    }
+    \\ & \geq
+    \sum_{s' \in \mathcal{S}}
+    P(s' \mid s, a)
+    e^{
+        -\gamma \lambda
+        \max_{b \in \mathcal{A}}
+        Q(s', b)
+    }
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+\end{align*}
+\begin{align*}
+    \implies
+    &
+    \frac{-1}{\lambda}
+    \ln \left[
+        \sum_{(s', a') \in \mathcal{S} \times \mathcal{A}}
+        P(s' \mid s, a)
+        \pi(a' \mid s')
+        e^{
+            -\gamma \lambda
+            Q(s', a')
+        }
+    \right]
+    \\ & \leq
+    \frac{-1}{\lambda}
+    \ln \left[
+        \sum_{\, s' \in \mathcal{S}}
+        P(s' \mid s, a)
+        e^{
+            -\gamma \lambda
+            \max_{b \in \mathcal{A}}
+            Q(s', b)
+        }
+    \right]
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+\end{align*}
+\begin{equation*}
+    \implies
+    (T_\pi Q)(s, a)
+    \leq
+    (T Q)(s, a)
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+\end{equation*}
+Now, by operator monotonicity, we have
+\begin{equation*}
+    \implies
+    \lim_{n \to \infty}
+    (T_\pi^n Q)(s, a)
+    \leq
+    \lim_{n \to \infty}
+    (T^n Q)(s, a)
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+\end{equation*}
+\begin{equation*}
+    \therefore
+    \quad
+    \boxed{
+        Q_\pi(s, a)
+        \leq
+        Q_\ast(s, a)
+    }
+    , \quad
+    \forall s \in \mathcal{S}, \; a \in \mathcal{A}
+\end{equation*}
