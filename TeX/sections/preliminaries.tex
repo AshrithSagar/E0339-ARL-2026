@@ -284,3 +284,34 @@ If \( f_n(x) \to f(x) \) pointwise on \( X \), then \( f \) is measurable and
     \int_{X} f_n \, d\mu
 \end{equation*}
 The equality holds in \( [0, \infty] \); in particular, the integrals need not be finite.
+
+Ultimately stationary policies,
+\begin{equation*}
+    \pi
+    =
+    (\mu_0, \mu_1, \dots, \mu_{k - 1}, \mu_\infty, \mu_\infty, \dots)
+\end{equation*}
+
+\section{Porteus formulation}
+
+While standard Bellman equations focus on maximising or minimising the expected cumulative reward in a Markov Decision Process (MDP), the Porteus formulation addresses settings where an agent exhibits a \textit{constant risk-aversion} or \textit{risk-seeking attitude}, modeled using an \textit{exponential utility function}.
+
+Exponential utility,
+\begin{equation*}
+    U(X)
+    =
+    -e^{-\lambda X}
+\end{equation*}
+\( \lambda \): coefficient of absolute risk aversion.
+
+Induced transition,
+\begin{equation*}
+    \func{P_{\pi}}{s, s'}
+    =
+    \sum_{a}
+    \func{\pi}{a \given s}
+    \;
+    \func{P}{s' \given s, a}
+\end{equation*}
+
+Markov policies suffices to optimise entropic / expected utility cases [Chung, Sobel].
