@@ -239,7 +239,12 @@ Entropic risk,
 
 \subsection{Dominated convergence theorem}
 
-Let \( (X, \mathcal{A}, \mu) \) be a measure space, and let \( (f_n)_{n \geq 1} \) be measurable functions such that \( f_n \to f \) almost everywhere.
+Let \( (X, \mathcal{A}, \mu) \) be a measure space, and let \( (f_n)_{n \geq 1} \) be measurable functions such that
+\begin{equation*}
+    f_n \to f
+    \quad
+    \text{for almost every } x \in X
+\end{equation*}
 Suppose there exists \( g \in L^1(\mu) \) such that
 \begin{equation*}
     \vert f_n(x) \vert
@@ -248,6 +253,12 @@ Suppose there exists \( g \in L^1(\mu) \) such that
     \quad
     \text{for almost every } x \in X,
     \quad n \geq 1
+\end{equation*}
+where
+\begin{equation*}
+    \int_{X} \vert g \vert \, d\mu
+    <
+    \infty
 \end{equation*}
 Then \( f \in L^1(\mu) \) and
 \begin{equation*}
@@ -272,4 +283,4 @@ If \( f_n(x) \to f(x) \) pointwise on \( X \), then \( f \) is measurable and
     \lim_{n \to \infty}
     \int_{X} f_n \, d\mu
 \end{equation*}
-The equality holds in \( [0, \infty] \).
+The equality holds in \( [0, \infty] \); in particular, the integrals need not be finite.
