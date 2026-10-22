@@ -201,5 +201,75 @@ Entropic risk,
 \begin{equation*}
     \func{\mathcal{E}_{\lambda}}{X}
     \triangleq
-    -\frac{1}{\lambda} \log\E{e^{-\lambda X}}
+    \begin{cases}
+        -\frac{1}{\lambda} \ln\E{e^{-\lambda X}}
+        & \text{if } \lambda \neq 0 \\
+        \E{X}
+        & \text{if } \lambda = 0
+    \end{cases}
 \end{equation*}
+\( \lambda > 0 \): Risk-averse,
+\( \lambda = 0 \): Risk-neutral,
+\( \lambda < 0 \): Risk-seeking.
+
+\begin{equation*}
+    G_s^\pi
+    =
+    \sum_{t = 0}^{\infty}
+    \gamma^t
+    r(S_t, A_t)
+    =
+    r(S_0, A_0)
+    +
+    \gamma
+    \sum_{t = 1}^{\infty}
+    \gamma^{t - 1}
+    r(S_t, A_t)
+\end{equation*}
+\begin{equation*}
+    Z_\ast(s, \lambda)
+    =
+    \inf_{\pi \in \Pi_{\text{hist}}}
+    \E_s^\pi{
+        e^{-\lambda G_s^\pi}
+    }
+\end{equation*}
+
+\section{Convergence theorems}
+
+\subsection{Dominated convergence theorem}
+
+Let \( (X, \mathcal{A}, \mu) \) be a measure space, and let \( (f_n)_{n \geq 1} \) be measurable functions such that \( f_n \to f \) almost everywhere.
+Suppose there exists \( g \in L^1(\mu) \) such that
+\begin{equation*}
+    \vert f_n(x) \vert
+    \leq
+    g(x)
+    \quad
+    \text{for almost every } x \in X,
+    \quad n \geq 1
+\end{equation*}
+Then \( f \in L^1(\mu) \) and
+\begin{equation*}
+    \lim_{n \to \infty}
+    \int_{X} f_n \, d\mu
+    =
+    \int_{X} f \, d\mu
+\end{equation*}
+
+\subsection{Monotone convergence theorem}
+
+Let \( (X, \mathcal{A}, \mu) \) be a measure space, and let \( (f_n)_{n \geq 1} \) be a sequence of nonnegative measurable functions satisfying
+\begin{equation*}
+    0 \leq f_n(x) \leq f_{n+1}(x),
+    \quad
+    \forall x \in X
+\end{equation*}
+If \( f_n(x) \to f(x) \) pointwise on \( X \), then \( f \) is measurable and
+\begin{equation*}
+    \int_X f \, d\mu
+    =
+    \lim_{n \to \infty}
+    \int_{X} f_n \, d\mu
+\end{equation*}
+The equality holds in \( [0, \infty] \).
