@@ -126,3 +126,165 @@ Define the robust Bellman optimality operator $T: \mathbb{R}^{S A} \rightarrow \
     TQ'
 \end{equation*}
 Hence, \( T \) is monotone.
+
+\newpage
+\subsubsection*{(b)}
+
+The supremum norm is given by
+\begin{equation*}
+    {\Vert Q - Q' \Vert}_{\infty}
+    \triangleq
+    \max_{
+        s' \in \mathcal{S},
+        \;
+        b \in \mathcal{A}
+    }
+    \vert
+    Q(s', b)
+    -
+    Q'(s', b)
+    \vert
+    \triangleq
+    \epsilon
+\end{equation*}
+\begin{align*}
+    \implies
+    &
+    \left\vert
+    (T Q)(s, a)
+    -
+    (T Q')(s, a)
+    \right\vert
+    \\ & =
+    \gamma
+    \left\vert
+    \inf_{p \in \mathcal{P}(s, a)}
+    \sum_{s' \in \mathcal{S}}
+    p(s')
+    \max_{b \in \mathcal{A}}
+    Q(s', b)
+    -
+    \inf_{p \in \mathcal{P}(s, a)}
+    \sum_{s' \in \mathcal{S}}
+    p(s')
+    \max_{b \in \mathcal{A}}
+    Q'(s', b)
+    \right\vert
+    \\ & \leq
+    \gamma
+    \inf_{p \in \mathcal{P}(s, a)}
+    \left\vert
+    \sum_{s' \in \mathcal{S}}
+    p(s')
+    \max_{b \in \mathcal{A}}
+    Q(s', b)
+    -
+    \sum_{s' \in \mathcal{S}}
+    p(s')
+    \max_{b \in \mathcal{A}}
+    Q'(s', b)
+    \right\vert
+    \\ & =
+    \gamma
+    \inf_{p \in \mathcal{P}(s, a)}
+    \left\vert
+    \sum_{s' \in \mathcal{S}}
+    p(s')
+    \max_{b \in \mathcal{A}}
+    \left[
+        Q(s', b)
+        -
+        Q'(s', b)
+    \right]
+    \right\vert
+    \\ & \leq
+    \gamma
+    \inf_{p \in \mathcal{P}(s, a)}
+    \sum_{s' \in \mathcal{S}}
+    p(s')
+    \left\vert
+    \max_{b \in \mathcal{A}}
+    Q(s', b)
+    -
+    \max_{b \in \mathcal{A}}
+    Q'(s', b)
+    \right\vert
+    \\ & \leq
+    \gamma
+    \inf_{p \in \mathcal{P}(s, a)}
+    \sum_{s' \in \mathcal{S}}
+    p(s')
+    \max_{b \in \mathcal{A}}
+    \left\vert
+    Q(s', b)
+    -
+    Q'(s', b)
+    \right\vert
+    \\ & \leq
+    \gamma
+    \inf_{p \in \mathcal{P}(s, a)}
+    \sum_{s' \in \mathcal{S}}
+    p(s')
+    \max_{s \in \mathcal{S}}
+    \max_{b \in \mathcal{A}}
+    \left\vert
+    Q(s', b)
+    -
+    Q'(s', b)
+    \right\vert
+    \\ & =
+    \gamma
+    \inf_{p \in \mathcal{P}(s, a)}
+    \underbrace{
+        \max_{s \in \mathcal{S}}
+        \max_{b \in \mathcal{A}}
+        \left\vert
+        Q(s', b)
+        -
+        Q'(s', b)
+        \right\vert
+    }_{= \epsilon}
+    \underbrace{
+        \sum_{s' \in \mathcal{S}}
+        p(s')
+    }_{= 1}
+    \\ & =
+    \gamma
+    \inf_{p \in \mathcal{P}(s, a)}
+    \epsilon
+    =
+    \gamma
+    \epsilon
+    =
+    \gamma
+    {\Vert Q - Q' \Vert}_{\infty},
+    \quad
+    \forall s \in \mathcal{S},
+    \;
+    \forall a \in \mathcal{A}
+    \\
+    \implies
+    &
+    \max_{
+        s \in \mathcal{S},
+        \;
+        a \in \mathcal{A}
+    }
+    \vert
+    (T Q)(s, a)
+    -
+    (T Q')(s, a)
+    \vert
+    \leq
+    \gamma
+    {\Vert Q - Q' \Vert}_{\infty}
+\end{align*}
+\begin{equation*}
+    \therefore
+    \quad
+    {\Vert T Q - T Q' \Vert}_{\infty}
+    \leq
+    \gamma
+    {\Vert Q - Q' \Vert}_{\infty}
+\end{equation*}
+Hence, \( T \) is a \( \gamma \)--contraction with respect to the supremum norm \( {\Vert \cdot \Vert}_{\infty} \).
