@@ -11,3 +11,91 @@ Do the following implications hold:
 For any implication that does not hold, provide a counterexample.
 
 \subsection*{Solution}
+
+\subsubsection*{(a)}
+
+\begin{equation*}
+    \because
+    \quad
+    V_{\mu'}(s)
+    \geq
+    V_{\mu}(s),
+    \quad
+    \forall s \in \mathcal{S}
+    \qquad
+    \implies
+    \big[
+        V_{\mu'}(s)
+        -
+        V_{\mu}(s)
+    \big]
+    \geq
+    0,
+    \quad
+    \forall s \in \mathcal{S}
+\end{equation*}
+Now, for some deterministic stationary policy \( \pi \), we have
+\begin{equation*}
+    Q_{\pi}(s, a)
+    =
+    r(s, a)
+    +
+    \gamma
+    \sum_{s' \in \mathcal{S}}
+    P(s' \mid s, a)
+    V_{\pi}(s')
+\end{equation*}
+\begin{equation*}
+    \implies
+    \big[
+        Q_{\mu'}(s, a)
+        -
+        Q_{\mu}(s, a)
+    \big]
+    =
+    \gamma
+    \sum_{s' \in \mathcal{S}}
+    P(s' \mid s, a)
+    \big[
+        V_{\mu'}(s')
+        -
+        V_{\mu}(s')
+    \big]
+\end{equation*}
+and since \( \gamma \in (0, 1) \) and \( 0 \leq P(s' \mid s, a) \leq 1, \; \forall s, s' \in \mathcal{S}, \; \forall a \in \mathcal{A} \), we have that
+\begin{equation*}
+    \implies
+    \big[
+        Q_{\mu'}(s, a)
+        -
+        Q_{\mu}(s, a)
+    \big]
+    =
+    \gamma
+    \sum_{s' \in \mathcal{S}}
+    P(s' \mid s, a)
+    \big[
+        V_{\mu'}(s')
+        -
+        V_{\mu}(s')
+    \big]
+    \geq
+    0
+\end{equation*}
+\begin{equation*}
+    \implies
+    Q_{\mu'}(s, a)
+    \geq
+    Q_{\mu}(s, a),
+    \quad
+    \forall s \in \mathcal{S},
+    \;
+    \forall a \in \mathcal{A}
+\end{equation*}
+\begin{equation*}
+    \therefore
+    \quad
+    Q_{\mu'}
+    \geq
+    Q_{\mu}
+\end{equation*}
