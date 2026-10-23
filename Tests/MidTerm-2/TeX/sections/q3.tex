@@ -17,3 +17,112 @@ Define the robust Bellman optimality operator $T: \mathbb{R}^{S A} \rightarrow \
 \end{itemize}
 
 \subsection*{Solution}
+
+\subsubsection*{(a)}
+
+\begin{equation*}
+    Q
+    \leq
+    Q'
+    \quad
+    \implies
+    \quad
+    Q(s', b)
+    \leq
+    Q'(s', b),
+    \quad
+    \forall s' \in \mathcal{S},
+    \;
+    \forall b \in \mathcal{A}
+\end{equation*}
+\begin{equation*}
+    \implies
+    \max_{b \in \mathcal{A}}
+    Q(s', b)
+    \leq
+    \max_{b \in \mathcal{A}}
+    Q'(s', b),
+    \quad
+    \forall s' \in \mathcal{S}
+\end{equation*}
+\begin{equation*}
+    \implies
+    \sum_{s' \in \mathcal{S}}
+    p(s')
+    \max_{b \in \mathcal{A}}
+    Q(s', b)
+    \leq
+    \sum_{s' \in \mathcal{S}}
+    p(s')
+    \max_{b \in \mathcal{A}}
+    Q'(s', b),
+    \quad
+    \forall p \in \mathcal{P}(s, a),
+    \;
+    \forall s \in \mathcal{S},
+    \;
+    \forall a \in \mathcal{A}
+\end{equation*}
+\begin{equation*}
+    \implies
+    \inf_{p \in \mathcal{P}(s, a)}
+    \sum_{s' \in \mathcal{S}}
+    p(s')
+    \max_{b \in \mathcal{A}}
+    Q(s', b)
+    \leq
+    \inf_{p \in \mathcal{P}(s, a)}
+    \sum_{s' \in \mathcal{S}}
+    p(s')
+    \max_{b \in \mathcal{A}}
+    Q'(s', b),
+    \quad
+    \forall s \in \mathcal{S},
+    \;
+    \forall a \in \mathcal{A}
+\end{equation*}
+\begin{align*}
+    \implies
+    &
+    r(s, a)
+    +
+    \gamma
+    \inf_{p \in \mathcal{P}(s, a)}
+    \sum_{s' \in \mathcal{S}}
+    p(s')
+    \max_{b \in \mathcal{A}}
+    Q(s', b)
+    \\ &
+    \quad
+    \leq
+    r(s, a)
+    +
+    \gamma
+    \inf_{p \in \mathcal{P}(s, a)}
+    \sum_{s' \in \mathcal{S}}
+    p(s')
+    \max_{b \in \mathcal{A}}
+    Q'(s', b),
+    \quad
+    \forall s \in \mathcal{S},
+    \;
+    \forall a \in \mathcal{A}
+\end{align*}
+\begin{equation*}
+    \implies
+    (TQ)(s, a)
+    \leq
+    (TQ')(s, a),
+    \quad
+    \forall s \in \mathcal{S},
+    \;
+    \forall a \in \mathcal{A}
+\end{equation*}
+\begin{equation*}
+    \therefore
+    \quad
+    TQ
+    \leq
+    TQ'
+\end{equation*}
+Hence, \( T \) is monotone.
