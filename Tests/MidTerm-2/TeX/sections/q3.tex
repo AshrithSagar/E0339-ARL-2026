@@ -1,3 +1,19 @@
 \section*{Question 3}
 
+Consider a finite, risk-neutral discounted MDP $\mathcal{M}$.
+Suppose that the transition probabilities are uncertain.
+For each $(s, a) \in \mathcal{S} \times \mathcal{A}$, let $\mathcal{P}(s, a)$ be a nonempty set of probability distributions over $\mathcal{S}$.
+Define the robust Bellman optimality operator $T: \mathbb{R}^{S A} \rightarrow \mathbb{R}^{S A}$ by
+\begin{equation*}
+    (T Q)(s, a)=r(s, a)+\gamma \inf _{p \in \mathcal{P}(s, a)} \sum_{s^{\prime} \in \mathcal{S}} p\left(s^{\prime}\right) \max _{b \in \mathcal{A}} Q\left(s^{\prime}, b\right) .
+\end{equation*}
+\begin{itemize}
+    \item[(a)] Show that $T$ is monotone.
+        That is, for any $Q, Q^{\prime} \in \mathbb{R}^{S A}$,
+        \begin{equation*}
+            Q \leq Q^{\prime} \quad \Longrightarrow \quad T Q \leq T Q^{\prime} .
+        \end{equation*}
+    \item[(b)] Show that $T$ is a $\gamma$-contraction with respect to the supremum norm.
+\end{itemize}
+
 \subsection*{Solution}

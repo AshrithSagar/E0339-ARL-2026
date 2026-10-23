@@ -1,3 +1,22 @@
 \section*{Question 4}
 
+Let $\mathcal{M}=(\mathcal{S}, \mathcal{A}, P, r, \gamma)$ be as in Question (1).
+Let $\mu$ be a deterministic stationary policy with state-value function $V_{\mu}$.
+Suppose $\widehat{V} \in \mathbb{R}^{S}$ satisfies
+\begin{equation*}
+    \left\|\widehat{V}-V_{\mu}\right\|_{\infty} \leq \epsilon
+\end{equation*}
+for some $\epsilon \geq 0$.
+Let $\mu^{\prime}$ be a deterministic stationary policy greedy with respect to $\widehat{V}$, and let 1 be the vector of all ones.
+\begin{itemize}
+    \item[(a)] Show that
+        \begin{equation*}
+            T_{\mu^{\prime}} V_{\mu} \geq V_{\mu}-2 \gamma \epsilon 1 .
+        \end{equation*}
+    \item[(b)] Deduce that
+        \begin{equation*}
+            V_{\mu^{\prime}} \geq V_{\mu}-\frac{2 \gamma \epsilon}{1-\gamma} \mathbf{1}
+        \end{equation*}
+\end{itemize}
+
 \subsection*{Solution}
