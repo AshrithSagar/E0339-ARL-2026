@@ -1,3 +1,13 @@
 \section*{Question 1}
 
+Consider a finite, risk-neutral discounted MDP $\mathcal{M}=(\mathcal{S}, \mathcal{A}, P, r, \gamma)$, where $\mathcal{S}$ and $\mathcal{A}$ are finite state and action spaces, $P\left(s^{\prime} \mid s, a\right)$ denotes the probability of transitioning to state $s^{\prime}$ from state $s$ upon taking action $a, r: \mathcal{S} \times \mathcal{A} \rightarrow \mathbb{R}$ is a bounded reward function that depends only on the current state and action, and $\gamma \in(0,1)$ is the discount factor.
+Let $\mu$ and $\mu^{\prime}$ be two deterministic stationary policies.
+Denote their risk-neutral state-value functions by $V_{\mu}$ and $V_{\mu^{\prime}}$, and the corresponding state-action value functions by $Q_{\mu}$ and $Q_{\mu^{\prime}}$, respectively.
+Do the following implications hold:
+\begin{itemize}
+    \item[(a)] $V_{\mu^{\prime}} \geq V_{\mu} \quad \Longrightarrow \quad Q_{\mu^{\prime}} \geq Q_{\mu}$.
+    \item[(b)] $Q_{\mu^{\prime}} \geq Q_{\mu} \quad \Longrightarrow \quad V_{\mu^{\prime}} \geq V_{\mu}$.
+\end{itemize}
+For any implication that does not hold, provide a counterexample.
+
 \subsection*{Solution}
