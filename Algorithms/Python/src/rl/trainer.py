@@ -2,18 +2,12 @@
 
 # pyright: reportAny = false
 
-from collections.abc import Mapping
 from typing import final
 
 import gymnasium as gym
 
 from rl.core import Agent, Logger, Transition
-
-
-class PrintLogger:
-    def log(self, step: int, metrics: Mapping[str, float]) -> None:
-        formatted = "  ".join(f"{k}={v:.3f}" for k, v in metrics.items())
-        print(f"step {step:>7d}  {formatted}")
+from rl.loggers import PrintLogger
 
 
 @final
