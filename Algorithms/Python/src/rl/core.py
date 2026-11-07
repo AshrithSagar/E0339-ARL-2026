@@ -48,6 +48,7 @@ class TorchAgent(Agent, ABC):
 
 class Logger(Protocol):
     def log(self, step: int, metrics: Mapping[str, float]) -> None: ...
+    def close(self) -> None: ...
 
 
 @dataclass(frozen=True)
