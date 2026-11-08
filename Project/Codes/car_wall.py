@@ -1,0 +1,706 @@
+"""
+Entropic-risk safety Bellman operator for a 1-D point car in a Markov-regime
+environment (dry / wet / icy), with design-model / true-model mismatch.
+
+Regime-augmented operator with joint one-step outcomes (m', j) ~ Q_m:
+
+    T V(s, m) = (1 - gamma) l(s) + gamma * max_a rho_m[ min{ l(s), V(m', f(s, a, w_j)) } ]
+    Q_m(m', j) = P[m, m'] * D[m', j]
+"""
+
+# pyright: reportAny = false
+# pyright: reportUnusedParameter = false
+
+from __future__ import annotations
+
+import itertools
+from dataclasses import dataclass, field
+from typing import Protocol, final
+
+import numpy as np
+from numpy.typing import NDArray
+from scipy.interpolate import RegularGridInterpolator
+from scipy.special import logsumexp
+
+type FloatArray = NDArray[np.float64]
+type IntArray = NDArray[np.intp]
+
+
+# ============================================================================
+# Stochastic environment: Markov regime with regime-dependent disturbances
+# ============================================================================
+
+
+@dataclass(frozen=True, slots=True)
+class MarkovRegimeModel:
+    """Regime chain P and regime-dependent disturbance laws on a shared support."""
+
+    regime_names: tuple[str, ...]
+    transition: FloatArray  # (K, K): row m is P(m' | m)
+    disturbance_values: FloatArray  # (J,)
+    disturbance_probs: FloatArray  # (K, J): row m' is D(w | m')
+
+    def __post_init__(self) -> None:
+        k = len(self.regime_names)
+        j = self.disturbance_values.size
+        if self.disturbance_values.ndim != 1:
+            raise ValueError("disturbance_values must be 1-D")
+        if self.transition.shape != (k, k) or self.disturbance_probs.shape != (k, j):
+            raise ValueError("transition must be (K, K) and disturbance_probs (K, J)")
+        if np.any(self.transition <= 0.0) or np.any(self.disturbance_probs <= 0.0):
+            raise ValueError("all probabilities must be strictly positive")
+        if not (
+            np.allclose(self.transition.sum(axis=1), 1.0)
+            and np.allclose(self.disturbance_probs.sum(axis=1), 1.0)
+        ):
+            raise ValueError("each probability row must sum to one")
+
+    @property
+    def n_regimes(self) -> int:
+        return len(self.regime_names)
+
+    def joint_probs(self) -> FloatArray:
+        """Q[m, m' * J + j] = P[m, m'] * D[m', j]; shape (K, K*J)."""
+        joint = (
+            self.transition[:, :, np.newaxis] * self.disturbance_probs[np.newaxis, :, :]
+        )
+        return joint.reshape(self.n_regimes, -1)
+
+    def sample_step(self, regime: int, rng: np.random.Generator) -> tuple[int, float]:
+        next_regime = int(rng.choice(self.n_regimes, p=self.transition[regime]))
+        w = float(
+            rng.choice(self.disturbance_values, p=self.disturbance_probs[next_regime])
+        )
+        return next_regime, w
+
+
+class RegimeCatalog:
+    """Design (nominal) and true (ambiguous) models. The true model has more ice."""
+
+    @staticmethod
+    def design() -> MarkovRegimeModel:
+        return MarkovRegimeModel(
+            regime_names=("dry", "wet", "icy"),
+            transition=np.array(
+                [[0.90, 0.08, 0.02], [0.20, 0.70, 0.10], [0.10, 0.30, 0.60]]
+            ),
+            disturbance_values=np.array([-1.0, 0.0, 1.5, 3.0]),
+            disturbance_probs=np.array(
+                [
+                    [0.10, 0.80, 0.09, 0.01],
+                    [0.05, 0.40, 0.40, 0.15],
+                    [0.01, 0.09, 0.40, 0.50],
+                ]
+            ),
+        )
+
+    @staticmethod
+    def ambiguous() -> MarkovRegimeModel:
+        return MarkovRegimeModel(
+            regime_names=("dry", "wet", "icy"),
+            transition=np.array(
+                [[0.85, 0.10, 0.05], [0.15, 0.65, 0.20], [0.05, 0.25, 0.70]]
+            ),
+            disturbance_values=np.array([-1.0, 0.0, 1.5, 3.0]),
+            disturbance_probs=np.array(
+                [
+                    [0.10, 0.80, 0.09, 0.01],
+                    [0.05, 0.40, 0.40, 0.15],
+                    [0.01, 0.05, 0.34, 0.60],
+                ]
+            ),
+        )
+
+
+# ============================================================================
+# Dynamics and safety margin
+# ============================================================================
+
+
+class Dynamics(Protocol):
+    def step(
+        self, state: FloatArray, accel: float, disturbance: float
+    ) -> FloatArray: ...
+
+
+@dataclass(frozen=True, slots=True)
+class PointCarDynamics:
+    dt: float
+    v_max: float
+
+    def __post_init__(self) -> None:
+        if self.dt <= 0.0 or self.v_max <= 0.0:
+            raise ValueError("dt and v_max must be positive")
+
+    def step(self, state: FloatArray, accel: float, disturbance: float) -> FloatArray:
+        dist = state[..., 0]
+        speed = state[..., 1]
+        next_dist = dist - speed * self.dt
+        next_speed = np.clip(speed + (accel + disturbance) * self.dt, 0.0, self.v_max)
+        return np.stack([next_dist, next_speed], axis=-1)
+
+
+class SafetyMargin(Protocol):
+    def __call__(self, state: FloatArray) -> FloatArray: ...
+
+
+@dataclass(frozen=True, slots=True)
+class StoppingMargin:
+    """Distance left after braking at the guaranteed deceleration."""
+
+    guaranteed_decel: float
+
+    def __post_init__(self) -> None:
+        if self.guaranteed_decel <= 0.0:
+            raise ValueError("guaranteed_decel must be positive")
+
+    def __call__(self, state: FloatArray) -> FloatArray:
+        return state[..., 0] - state[..., 1] ** 2 / (2.0 * self.guaranteed_decel)
+
+
+# ============================================================================
+# Risk measures (payoff convention: larger is better)
+# ============================================================================
+
+
+class RiskMeasure(Protocol):
+    def aggregate(self, payoffs: FloatArray, probs: FloatArray) -> FloatArray:
+        """payoffs: (N, *S); probs: (N,) strictly positive; returns (*S)."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class ExpectedValue:
+    def aggregate(self, payoffs: FloatArray, probs: FloatArray) -> FloatArray:
+        return np.tensordot(probs, payoffs, axes=(0, 0))
+
+
+@dataclass(frozen=True, slots=True)
+class WorstCase:
+    def aggregate(self, payoffs: FloatArray, probs: FloatArray) -> FloatArray:
+        return payoffs.min(axis=0)
+
+
+@dataclass(frozen=True, slots=True)
+class EntropicRisk:
+    """rho_lam[X] = -(1/lam) ln E exp(-lam X) = min_Q { E_Q X + KL(Q||P)/lam }."""
+
+    lam: float
+
+    def __post_init__(self) -> None:
+        if self.lam <= 0.0:
+            raise ValueError(
+                "lam must be positive; use ExpectedValue or WorstCase for limits"
+            )
+
+    def aggregate(self, payoffs: FloatArray, probs: FloatArray) -> FloatArray:
+        log_w = np.log(probs).reshape((-1,) + (1,) * (payoffs.ndim - 1))
+        return -logsumexp(log_w - self.lam * payoffs, axis=0) / self.lam
+
+
+# ============================================================================
+# Grid and regime-indexed value function
+# ============================================================================
+
+
+@dataclass(frozen=True, slots=True)
+class StateGrid:
+    distance: FloatArray
+    speed: FloatArray
+
+    @property
+    def shape(self) -> tuple[int, int]:
+        return (self.distance.size, self.speed.size)
+
+    def states(self) -> FloatArray:
+        d, v = np.meshgrid(self.distance, self.speed, indexing="ij")
+        return np.stack([d, v], axis=-1)
+
+    def clip(self, states: FloatArray) -> FloatArray:
+        return np.stack(
+            [
+                np.clip(states[..., 0], self.distance[0], self.distance[-1]),
+                np.clip(states[..., 1], self.speed[0], self.speed[-1]),
+            ],
+            axis=-1,
+        )
+
+    def nearest_index(self, state: FloatArray) -> tuple[int, int]:
+        d_step = self.distance[1] - self.distance[0]
+        v_step = self.speed[1] - self.speed[0]
+        i = int(
+            np.clip(
+                round((state[0] - self.distance[0]) / d_step), 0, self.distance.size - 1
+            )
+        )
+        j = int(
+            np.clip(round((state[1] - self.speed[0]) / v_step), 0, self.speed.size - 1)
+        )
+        return i, j
+
+
+@final
+class RegimeValueFunction:
+    """Tabulated V_m(s) for every regime m, multilinear in s."""
+
+    def __init__(self, grid: StateGrid, tables: FloatArray) -> None:
+        if tables.shape[1:] != grid.shape:
+            raise ValueError(
+                f"tables trailing shape {tables.shape[1:]} != grid {grid.shape}"
+            )
+        self._grid = grid
+        self._tables = tables
+        self._interps = tuple(
+            RegularGridInterpolator((grid.distance, grid.speed), t) for t in tables
+        )
+
+    @classmethod
+    def from_margin(
+        cls, grid: StateGrid, margin: SafetyMargin, n_regimes: int
+    ) -> RegimeValueFunction:
+        base = margin(grid.states())
+        return cls(grid, np.broadcast_to(base, (n_regimes, *grid.shape)).copy())
+
+    @property
+    def tables(self) -> FloatArray:
+        return self._tables
+
+    def __call__(self, states: FloatArray) -> FloatArray:
+        """Returns shape (K, *states.shape[:-1])."""
+        flat = self._grid.clip(states).reshape(-1, 2)
+        out = [
+            np.asarray(interp(flat)).reshape(states.shape[:-1])
+            for interp in self._interps
+        ]
+        return np.stack(out)
+
+
+# ============================================================================
+# Regime-augmented Bellman operator
+# ============================================================================
+
+
+@dataclass(frozen=True, slots=True)
+class RegimeSafetyOperator:
+    grid: StateGrid
+    dynamics: Dynamics
+    margin: SafetyMargin
+    model: MarkovRegimeModel
+    risk: RiskMeasure
+    actions: FloatArray
+    gamma: float
+
+    def __post_init__(self) -> None:
+        if not 0.0 < self.gamma < 1.0:
+            raise ValueError("gamma must lie in (0, 1)")
+        if self.actions.ndim != 1 or self.actions.size == 0:
+            raise ValueError("actions must be a non-empty 1-D array")
+
+    def payoffs(
+        self, states: FloatArray, value: RegimeValueFunction, accel: float
+    ) -> FloatArray:
+        """min{l(s), V_{m'}(f(s, a, w_j))} for all (m', j); shape (K*J, *S)."""
+        here = self.margin(states)
+        per_disturbance = [
+            np.minimum(here, value(self.dynamics.step(states, accel, float(w))))
+            for w in self.model.disturbance_values
+        ]
+        stacked = np.stack(per_disturbance, axis=1)  # (K, J, *S)
+        return stacked.reshape((-1, *states.shape[:-1]))
+
+    def q_values(self, states: FloatArray, value: RegimeValueFunction) -> FloatArray:
+        """Shape (n_actions, K, *S): risk-aggregated payoff per action and current regime."""
+        joint = self.model.joint_probs()
+        rows: list[FloatArray] = []
+        for accel in self.actions:
+            pay = self.payoffs(states, value, float(accel))
+            per_regime = [
+                self.risk.aggregate(pay, joint[m]) for m in range(self.model.n_regimes)
+            ]
+            rows.append(np.stack(per_regime))
+        return np.stack(rows)
+
+    def apply(self, value: RegimeValueFunction) -> FloatArray:
+        states = self.grid.states()
+        q_max = self.q_values(states, value).max(axis=0)
+        return (1.0 - self.gamma) * self.margin(states) + self.gamma * q_max
+
+
+@dataclass(frozen=True, slots=True)
+class GreedyMap:
+    """Action-index table over the grid, shape (K, Nd, Nv)."""
+
+    operator: RegimeSafetyOperator
+    value: RegimeValueFunction
+
+    def action_indices(self) -> IntArray:
+        q = self.operator.q_values(self.operator.grid.states(), self.value)
+        return np.argmax(q, axis=0)
+
+
+# ============================================================================
+# Solver
+# ============================================================================
+
+
+@dataclass(frozen=True, slots=True)
+class SolveReport:
+    value: RegimeValueFunction
+    iterations: int
+    residuals: tuple[float, ...]
+    converged: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ValueIterationSolver:
+    operator: RegimeSafetyOperator
+    tol: float = 1e-6
+    max_iter: int = 2000
+
+    def solve(self, initial: RegimeValueFunction) -> SolveReport:
+        value = initial
+        residuals: list[float] = []
+        for k in range(1, self.max_iter + 1):
+            tables = self.operator.apply(value)
+            residual = float(np.max(np.abs(tables - value.tables)))
+            residuals.append(residual)
+            value = RegimeValueFunction(self.operator.grid, tables)
+            if residual < self.tol:
+                return SolveReport(value, k, tuple(residuals), converged=True)
+        return SolveReport(value, self.max_iter, tuple(residuals), converged=False)
+
+
+# ============================================================================
+# Policies
+# ============================================================================
+
+
+class Policy(Protocol):
+    def act(self, state: FloatArray, regime: int) -> float: ...
+
+
+@dataclass(frozen=True, slots=True)
+class ConstantPolicy:
+    accel: float
+
+    def act(self, state: FloatArray, regime: int) -> float:
+        return self.accel
+
+
+@dataclass(frozen=True, slots=True)
+class TabulatedPolicy:
+    """Nearest-grid lookup into a precomputed greedy action table."""
+
+    grid: StateGrid
+    actions: FloatArray
+    table: IntArray
+
+    def act(self, state: FloatArray, regime: int) -> float:
+        i, j = self.grid.nearest_index(state)
+        return float(self.actions[self.table[regime, i, j]])
+
+
+# ============================================================================
+# Simulation (true environment, possibly different from the design model)
+# ============================================================================
+
+
+@dataclass(frozen=True, slots=True)
+class EpisodeOutcome:
+    crashed: bool
+    mean_speed: float
+
+
+@dataclass(frozen=True, slots=True)
+class EpisodeSimulator:
+    dynamics: Dynamics
+    true_model: MarkovRegimeModel
+    max_steps: int = 400
+    stop_speed: float = 1e-6
+
+    def run(
+        self, policy: Policy, state0: FloatArray, regime0: int, rng: np.random.Generator
+    ) -> EpisodeOutcome:
+        state = np.array(state0, dtype=np.float64)
+        regime = regime0
+        speeds: list[float] = []
+        for _ in range(self.max_steps):
+            if state[0] <= 0.0 or state[1] <= self.stop_speed:
+                break
+            speeds.append(float(state[1]))
+            accel = policy.act(state, regime)
+            regime, w = self.true_model.sample_step(regime, rng)
+            state = self.dynamics.step(state, accel, w)
+        mean_speed = float(np.mean(speeds)) if speeds else 0.0
+        return EpisodeOutcome(crashed=bool(state[0] <= 0.0), mean_speed=mean_speed)
+
+
+@dataclass(frozen=True, slots=True)
+class InitialSampler:
+    distance: tuple[float, float]
+    speed: tuple[float, float]
+    n_regimes: int
+
+    def sample(self, rng: np.random.Generator) -> tuple[FloatArray, int]:
+        state = np.array(
+            [rng.uniform(*self.distance), rng.uniform(*self.speed)], dtype=np.float64
+        )
+        return state, int(rng.integers(self.n_regimes))
+
+
+@dataclass(frozen=True, slots=True)
+class EvaluationSummary:
+    crash_rate: float
+    crash_se: float
+    mean_speed: float
+
+
+@dataclass(frozen=True, slots=True)
+class MonteCarloEvaluator:
+    """Per-episode seeding gives common random numbers across policies."""
+
+    simulator: EpisodeSimulator
+    sampler: InitialSampler
+    episodes: int
+    seed: int
+
+    def evaluate(self, policy: Policy) -> EvaluationSummary:
+        outcomes: list[EpisodeOutcome] = []
+        for i in range(self.episodes):
+            rng = np.random.default_rng((self.seed, i))
+            state0, regime0 = self.sampler.sample(rng)
+            outcomes.append(self.simulator.run(policy, state0, regime0, rng))
+        p = float(np.mean([o.crashed for o in outcomes]))
+        return EvaluationSummary(
+            crash_rate=p,
+            crash_se=float(np.sqrt(p * (1.0 - p) / self.episodes)),
+            mean_speed=float(np.mean([o.mean_speed for o in outcomes])),
+        )
+
+
+# ============================================================================
+# Audits
+# ============================================================================
+
+
+@dataclass(frozen=True, slots=True)
+class ContractionAudit:
+    gamma: float
+    empirical_modulus: float
+
+    @property
+    def holds(self) -> bool:
+        return self.empirical_modulus <= self.gamma + 1e-9
+
+
+@dataclass(frozen=True, slots=True)
+class ContractionAuditor:
+    """Random-pair sup-norm test. Necessary, not sufficient."""
+
+    operator: RegimeSafetyOperator
+    pairs: int = 10
+    scale: float = 5.0
+    seed: int = 0
+
+    def run(self) -> ContractionAudit:
+        rng = np.random.default_rng(self.seed)
+        grid = self.operator.grid
+        base = self.operator.margin(grid.states())
+        shape = (self.operator.model.n_regimes, *grid.shape)
+        modulus = 0.0
+        for _ in range(self.pairs):
+            v = RegimeValueFunction(grid, base + rng.normal(0.0, self.scale, shape))
+            w = RegimeValueFunction(grid, base + rng.normal(0.0, self.scale, shape))
+            num = float(np.max(np.abs(self.operator.apply(v) - self.operator.apply(w))))
+            den = float(np.max(np.abs(v.tables - w.tables)))
+            modulus = max(modulus, num / den)
+        return ContractionAudit(gamma=self.operator.gamma, empirical_modulus=modulus)
+
+
+@dataclass(frozen=True, slots=True)
+class OrderAudit:
+    tol: float = 1e-4
+
+    def holds(self, upper: RegimeValueFunction, lower: RegimeValueFunction) -> bool:
+        return bool(np.all(lower.tables <= upper.tables + self.tol))
+
+
+@dataclass(frozen=True, slots=True)
+class DualityAudit:
+    """
+    One-step certificate: E_true[X] >= rho_lam^design[X] - KL(true || design) / lam.
+    Returns the largest violation over states; holds when it is <= tol.
+    """
+
+    lam: float
+    tol: float = 1e-9
+
+    def max_violation(
+        self, payoffs: FloatArray, design: FloatArray, truth: FloatArray
+    ) -> float:
+        rho = EntropicRisk(self.lam).aggregate(payoffs, design)
+        expect_true = np.tensordot(truth, payoffs, axes=(0, 0))
+        kl = float(np.sum(truth * np.log(truth / design)))
+        return float(np.max(rho - kl / self.lam - expect_true))
+
+    def holds(self, violation: float) -> bool:
+        return violation <= self.tol
+
+
+# ============================================================================
+# Experiment
+# ============================================================================
+
+
+@dataclass(frozen=True, slots=True)
+class ExperimentConfig:
+    dt: float = 0.1
+    v_max: float = 30.0
+    gamma: float = 0.95
+    guaranteed_decel: float = 4.0
+    distance_bounds: tuple[float, float] = (-2.0, 80.0)
+    n_distance: int = 121
+    speed_bounds: tuple[float, float] = (0.0, 30.0)
+    n_speed: int = 41
+    action_bounds: tuple[float, float] = (-7.0, 3.0)
+    n_actions: int = 17
+    lambdas: tuple[float, ...] = (0.5, 2.0, 10.0, 1000.0)
+    init_distance: tuple[float, float] = (30.0, 70.0)
+    init_speed: tuple[float, float] = (10.0, 25.0)
+    episodes: int = 1000
+    max_episode_steps: int = 400
+    seed: int = 1
+    solver_tol: float = 1e-6
+    solver_max_iter: int = 2000
+    design_model: MarkovRegimeModel = field(default_factory=RegimeCatalog.design)
+    true_model: MarkovRegimeModel = field(default_factory=RegimeCatalog.ambiguous)
+
+
+@final
+class ExperimentRunner:
+    def __init__(self, config: ExperimentConfig) -> None:
+        self._cfg = config
+        self._dynamics = PointCarDynamics(dt=config.dt, v_max=config.v_max)
+        self._margin = StoppingMargin(guaranteed_decel=config.guaranteed_decel)
+        self._grid = StateGrid(
+            distance=np.linspace(*config.distance_bounds, config.n_distance),
+            speed=np.linspace(*config.speed_bounds, config.n_speed),
+        )
+        self._actions = np.linspace(*config.action_bounds, config.n_actions)
+
+    def _operator(self, risk: RiskMeasure) -> RegimeSafetyOperator:
+        """The controller always plans with the design model."""
+        return RegimeSafetyOperator(
+            grid=self._grid,
+            dynamics=self._dynamics,
+            margin=self._margin,
+            model=self._cfg.design_model,
+            risk=risk,
+            actions=self._actions,
+            gamma=self._cfg.gamma,
+        )
+
+    def _solve(self, risk: RiskMeasure) -> SolveReport:
+        solver = ValueIterationSolver(
+            self._operator(risk),
+            tol=self._cfg.solver_tol,
+            max_iter=self._cfg.solver_max_iter,
+        )
+        initial = RegimeValueFunction.from_margin(
+            self._grid, self._margin, self._cfg.design_model.n_regimes
+        )
+        return solver.solve(initial)
+
+    def _risks(self) -> dict[str, RiskMeasure]:
+        risks: dict[str, RiskMeasure] = {"expected": ExpectedValue()}
+        for lam in sorted(self._cfg.lambdas):
+            risks[f"entropic lam={lam:g}"] = EntropicRisk(lam)
+        risks["worst-case"] = WorstCase()
+        return risks
+
+    def _evaluator(self, truth: MarkovRegimeModel) -> MonteCarloEvaluator:
+        return MonteCarloEvaluator(
+            simulator=EpisodeSimulator(
+                dynamics=self._dynamics,
+                true_model=truth,
+                max_steps=self._cfg.max_episode_steps,
+            ),
+            sampler=InitialSampler(
+                distance=self._cfg.init_distance,
+                speed=self._cfg.init_speed,
+                n_regimes=self._cfg.design_model.n_regimes,
+            ),
+            episodes=self._cfg.episodes,
+            seed=self._cfg.seed,
+        )
+
+    def run(self) -> None:
+        risks = self._risks()
+        reports = {name: self._solve(risk) for name, risk in risks.items()}
+        maps: dict[str, IntArray] = {
+            name: GreedyMap(self._operator(risk), reports[name].value).action_indices()
+            for name, risk in risks.items()
+        }
+
+        policies: dict[str, Policy] = {"naive a=0": ConstantPolicy(0.0)}
+        policies.update(
+            {
+                name: TabulatedPolicy(self._grid, self._actions, table)
+                for name, table in maps.items()
+            }
+        )
+
+        design_eval = self._evaluator(self._cfg.design_model)
+        true_eval = self._evaluator(self._cfg.true_model)
+
+        print(
+            f"{'policy':<18}{'iters':>7}{'crash|design':>14}{'crash|true':>12}"
+            + f"{'se':>8}{'mean v':>9}{'vs expected':>13}"
+        )
+        for name, policy in policies.items():
+            d = design_eval.evaluate(policy)
+            t = true_eval.evaluate(policy)
+            iters = f"{reports[name].iterations}" if name in reports else "-"
+            disagree = (
+                f"{np.mean(maps[name] != maps['expected']):.3f}"
+                if name in maps
+                else "-"
+            )
+            print(
+                f"{name:<18}{iters:>7}{d.crash_rate:>14.3f}{t.crash_rate:>12.3f}"
+                + f"{t.crash_se:>8.3f}{t.mean_speed:>9.2f}{disagree:>13}"
+            )
+
+        print("\nContraction audit (empirical sup-norm modulus vs gamma):")
+        for name, risk in risks.items():
+            audit = ContractionAuditor(self._operator(risk)).run()
+            print(
+                f"  {name:<18} modulus={audit.empirical_modulus:.4f}  holds={audit.holds}"
+            )
+
+        print("\nOrder chain on value tables (expected >= entropic asc >= worst-case):")
+        names = list(risks)
+        order = OrderAudit()
+        for upper, lower in itertools.pairwise(names):
+            ok = order.holds(reports[upper].value, reports[lower].value)
+            print(f"  {upper} >= {lower}: {ok}")
+
+        print("\nOne-step duality certificate, max violation (<= 0 means it holds):")
+        states = self._grid.states()
+        design_q = self._cfg.design_model.joint_probs()
+        true_q = self._cfg.true_model.joint_probs()
+        for lam in self._cfg.lambdas:
+            name = f"entropic lam={lam:g}"
+            pay = self._operator(EntropicRisk(lam)).payoffs(
+                states, reports[name].value, accel=0.0
+            )
+            audit = DualityAudit(lam)
+            worst = max(
+                audit.max_violation(pay, design_q[m], true_q[m])
+                for m in range(self._cfg.design_model.n_regimes)
+            )
+            print(f"  {name:<18} violation={worst:.2e}  holds={audit.holds(worst)}")
+
+
+if __name__ == "__main__":
+    ExperimentRunner(ExperimentConfig()).run()
