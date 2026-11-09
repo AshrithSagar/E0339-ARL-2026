@@ -8,6 +8,7 @@ Regime-augmented operator with joint one-step outcomes (m', j) ~ Q_m:
     Q_m(m', j) = P[m, m'] * D[m', j]
 """
 
+# pyright: standard
 # pyright: reportAny = false
 # pyright: reportExplicitAny = false
 # pyright: reportUnusedParameter = false
@@ -15,16 +16,25 @@ Regime-augmented operator with joint one-step outcomes (m', j) ~ Q_m:
 from __future__ import annotations
 
 import itertools
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Protocol, final
 
+import matplotlib
+import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.colors import ListedColormap
+from matplotlib.patches import Patch
 from numpy.typing import NDArray
 from scipy.interpolate import RegularGridInterpolator
 from scipy.special import logsumexp
 
+matplotlib.use("Agg")  # Headless: write PNGs, no window
+
 type FloatArray = NDArray[np.float64]
 type IntArray = NDArray[np.intp]
+type BoolArray = NDArray[np.bool_]
 
 
 # ============================================================================
@@ -659,6 +669,260 @@ class DualityAudit:
 
 
 # ============================================================================
+# Viability partition, diagnostics, and plotting
+# ============================================================================
+
+UNSAFE, SAFE_NOT_VIABLE, VIABLE = 0, 1, 2
+
+
+@dataclass(frozen=True, slots=True)
+class SafetyPartition:
+    """Per-regime partition of the grid.
+
+    margin_unsafe   : l(s) < 0
+    safe_not_viable : l(s) >= 0 and V(s) < 0   (safe now, not kept safe)
+    viable          : V(s) >= 0                (viable under the computed policy)
+    """
+
+    margin: FloatArray  # (Nd, Nv), broadcast over regimes
+    value: FloatArray  # (K, Nd, Nv)
+    margin_unsafe: BoolArray
+    safe_not_viable: BoolArray
+    viable: BoolArray
+
+    @classmethod
+    def build(
+        cls, margin: FloatArray, value: FloatArray, tol: float = 0.0
+    ) -> SafetyPartition:
+        lm = np.broadcast_to(margin, value.shape)
+        viable = value >= -tol
+        margin_unsafe = lm < 0.0
+        safe_not_viable = (~margin_unsafe) & (~viable)
+        return cls(margin, value, margin_unsafe, safe_not_viable, viable)
+
+    def labels(self) -> IntArray:
+        out = np.full(self.value.shape, SAFE_NOT_VIABLE, dtype=np.intp)
+        out[self.margin_unsafe] = UNSAFE
+        out[self.viable] = VIABLE
+        return out
+
+    def bound_violation(self) -> float:
+        """max(V - l). Theory says <= 0; a positive value flags a bug or tolerance issue."""
+        lm = np.broadcast_to(self.margin, self.value.shape)
+        return float(np.max(self.value - lm))
+
+    def near_margin_curve(self, d_step: float) -> float:
+        """Fraction of safe-not-viable states within one grid cell of l = 0.
+
+        Large fraction => likely discretisation. Small => genuinely doomed states.
+        """
+        lm = np.broadcast_to(self.margin, self.value.shape)
+        if not self.safe_not_viable.any():
+            return float("nan")
+        near = self.safe_not_viable & (lm < d_step)
+        return float(near.sum() / self.safe_not_viable.sum())
+
+    def fractions(self) -> dict[str, float]:
+        n = float(self.value.size)
+        return {
+            "unsafe (margin<0)": float(self.margin_unsafe.sum() / n),
+            "safe, not viable": float(self.safe_not_viable.sum() / n),
+            "viable": float(self.viable.sum() / n),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class InvarianceReport:
+    """Counts transitions checked, so the invariance result cannot be vacuous."""
+
+    preserved_states: int
+    viable_states: int
+    transitions_checked: int
+    escapes: int
+
+    @property
+    def fraction(self) -> float:
+        return (
+            self.preserved_states / self.viable_states
+            if self.viable_states
+            else float("nan")
+        )
+
+
+def invariance_report(
+    operator: RegimeSafetyOperator, partition: SafetyPartition, greedy: IntArray
+) -> InvarianceReport:
+    grid = operator.grid
+    K = operator.model.n_regimes
+    preserved = viable_n = checked = escapes = 0
+    for m in range(K):
+        for i, j in zip(*np.nonzero(partition.viable[m])):
+            viable_n += 1
+            s = np.array([grid.distance[i], grid.speed[j]], dtype=np.float64)
+            a = float(operator.actions[greedy[m, i, j]])
+            ok = True
+            for mp in range(K):
+                for w in operator.model.disturbance_values:
+                    checked += 1
+                    nxt = operator.dynamics.step(s, a, float(w))
+                    ii, jj = grid.nearest_index(nxt)
+                    if not partition.viable[mp, ii, jj]:
+                        escapes += 1
+                        ok = False
+            preserved += int(ok)
+    return InvarianceReport(preserved, viable_n, checked, escapes)
+
+
+@dataclass(frozen=True, slots=True)
+class SafetyPlotter:
+    grid: StateGrid
+    guaranteed_decel: float
+    regime_names: tuple[str, ...]
+    out_dir: Path
+
+    def _extent(self) -> tuple[float, float, float, float]:
+        return (
+            float(self.grid.distance[0]),
+            float(self.grid.distance[-1]),
+            float(self.grid.speed[0]),
+            float(self.grid.speed[-1]),
+        )
+
+    def _margin_curve(self) -> tuple[FloatArray, FloatArray]:
+        v = self.grid.speed
+        return v**2 / (2.0 * self.guaranteed_decel), v
+
+    def _save(self, fig: plt.Figure, name: str) -> Path:
+        self.out_dir.mkdir(parents=True, exist_ok=True)
+        path = self.out_dir / f"{name}.png"
+        fig.savefig(path, dpi=150, bbox_inches="tight")
+        plt.close(fig)
+        return path
+
+    def partition(self, part: SafetyPartition, title: str, name: str) -> Path:
+        labels = part.labels()
+        cmap = ListedColormap(["#d62728", "#ff7f0e", "#2ca02c"])
+        K = labels.shape[0]
+        fig, axes = plt.subplots(1, K, figsize=(4.6 * K, 4.2), sharey=True)
+        axes = np.atleast_1d(axes)
+        bd, bv = self._margin_curve()
+        for m, ax in enumerate(axes):
+            ax.imshow(
+                labels[m].T,  # rows = speed, columns = distance
+                origin="lower",
+                extent=self._extent(),
+                aspect="auto",
+                cmap=cmap,
+                vmin=0,
+                vmax=2,
+                interpolation="nearest",
+            )
+            ax.plot(bd, bv, "k--", lw=1)
+            ax.set(title=self.regime_names[m], xlabel="distance d [m]")
+        axes[0].set_ylabel("speed v [m/s]")
+        handles = [
+            Patch(color="#d62728", label="margin-unsafe"),
+            Patch(color="#ff7f0e", label="safe, not viable"),
+            Patch(color="#2ca02c", label="viable"),
+        ]
+        axes[-1].legend(handles=handles, loc="upper right", fontsize=8)
+        fig.suptitle(title)
+        return self._save(fig, name)
+
+    def values(self, value: FloatArray, title: str, name: str) -> Path:
+        K = value.shape[0]
+        fig, axes = plt.subplots(1, K, figsize=(4.6 * K, 4.2), sharey=True)
+        axes = np.atleast_1d(axes)
+        vmax = float(np.max(np.abs(value)))
+        for m, ax in enumerate(axes):
+            im = ax.imshow(
+                value[m].T,
+                origin="lower",
+                extent=self._extent(),
+                aspect="auto",
+                cmap="RdBu",
+                vmin=-vmax,
+                vmax=vmax,
+            )
+            d = self.grid.distance
+            v = self.grid.speed
+            ax.contour(d, v, value[m].T, levels=[0.0], colors="k", linewidths=1.2)
+            ax.set(title=self.regime_names[m], xlabel="distance d [m]")
+        axes[0].set_ylabel("speed v [m/s]")
+        fig.colorbar(im, ax=axes.tolist(), shrink=0.8, label="V (margin units)")
+        fig.suptitle(title)
+        return self._save(fig, name)
+
+    def policy(
+        self, actions: FloatArray, table: IntArray, title: str, name: str
+    ) -> Path:
+        accel = actions[table]
+        K = accel.shape[0]
+        fig, axes = plt.subplots(1, K, figsize=(4.6 * K, 4.2), sharey=True)
+        axes = np.atleast_1d(axes)
+        for m, ax in enumerate(axes):
+            im = ax.imshow(
+                accel[m].T,
+                origin="lower",
+                extent=self._extent(),
+                aspect="auto",
+                cmap="coolwarm",
+                vmin=float(actions.min()),
+                vmax=float(actions.max()),
+            )
+            ax.set(title=self.regime_names[m], xlabel="distance d [m]")
+        axes[0].set_ylabel("speed v [m/s]")
+        fig.colorbar(im, ax=axes.tolist(), shrink=0.8, label="greedy accel [m/s²]")
+        fig.suptitle(title)
+        return self._save(fig, name)
+
+
+def report_viability(
+    *,
+    grid: StateGrid,
+    margin: StoppingMargin,
+    operator_for: Callable[[RiskMeasure], RegimeSafetyOperator],
+    risks: dict[str, RiskMeasure],
+    reports: dict[str, SolveReport],
+    maps: dict[str, IntArray],
+    regime_names: tuple[str, ...],
+    guaranteed_decel: float,
+    out_dir: Path,
+    names: tuple[str, ...] = ("expected", "entropic lam=2", "worst-case"),
+) -> None:
+    plotter = SafetyPlotter(grid, guaranteed_decel, regime_names, out_dir)
+    lm = margin(grid.states())
+    d_step = float(grid.distance[1] - grid.distance[0])
+    for name in names:
+        V = reports[name].value.tables
+        part = SafetyPartition.build(lm, V)
+        slug = name.replace(" ", "_").replace("=", "")
+        print(
+            f"\n[{name}]  V <= l violation (should be <= 0): {part.bound_violation():.2e}"
+        )
+        for label, frac in part.fractions().items():
+            print(f"  {label:<20} {frac:.4f}")
+        print(
+            "  safe-not-viable within one grid cell of l=0: "
+            f"{part.near_margin_curve(d_step):.3f}"
+        )
+        inv = invariance_report(operator_for(risks[name]), part, maps[name])
+        print(
+            f"  invariance: {inv.fraction:.4f} "
+            f"({inv.preserved_states}/{inv.viable_states} viable states, "
+            f"{inv.transitions_checked} transitions, {inv.escapes} escapes)"
+        )
+        plotter.partition(part, f"Viability partition: {name}", f"partition_{slug}")
+        plotter.values(V, f"Value V(s) and V=0 contour: {name}", f"value_{slug}")
+        plotter.policy(
+            operator_for(risks[name]).actions,
+            maps[name],
+            f"Greedy policy: {name}",
+            f"policy_{slug}",
+        )
+
+
+# ============================================================================
 # Experiment
 # ============================================================================
 
@@ -825,6 +1089,18 @@ class ExperimentRunner:
         print(f"  forward-invariance (greedy, grid): {inv.preserving_fraction():.4f}")
         cert = ViabilityCertificate(self._operator(EntropicRisk(2.0)), ref)
         print(f"  unsafe fraction at large lam: {cert.unsafe_fraction_limit(0.0):.4f}")
+
+        report_viability(
+            grid=self._grid,
+            margin=self._margin,
+            operator_for=self._operator,
+            risks=risks,
+            reports=reports,
+            maps=maps,
+            regime_names=self._cfg.design_model.regime_names,
+            guaranteed_decel=self._cfg.guaranteed_decel,
+            out_dir=Path("figures"),
+        )
 
 
 if __name__ == "__main__":
