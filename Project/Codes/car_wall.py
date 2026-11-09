@@ -9,13 +9,14 @@ Regime-augmented operator with joint one-step outcomes (m', j) ~ Q_m:
 """
 
 # pyright: reportAny = false
+# pyright: reportExplicitAny = false
 # pyright: reportUnusedParameter = false
 
 from __future__ import annotations
 
 import itertools
 from dataclasses import dataclass, field
-from typing import Protocol, final
+from typing import Any, Protocol, final
 
 import numpy as np
 from numpy.typing import NDArray
@@ -401,6 +402,116 @@ class TabulatedPolicy:
 
 
 # ============================================================================
+# Viability
+# ============================================================================
+
+
+@dataclass(frozen=True, slots=True)
+class ViableSet:
+    """
+    Tabulated viable set Omega_m = {s : V_m(s) >= 0} for each regime m.
+
+    Convention: margin l(s) >= 0 is safe. V_m(s) >= 0 means the design-model
+    policy keeps the entropic-discounted minimum margin nonnegative from (s, m).
+    This is a numerical proxy for the viability kernel; see the notes for the
+    exact (existential) definition and its open equivalence.
+    """
+
+    grid: StateGrid
+    mask: NDArray[np.bool_]  # shape (K, Nd, Nv)
+
+    @classmethod
+    def from_value(
+        cls, value: RegimeValueFunction, grid: StateGrid, tol: float = 0.0
+    ) -> ViableSet:
+        return cls(grid=grid, mask=value.tables >= -tol)
+
+    def contains(self, state: FloatArray, regime: int) -> bool:
+        i, j = self.grid.nearest_index(state)
+        return bool(self.mask[regime, i, j])
+
+    def fraction(self) -> float:
+        return float(np.mean(self.mask))
+
+
+@dataclass(frozen=True, slots=True)
+class InvarianceAudit:
+    """
+    For each viable (s, m) and the greedy action, check that every
+    disturbance branch lands in the viable set (nearest-grid lookup).
+
+    Reports the fraction of viable states whose greedy action is kernel-preserving
+    against all branches of the design model. A value near 1 is evidence of
+    forward invariance on the grid; a value below 1 identifies escape branches.
+    """
+
+    operator: RegimeSafetyOperator
+    viable: ViableSet
+    greedy: IntArray  # shape (K, Nd, Nv)
+
+    def preserving_fraction(self) -> float:
+        op = self.operator
+        grid = op.grid
+        ok = 0
+        total = 0
+        for m in range(op.model.n_regimes):
+            for i in range(grid.distance.size):
+                for j in range(grid.speed.size):
+                    if not self.viable.mask[m, i, j]:
+                        continue
+                    total += 1
+                    s = np.array([grid.distance[i], grid.speed[j]], dtype=np.float64)
+                    a = float(op.actions[self.greedy[m, i, j]])
+                    preserved = True
+                    for mp in range(op.model.n_regimes):
+                        if op.model.transition[m, mp] <= 0.0:
+                            continue
+                        for w in op.model.disturbance_values:
+                            nxt = op.dynamics.step(s, a, float(w))
+                            if not self.viable.contains(nxt, mp):
+                                preserved = False
+                                break
+                        if not preserved:
+                            break
+                    ok += int(preserved)
+        return ok / total if total else float("nan")
+
+
+@dataclass(frozen=True, slots=True)
+class ViabilityCertificate:
+    """
+    Numerical version of the notes' beta -> infinity test.
+
+    For a fixed state-regime, compute the entropic value of the one-step payoff
+    under the design model for increasing lam, and report its sign trend.
+    lim_{lam->inf} E_lam = ess inf, so a value that stays negative as lam grows
+    indicates an unsafe combination in the sense of the notes.
+    """
+
+    operator: RegimeSafetyOperator
+    value: RegimeValueFunction
+    lams: tuple[float, ...] = (1.0, 10.0, 100.0, 1000.0)
+
+    def sign_profile(self, accel: float) -> FloatArray:
+        states = self.operator.grid.states()
+        pay = self.operator.payoffs(states, self.value, accel)
+        joint = self.operator.model.joint_probs()
+        rows: list[FloatArray] = []
+        for lam in self.lams:
+            per_regime = [
+                EntropicRisk(lam).aggregate(pay, joint[m])
+                for m in range(self.operator.model.n_regimes)
+            ]
+            rows.append(np.stack(per_regime))
+        return np.stack(rows)  # (len(lams), K, Nd, Nv)
+
+    def unsafe_fraction_limit(self, accel: float) -> float:
+        """Fraction of (m, s) where the largest-lam entropic value is negative."""
+        prof = self.sign_profile(accel)
+        return float(np.mean(prof[-1] < 0.0))  # pyright: ignore[reportUnknownArgumentType]
+
+
+# ============================================================================
 # Simulation (true environment, possibly different from the design model)
 # ============================================================================
 
@@ -673,7 +784,7 @@ class ExperimentRunner:
 
         print("\nContraction audit (empirical sup-norm modulus vs gamma):")
         for name, risk in risks.items():
-            audit = ContractionAuditor(self._operator(risk)).run()
+            audit: Any = ContractionAuditor(self._operator(risk)).run()
             print(
                 f"  {name:<18} modulus={audit.empirical_modulus:.4f}  holds={audit.holds}"
             )
@@ -700,6 +811,20 @@ class ExperimentRunner:
                 for m in range(self._cfg.design_model.n_regimes)
             )
             print(f"  {name:<18} violation={worst:.2e}  holds={audit.holds(worst)}")
+
+        print("\nViability (regime-wise, design-model greedy):")
+        ref = reports["entropic lam=2"].value
+        viable = (
+            ViableSet.from_value(ref.tables and ref, self._grid)
+            if False
+            else ViableSet.from_value(ref, self._grid)
+        )
+        print(f"  viable fraction: {viable.fraction():.4f}")
+        greedy = maps["entropic lam=2"]
+        inv = InvarianceAudit(self._operator(EntropicRisk(2.0)), viable, greedy)
+        print(f"  forward-invariance (greedy, grid): {inv.preserving_fraction():.4f}")
+        cert = ViabilityCertificate(self._operator(EntropicRisk(2.0)), ref)
+        print(f"  unsafe fraction at large lam: {cert.unsafe_fraction_limit(0.0):.4f}")
 
 
 if __name__ == "__main__":
