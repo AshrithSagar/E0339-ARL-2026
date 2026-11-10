@@ -1,19 +1,22 @@
 """
-Point car approaching a wall: a gymnasium-style safety env, one shared finite
-disturbance model for env and solver, a discretised entropic-discounted safety
-solver (V_beta), and a robust viability kernel (F_inf).
+Point car approaching a wall: gymnasium-style safety env, finite disturbance
+model, entropic/expected/worst-case value iteration on a grid, and viability
+computed two ways (robust and probabilistic) with two ways to restrict the
+Bellman operator to it (Approach A: flagged risk schedule; Approach B:
+two-timescale, viability first).
 
 State    s = (d, v)   distance to wall [m], speed [m/s]
 Control  a            acceleration [m/s^2]
+Disturb. w            additive acceleration disturbance, finite support
 Margin   l(s) = d - v^2 / (2 * a_brake)     braking distance to the wall
 Unsafe   U = {s : l(s) < 0}                 crash = {d <= 0}
 
-Discounted operator on a finite grid, nearest-grid snapping:
+Payoff convention: larger is better. l >= 0 is safe.
 
-    V(s) = (1 - gamma) l(s) + gamma * max_a rho[ min{ l(s), V(snap f(s, a, w)) } ]
-
-rho is a RiskMeasure over the finite disturbance support. Limits:
-    EntropicRisk(lam) -> WorstCase as lam -> infinity.
+Value (fixed-risk):   V(s) = (1 - g) l(s) + g max_a rho[ min{ l(s), V(snap f(s,a,w)) } ]
+Viability:            W(s) = 1{l(s) >= 0} * max_a agg_w W(snap f(s,a,w))
+                        agg = min over w   -> robust viability (threshold 1)
+                        agg = E over w     -> probabilistic viability (threshold 1 - delta)
 """
 
 # pyright: standard
@@ -21,7 +24,7 @@ rho is a RiskMeasure over the finite disturbance support. Limits:
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import gymnasium as gym
@@ -34,6 +37,11 @@ from scipy.special import logsumexp
 type FloatArray = NDArray[np.float64]
 type IntArray = NDArray[np.intp]
 type BoolArray = NDArray[np.bool_]
+
+# Sentinel payoff for forbidden actions. Margin units. Finite so that the
+# entropic risk (logsumexp) stays well defined.
+FLOOR: float = -1.0e4
+_TOL_IN: float = 1e-9  # slack for "W >= threshold" comparisons
 
 
 # ============================================================================
@@ -90,7 +98,7 @@ class BrakingMargin(SafetyMargin):
 
 
 # ============================================================================
-# Disturbances
+# Disturbance model (finite support with a law)
 # ============================================================================
 
 
@@ -108,10 +116,6 @@ class FiniteDisturbance:
     @classmethod
     def point(cls, value: float = 0.0) -> FiniteDisturbance:
         return cls(np.array([value]), np.array([1.0]))
-
-    def support(self) -> FloatArray:
-        """All values the disturbance can take; viability quantifies over these."""
-        return self.values
 
     def sample(self, rng: np.random.Generator) -> float:
         if self.values.size == 1:
@@ -178,9 +182,9 @@ class CarWallConfig:
 class CarWallEnv(gym.Env):
     """Continuous point car. Observation (d, v); action a in [a_min, a_max].
 
-    The env draws its disturbance from `disturbance`. Pass the same object the
-    solver was built with to test the matched case; pass a different one to test
-    design/true mismatch.
+    The env draws its disturbance from `disturbance`, which is the TRUE law.
+    The controller plans with a DESIGN law; mismatch is tested by passing
+    different objects.
     """
 
     def __init__(
@@ -250,7 +254,7 @@ class CarWallEnv(gym.Env):
         return bool(self.margin(np.asarray(state, dtype=np.float64)) < 0.0)
 
     def _info(self, w: float) -> dict[str, float | bool]:
-        margin = float(self.margin(self._state))
+        margin: float = float(self.margin(self._state))
         return {
             "margin": margin,
             "unsafe": margin < 0.0,
@@ -298,7 +302,7 @@ class StateGrid:
 
 
 # ============================================================================
-# Bellman operator and value iteration (V_beta family)
+# Bellman operator
 # ============================================================================
 
 
@@ -307,7 +311,7 @@ class SafetyOperator:
     grid: StateGrid
     dynamics: Dynamics
     margin: SafetyMargin
-    disturbance: FiniteDisturbance
+    disturbance: FiniteDisturbance  # the DESIGN law the controller plans with
     risk: RiskMeasure
     actions: FloatArray
     gamma: float
@@ -318,38 +322,63 @@ class SafetyOperator:
         if self.actions.ndim != 1 or self.actions.size == 0:
             raise ValueError("actions must be a non-empty 1-D array")
 
-    def _lookup(self, value: FloatArray, states: FloatArray) -> FloatArray:
-        i, j = self.grid.snap(states)
-        return value[i, j]
+    def with_risk(self, risk: RiskMeasure) -> SafetyOperator:
+        return replace(self, risk=risk)
+
+    def here(self) -> FloatArray:
+        return self.margin(self.grid.points())
+
+    def branch_values(self, field: FloatArray, accel: float) -> FloatArray:
+        """Shape (J, Nd, Nv): field evaluated at snap(f(s, a, w_j)) for each w_j."""
+        states: FloatArray = self.grid.points()
+        out: list[FloatArray] = []
+        for w in self.disturbance.values:
+            i, j = self.grid.snap(self.dynamics.step(states, accel, float(w)))
+            out.append(field[i, j])
+        return np.stack(out)
 
     def payoffs(self, value: FloatArray, accel: float) -> FloatArray:
-        """Shape (W, Nd, Nv): min{l(s), V(snap f(s, a, w_j))} over the support."""
-        states: FloatArray = self.grid.points()
-        here: FloatArray = self.margin(states)
-        branches: list[NDArray] = [
-            np.minimum(
-                here,
-                self._lookup(value, self.dynamics.step(states, accel, float(w))),
-            )
-            for w in self.disturbance.values
-        ]
-        return np.stack(branches)
+        """Shape (J, Nd, Nv): min{l(s), V(snap f(s, a, w_j))}."""
+        return np.minimum(self.here(), self.branch_values(value, accel))
 
-    def q_values(self, value: FloatArray) -> FloatArray:
-        """Shape (A, Nd, Nv): risk-aggregated payoff for each action."""
+    def q_values(
+        self, value: FloatArray, risk: RiskMeasure | None = None
+    ) -> FloatArray:
+        """Shape (A, Nd, Nv): risk-aggregated payoff per action."""
+        r: RiskMeasure = self.risk if risk is None else risk
         return np.stack(
             [
-                self.risk.aggregate(
-                    self.payoffs(value, float(a)), self.disturbance.probs
-                )
+                r.aggregate(self.payoffs(value, float(a)), self.disturbance.probs)
                 for a in self.actions
             ]
         )
 
-    def apply(self, value: FloatArray) -> FloatArray:
-        here: FloatArray = self.margin(self.grid.points())
-        best: FloatArray = self.q_values(value).max(axis=0)
-        return (1.0 - self.gamma) * here + self.gamma * best
+    def apply(
+        self,
+        value: FloatArray,
+        risk: RiskMeasure | None = None,
+        allowed: BoolArray | None = None,
+    ) -> FloatArray:
+        q: FloatArray = self.q_values(value, risk)
+        if allowed is not None:
+            q = np.where(allowed, q, FLOOR)
+        return (1.0 - self.gamma) * self.here() + self.gamma * q.max(axis=0)
+
+    def greedy(
+        self,
+        value: FloatArray,
+        risk: RiskMeasure | None = None,
+        allowed: BoolArray | None = None,
+    ) -> IntArray:
+        q: FloatArray = self.q_values(value, risk)
+        if allowed is not None:
+            q = np.where(allowed, q, FLOOR)
+        return q.argmax(axis=0).astype(np.intp)
+
+
+# ============================================================================
+# Solvers
+# ============================================================================
 
 
 @dataclass(frozen=True, slots=True)
@@ -363,28 +392,180 @@ class SolveResult:
 
 @dataclass(frozen=True, slots=True)
 class ValueIterationSolver:
+    """Fixed-risk value iteration. `allowed` restricts actions (Approach B uses it)."""
+
     operator: SafetyOperator
     tol: float = 1e-6
     max_iter: int = 2000
+    allowed: BoolArray | None = None
 
     def solve(self) -> SolveResult:
-        value: FloatArray = self.operator.margin(self.operator.grid.points())
+        op: SafetyOperator = self.operator
+        value: FloatArray = op.here()
         residual: float = float("inf")
         iterations: int = 0
         for iterations in range(1, self.max_iter + 1):
-            new_value: FloatArray = self.operator.apply(value)
+            new_value = op.apply(value, allowed=self.allowed)
             residual = float(np.max(np.abs(new_value - value)))
             value = new_value
             if residual < self.tol:
                 break
-        policy: IntArray = self.operator.q_values(value).argmax(axis=0)
         return SolveResult(
             value=value,
-            policy=policy,
+            policy=op.greedy(value, allowed=self.allowed),
             iterations=iterations,
             residual=residual,
             converged=residual < self.tol,
         )
+
+
+@dataclass(frozen=True, slots=True)
+class FlaggedRiskSchedule:
+    """
+    Approach A (notes): T_h Q = 1{F_k = 1} T Q, with risk index lam_k = 1 / gamma^k.
+
+    F_k(s, a) = 0 (flagged unsafe) when Q_k(s, a) < -bound_k, with
+        bound_k = gamma^k * gamma^3 * span^2 / (8 (1 - gamma^3)),
+    span = l_max - l_min on the grid (Claim 4 of the notes).
+
+    Flagged pairs are forbidden by sending their payoff to FLOOR. The notes write
+    the mask as multiplication by an indicator; with larger-is-better payoffs that
+    would set forbidden pairs to 0, which beats every genuinely unsafe value, so
+    forbidding is used here instead.
+
+    Phase 1 runs the lam schedule until lam_k exceeds lam_cap. Phase 2 uses
+    worst-case risk with bound 0 (flag Q < 0) until convergence.
+    """
+
+    operator: SafetyOperator
+    tol: float = 1e-6
+    max_iter: int = 2000
+    lam_cap: float = 1.0e3
+
+    def _bound(self, k: int, span: float) -> float:
+        g: float = self.operator.gamma
+        return g**k * g**3 * span**2 / (8.0 * (1.0 - g**3))
+
+    def solve(self) -> SolveResult:
+        op: SafetyOperator = self.operator
+        g: float = op.gamma
+        here: FloatArray = op.here()
+        span: float = float(here.max() - here.min())
+        value: FloatArray = here.copy()
+        residual: float = float("inf")
+        in_schedule: bool = False
+        k: int = 0
+        for k in range(1, self.max_iter + 1):
+            lam: float = g ** (-k)
+            in_schedule = lam <= self.lam_cap
+            risk: RiskMeasure = EntropicRisk(lam) if in_schedule else WorstCase()
+            bound: float = self._bound(k, span) if in_schedule else 0.0
+            q: FloatArray = op.q_values(value, risk)
+            allowed: BoolArray = q >= -bound
+            new_value: FloatArray = (1.0 - g) * here + g * np.where(
+                allowed, q, FLOOR
+            ).max(axis=0)
+            residual = float(np.max(np.abs(new_value - value)))
+            value = new_value
+            if not in_schedule and residual < self.tol:
+                break
+        q_final: FloatArray = op.q_values(value, WorstCase())
+        allowed_final: BoolArray = q_final >= 0.0
+        return SolveResult(
+            value=value,
+            policy=op.greedy(value, WorstCase(), allowed_final),
+            iterations=k,
+            residual=residual,
+            converged=(not in_schedule) and residual < self.tol,
+        )
+
+
+# ============================================================================
+# Viability: robust (min over w) or probabilistic (E over w, threshold 1 - delta)
+# ============================================================================
+
+
+@dataclass(frozen=True, slots=True)
+class ViabilityResult:
+    mask: BoolArray  # (Nd, Nv): viable at the chosen threshold
+    allowed: BoolArray  # (A, Nd, Nv): action keeps the next state at threshold
+    prob: FloatArray  # (Nd, Nv): W, the robust or maximal probability of staying safe
+    iterations: int
+    converged: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ViabilityIteration:
+    """
+    Greatest fixed point of  W <- 1{l >= 0} * max_a agg_w W(snap f(s, a, w)).
+
+    aggregator = WorstCase,      threshold = 1       -> robust viability kernel
+    aggregator = ExpectedValue,  threshold = 1 - d   -> delta-viability
+                                        (exists Markov policy with P[never unsafe] >= 1 - d)
+
+    W is non-increasing in the iteration count, so the iteration terminates on a finite grid.
+    """
+
+    operator: SafetyOperator
+    aggregator: RiskMeasure
+    threshold: float = 1.0
+    tol: float = 1e-10
+    max_iter: int = 20000
+
+    def _action_values(self, prob: FloatArray) -> FloatArray:
+        op: SafetyOperator = self.operator
+        return np.stack(
+            [
+                self.aggregator.aggregate(
+                    op.branch_values(prob, float(a)), op.disturbance.probs
+                )
+                for a in op.actions
+            ]
+        )
+
+    def run(self) -> ViabilityResult:
+        op: SafetyOperator = self.operator
+        safe: BoolArray = op.here() >= 0.0
+        prob: FloatArray = safe.astype(np.float64)
+        residual: float = float("inf")
+        k: int = 0
+        for k in range(1, self.max_iter + 1):
+            new_prob: FloatArray = safe * self._action_values(prob).max(axis=0)
+            residual = float(np.max(np.abs(new_prob - prob)))
+            prob = new_prob
+            if residual < self.tol:
+                break
+        wa: FloatArray = self._action_values(prob)
+        allowed: BoolArray = safe[np.newaxis] & (wa >= self.threshold - _TOL_IN)
+        mask: BoolArray = safe & (prob >= self.threshold - _TOL_IN)
+        return ViabilityResult(
+            mask=mask,
+            allowed=allowed,
+            prob=prob,
+            iterations=k,
+            converged=residual < self.tol,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class TwoTimescaleSolver:
+    """
+    Approach B (notes): first the viability kernel F_inf (slow), then the value
+    iteration restricted to it, T_hat = 1{F_inf} T (fast).
+    """
+
+    operator: SafetyOperator
+    viability: ViabilityResult
+    tol: float = 1e-6
+    max_iter: int = 2000
+
+    def solve(self) -> SolveResult:
+        return ValueIterationSolver(
+            self.operator,
+            tol=self.tol,
+            max_iter=self.max_iter,
+            allowed=self.viability.allowed,
+        ).solve()
 
 
 @dataclass(frozen=True, slots=True)
@@ -404,62 +585,6 @@ class SolvedSafety:
         return float(self.actions[self.result.policy[i, j]])
 
 
-# ============================================================================
-# Robust viability kernel (F_inf / viable set on the grid)
-# ============================================================================
-
-
-@dataclass(frozen=True, slots=True)
-class ViabilityResult:
-    mask: BoolArray  # (Nd, Nv): grid states in the viability kernel
-    greedy: IntArray  # (Nd, Nv): action index that keeps the state inside, -1 if none
-    iterations: int
-
-
-@dataclass(frozen=True, slots=True)
-class RobustViabilityKernel:
-    """
-    Largest K subset of {l >= 0} such that every s in K has an action a with
-    snap(f(s, a, w)) in K for every w in the disturbance support.
-
-    Computed as the greatest fixed point of K <- K & Pre(K), which decreases
-    monotonically on the finite grid and therefore terminates.
-    """
-
-    operator: SafetyOperator
-    max_iter: int = 100_000
-
-    def _robust_ok(self, pts: FloatArray, keep: BoolArray, accel: float) -> BoolArray:
-        grid: StateGrid = self.operator.grid
-        ok: BoolArray = np.ones(grid.shape, dtype=bool)
-        for w in self.operator.disturbance.support():
-            i, j = grid.snap(self.operator.dynamics.step(pts, accel, float(w)))
-            ok &= keep[i, j]
-        return ok
-
-    def _pre(self, pts: FloatArray, keep: BoolArray) -> BoolArray:
-        """Per-action robust-ok masks, shape (A, Nd, Nv)."""
-        return np.stack(
-            [self._robust_ok(pts, keep, float(a)) for a in self.operator.actions]
-        )
-
-    def compute(self) -> ViabilityResult:
-        grid: StateGrid = self.operator.grid
-        pts: FloatArray = grid.points()
-        keep: BoolArray = self.operator.margin(pts) >= 0.0
-        k: int = 0
-        for k in range(1, self.max_iter + 1):
-            new_keep: BoolArray = keep & self._pre(pts, keep).any(axis=0)
-            if np.array_equal(new_keep, keep):
-                break
-            keep = new_keep
-        ok: BoolArray = self._pre(pts, keep)
-        greedy: IntArray = np.where(
-            keep & ok.any(axis=0), ok.argmax(axis=0), -1
-        ).astype(np.intp)
-        return ViabilityResult(mask=keep, greedy=greedy, iterations=k)
-
-
 @dataclass(frozen=True, slots=True)
 class EntropicViabilityTest:
     """Declares x viable at level eps when V_beta(x) >= eps."""
@@ -472,8 +597,15 @@ class EntropicViabilityTest:
 
 
 # ============================================================================
-# Demo: matched disturbance, plus a shifted true disturbance for the mismatch
+# Demo
 # ============================================================================
+
+
+def _demo_design_and_truth() -> tuple[FiniteDisturbance, FiniteDisturbance]:
+    values: FloatArray = np.array([-1.0, 0.0, 1.5])
+    design: FiniteDisturbance = FiniteDisturbance(values, np.array([0.2, 0.6, 0.2]))
+    truth: FiniteDisturbance = FiniteDisturbance(values, np.array([0.3, 0.4, 0.3]))
+    return design, truth
 
 
 def main() -> None:
@@ -489,14 +621,8 @@ def main() -> None:
         crash_penalty=100,
     )
     grid: StateGrid = StateGrid.uniform((-2.0, 80.0), 121, (0.0, cfg.v_max), 41)
-    design: FiniteDisturbance = FiniteDisturbance(
-        np.array([-1.0, 0.0, 1.5]), np.array([0.2, 0.6, 0.2])
-    )
-    truth: FiniteDisturbance = FiniteDisturbance(
-        np.array([-1.0, 0.0, 1.5]), np.array([0.3, 0.4, 0.3])
-    )
-
-    operator: SafetyOperator = SafetyOperator(
+    design, truth = _demo_design_and_truth()
+    op: SafetyOperator = SafetyOperator(
         grid=grid,
         dynamics=PointCarDynamics(cfg.dt, cfg.v_max),
         margin=BrakingMargin(cfg.a_brake),
@@ -505,19 +631,24 @@ def main() -> None:
         actions=np.linspace(cfg.a_min, cfg.a_max, 17),
         gamma=0.95,
     )
-    result: SolveResult = ValueIterationSolver(operator).solve()
+
+    robust: ViabilityResult = ViabilityIteration(op, WorstCase(), threshold=1.0).run()
     print(
-        f"V_beta solve: converged={result.converged} "
-        f"iterations={result.iterations} residual={result.residual:.2e}"
+        f"robust viability: fraction={robust.mask.mean():.4f} "
+        f"iterations={robust.iterations} converged={robust.converged}"
     )
 
-    kernel: ViabilityResult = RobustViabilityKernel(operator).compute()
+    result_b: SolveResult = TwoTimescaleSolver(op, robust).solve()
     print(
-        f"viability kernel: fraction={kernel.mask.mean():.4f} "
-        f"iterations={kernel.iterations}"
+        f"Approach B: converged={result_b.converged} iterations={result_b.iterations}"
     )
 
-    solved: SolvedSafety = SolvedSafety(grid, operator.actions, result)
+    result_a: SolveResult = FlaggedRiskSchedule(op).solve()
+    print(
+        f"Approach A: converged={result_a.converged} iterations={result_a.iterations}"
+    )
+
+    solved: SolvedSafety = SolvedSafety(grid, op.actions, result_b)
     test: EntropicViabilityTest = EntropicViabilityTest(solved, eps=0.0)
     env: CarWallEnv = CarWallEnv(cfg, disturbance=truth)
     obs, info = env.reset(seed=0)
@@ -528,8 +659,8 @@ def main() -> None:
         if terminated or truncated:
             break
     print(
-        f"demo episode (true != design): crashed={info['crashed']} "
-        f"return={total:.2f} viable_at_start={test.is_viable(obs)}"
+        f"demo episode (truth != design, Approach B policy): crashed={info['crashed']} "
+        f"return={total:.2f} viable_at_end={test.is_viable(obs)}"
     )
 
 
