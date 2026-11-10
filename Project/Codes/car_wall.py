@@ -1,9 +1,12 @@
 """
 Point car approaching a wall: gymnasium-style safety env, finite disturbance
-model, entropic/expected/worst-case value iteration on a grid, and viability
-computed two ways (robust and probabilistic) with two ways to restrict the
-Bellman operator to it (Approach A: flagged risk schedule; Approach B:
-two-timescale, viability first).
+model, entropic / expected / worst-case value iteration on a grid, robust and
+probabilistic viability, and two restrictions of the Bellman operator to the
+viable set (Approach A: flagged risk schedule; Approach B: two-timescale).
+
+Successor states are evaluated on the grid through a `Lookup`:
+    NearestLookup  - snap to the nearest node (weight 1)
+    LinearLookup   - bilinear interpolation over the 4 surrounding nodes
 
 State    s = (d, v)   distance to wall [m], speed [m/s]
 Control  a            acceleration [m/s^2]
@@ -13,10 +16,11 @@ Unsafe   U = {s : l(s) < 0}                 crash = {d <= 0}
 
 Payoff convention: larger is better. l >= 0 is safe.
 
-Value (fixed-risk):   V(s) = (1 - g) l(s) + g max_a rho[ min{ l(s), V(snap f(s,a,w)) } ]
-Viability:            W(s) = 1{l(s) >= 0} * max_a agg_w W(snap f(s,a,w))
-                        agg = min over w   -> robust viability (threshold 1)
-                        agg = E over w     -> probabilistic viability (threshold 1 - delta)
+Value (fixed risk):  V(s) = (1 - g) l(s) + g max_a rho[ min{ l(s), V(f(s,a,w)) } ]
+Viability:           W(s) = 1{l(s) >= 0} * max_a agg_w W(f(s,a,w))
+                        agg = min over w  -> robust viability     (threshold 1)
+                        agg = E over w    -> probabilistic viability (threshold 1 - delta)
+where f(...) is evaluated through the chosen Lookup.
 """
 
 # pyright: standard
@@ -24,7 +28,7 @@ Viability:            W(s) = 1{l(s) >= 0} * max_a agg_w W(snap f(s,a,w))
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import gymnasium as gym
@@ -38,7 +42,7 @@ type FloatArray = NDArray[np.float64]
 type IntArray = NDArray[np.intp]
 type BoolArray = NDArray[np.bool_]
 
-# Sentinel payoff for forbidden actions. Margin units. Finite so that the
+# Sentinel payoff for forbidden actions, in margin units. Finite so that the
 # entropic risk (logsumexp) stays well defined.
 FLOOR: float = -1.0e4
 _TOL_IN: float = 1e-9  # slack for "W >= threshold" comparisons
@@ -65,10 +69,12 @@ class PointCarDynamics(Dynamics):
             raise ValueError("dt and v_max must be positive")
 
     def step(self, state: FloatArray, accel: float, disturbance: float) -> FloatArray:
-        dist = state[..., 0]
-        speed = state[..., 1]
-        next_dist = dist - speed * self.dt
-        next_speed = np.clip(speed + (accel + disturbance) * self.dt, 0.0, self.v_max)
+        dist: FloatArray = state[..., 0]
+        speed: FloatArray = state[..., 1]
+        next_dist: FloatArray = dist - speed * self.dt
+        next_speed: FloatArray = np.clip(
+            speed + (accel + disturbance) * self.dt, 0.0, self.v_max
+        )
         return np.stack([next_dist, next_speed], axis=-1)
 
 
@@ -117,7 +123,7 @@ class FiniteDisturbance:
     def point(cls, value: float = 0.0) -> FiniteDisturbance:
         return cls(np.array([value]), np.array([1.0]))
 
-    def sample(self, rng: np.random.Generator) -> float:
+    def sample(self, rng: Generator) -> float:
         if self.values.size == 1:
             return float(self.values[0])
         return float(rng.choice(self.values, p=self.probs))
@@ -220,7 +226,7 @@ class CarWallEnv(gym.Env):
         self.metadata: dict[str, Any] = {"render_modes": []}
 
     def reset(
-        self, *, seed: int | None = None, options: dict | None = None
+        self, *, seed: int | None = None, options: dict[str, Any] | None = None
     ) -> tuple[FloatArray, dict[str, float | bool]]:
         super().reset(seed=seed)
         if seed is not None:
@@ -244,8 +250,9 @@ class CarWallEnv(gym.Env):
         stopped: bool = bool(self._state[1] <= 0.0)
         terminated: bool = crashed or stopped
         truncated: bool = (not terminated) and self._steps >= self.cfg.max_steps
+        reward: float
         if crashed:
-            reward: float = -self.cfg.crash_penalty
+            reward = -self.cfg.crash_penalty
         else:
             reward = float(self._state[1]) * self.cfg.dt
         return self._state.copy(), reward, terminated, truncated, self._info(w)
@@ -264,7 +271,7 @@ class CarWallEnv(gym.Env):
 
 
 # ============================================================================
-# Discretised grid with nearest-grid snapping
+# Grid
 # ============================================================================
 
 
@@ -272,6 +279,10 @@ class CarWallEnv(gym.Env):
 class StateGrid:
     distance: FloatArray
     speed: FloatArray
+
+    def __post_init__(self) -> None:
+        if self.distance.size < 2 or self.speed.size < 2:
+            raise ValueError("each grid axis needs at least two nodes")
 
     @classmethod
     def uniform(
@@ -294,11 +305,76 @@ class StateGrid:
         d, v = np.meshgrid(self.distance, self.speed, indexing="ij")
         return np.stack([d, v], axis=-1)
 
-    def snap(self, states: FloatArray) -> tuple[IntArray, IntArray]:
-        """Nearest grid index per coordinate. Out-of-range states clamp to the edge."""
-        i: IntArray = np.abs(states[..., 0, None] - self.distance).argmin(axis=-1)
-        j: IntArray = np.abs(states[..., 1, None] - self.speed).argmin(axis=-1)
-        return i, j
+
+# ============================================================================
+# Lookup: evaluating a value table at a continuous successor state
+# ============================================================================
+
+
+class Lookup(ABC):
+    """
+    A lookup returns, for each query state, a stencil of table nodes and weights.
+    Weights are nonnegative and sum to one, so any lookup maps constants to constants.
+    """
+
+    @abstractmethod
+    def stencil(
+        self, grid: StateGrid, states: FloatArray
+    ) -> tuple[IntArray, IntArray, FloatArray]:
+        """Return (ii, jj, ww), each of shape (K, *states.shape[:-1])."""
+
+    def evaluate(
+        self, grid: StateGrid, table: FloatArray, states: FloatArray
+    ) -> FloatArray:
+        ii, jj, ww = self.stencil(grid, states)
+        return np.sum(ww * table[ii, jj], axis=0)
+
+
+@dataclass(frozen=True, slots=True)
+class NearestLookup(Lookup):
+    """Snap to the nearest node. Out-of-range states clamp to the edge."""
+
+    def stencil(
+        self, grid: StateGrid, states: FloatArray
+    ) -> tuple[IntArray, IntArray, FloatArray]:
+        i: IntArray = np.abs(states[..., 0, None] - grid.distance).argmin(axis=-1)
+        j: IntArray = np.abs(states[..., 1, None] - grid.speed).argmin(axis=-1)
+        ii: IntArray = i[np.newaxis]
+        jj: IntArray = j[np.newaxis]
+        ww: FloatArray = np.ones(ii.shape, dtype=np.float64)
+        return ii, jj, ww
+
+
+def _bracket(coords: FloatArray, x: FloatArray) -> tuple[IntArray, FloatArray]:
+    """Left node index and fractional position in [0, 1] (clamped outside the axis)."""
+    n: int = coords.size
+    idx: IntArray = np.clip(np.searchsorted(coords, x, side="right") - 1, 0, n - 2)
+    t: FloatArray = np.clip(
+        (x - coords[idx]) / (coords[idx + 1] - coords[idx]), 0.0, 1.0
+    )
+    return idx.astype(np.intp), t
+
+
+@dataclass(frozen=True, slots=True)
+class LinearLookup(Lookup):
+    """Bilinear interpolation over the four surrounding nodes."""
+
+    def stencil(
+        self, grid: StateGrid, states: FloatArray
+    ) -> tuple[IntArray, IntArray, FloatArray]:
+        i, ti = _bracket(grid.distance, states[..., 0])
+        j, tj = _bracket(grid.speed, states[..., 1])
+        ii: IntArray = np.stack([i, i + 1, i, i + 1]).astype(np.intp)
+        jj: IntArray = np.stack([j, j, j + 1, j + 1]).astype(np.intp)
+        ww: FloatArray = np.stack(
+            [
+                (1.0 - ti) * (1.0 - tj),
+                ti * (1.0 - tj),
+                (1.0 - ti) * tj,
+                ti * tj,
+            ]
+        )
+        return ii, jj, ww
 
 
 # ============================================================================
@@ -315,6 +391,7 @@ class SafetyOperator:
     risk: RiskMeasure
     actions: FloatArray
     gamma: float
+    lookup: Lookup = field(default_factory=NearestLookup)
 
     def __post_init__(self) -> None:
         if not 0.0 < self.gamma < 1.0:
@@ -325,20 +402,25 @@ class SafetyOperator:
     def with_risk(self, risk: RiskMeasure) -> SafetyOperator:
         return replace(self, risk=risk)
 
+    def with_lookup(self, lookup: Lookup) -> SafetyOperator:
+        return replace(self, lookup=lookup)
+
     def here(self) -> FloatArray:
         return self.margin(self.grid.points())
 
-    def branch_values(self, field: FloatArray, accel: float) -> FloatArray:
-        """Shape (J, Nd, Nv): field evaluated at snap(f(s, a, w_j)) for each w_j."""
+    def branch_values(self, table: FloatArray, accel: float) -> FloatArray:
+        """Shape (J, Nd, Nv): table evaluated at f(s, a, w_j) through the lookup."""
         states: FloatArray = self.grid.points()
-        out: list[FloatArray] = []
-        for w in self.disturbance.values:
-            i, j = self.grid.snap(self.dynamics.step(states, accel, float(w)))
-            out.append(field[i, j])
+        out: list[FloatArray] = [
+            self.lookup.evaluate(
+                self.grid, table, self.dynamics.step(states, accel, float(w))
+            )
+            for w in self.disturbance.values
+        ]
         return np.stack(out)
 
     def payoffs(self, value: FloatArray, accel: float) -> FloatArray:
-        """Shape (J, Nd, Nv): min{l(s), V(snap f(s, a, w_j))}."""
+        """Shape (J, Nd, Nv): min{l(s), V(f(s, a, w_j))}."""
         return np.minimum(self.here(), self.branch_values(value, accel))
 
     def q_values(
@@ -405,7 +487,7 @@ class ValueIterationSolver:
         residual: float = float("inf")
         iterations: int = 0
         for iterations in range(1, self.max_iter + 1):
-            new_value = op.apply(value, allowed=self.allowed)
+            new_value: FloatArray = op.apply(value, allowed=self.allowed)
             residual = float(np.max(np.abs(new_value - value)))
             value = new_value
             if residual < self.tol:
@@ -430,8 +512,7 @@ class FlaggedRiskSchedule:
 
     Flagged pairs are forbidden by sending their payoff to FLOOR. The notes write
     the mask as multiplication by an indicator; with larger-is-better payoffs that
-    would set forbidden pairs to 0, which beats every genuinely unsafe value, so
-    forbidding is used here instead.
+    would set forbidden pairs to 0, which beats every genuinely unsafe value.
 
     Phase 1 runs the lam schedule until lam_k exceeds lam_cap. Phase 2 uses
     worst-case risk with bound 0 (flag Q < 0) until convergence.
@@ -497,13 +578,14 @@ class ViabilityResult:
 @dataclass(frozen=True, slots=True)
 class ViabilityIteration:
     """
-    Greatest fixed point of  W <- 1{l >= 0} * max_a agg_w W(snap f(s, a, w)).
+    Greatest fixed point of  W <- 1{l >= 0} * max_a agg_w W(f(s, a, w)).
 
     aggregator = WorstCase,      threshold = 1       -> robust viability kernel
     aggregator = ExpectedValue,  threshold = 1 - d   -> delta-viability
-                                        (exists Markov policy with P[never unsafe] >= 1 - d)
+                                    (Markov policy with P[never unsafe] >= 1 - d)
 
-    W is non-increasing in the iteration count, so the iteration terminates on a finite grid.
+    With a nonnegative lookup, W is non-increasing over iterations, so the
+    iteration terminates on a finite grid.
     """
 
     operator: SafetyOperator
@@ -570,19 +652,23 @@ class TwoTimescaleSolver:
 
 @dataclass(frozen=True, slots=True)
 class SolvedSafety:
-    """Queries a solved value table at continuous states (nearest snap)."""
+    """Queries a solved table at continuous states. Values use `lookup`; actions snap."""
 
     grid: StateGrid
     actions: FloatArray
     result: SolveResult
+    lookup: Lookup = field(default_factory=NearestLookup)
 
     def value_at(self, state: FloatArray) -> float:
-        i, j = self.grid.snap(np.asarray(state, dtype=np.float64))
-        return float(self.result.value[i, j])
+        s: FloatArray = np.asarray(state, dtype=np.float64)
+        return float(self.lookup.evaluate(self.grid, self.result.value, s))
 
     def action_at(self, state: FloatArray) -> float:
-        i, j = self.grid.snap(np.asarray(state, dtype=np.float64))
-        return float(self.actions[self.result.policy[i, j]])
+        # Policies are indexed by node, so queries always snap to the nearest node.
+        i, j, _ = NearestLookup().stencil(
+            self.grid, np.asarray(state, dtype=np.float64)
+        )
+        return float(self.actions[self.result.policy[i[0], j[0]]])
 
 
 @dataclass(frozen=True, slots=True)
@@ -622,46 +708,42 @@ def main() -> None:
     )
     grid: StateGrid = StateGrid.uniform((-2.0, 80.0), 121, (0.0, cfg.v_max), 41)
     design, truth = _demo_design_and_truth()
-    op: SafetyOperator = SafetyOperator(
-        grid=grid,
-        dynamics=PointCarDynamics(cfg.dt, cfg.v_max),
-        margin=BrakingMargin(cfg.a_brake),
-        disturbance=design,
-        risk=EntropicRisk(lam=2.0),
-        actions=np.linspace(cfg.a_min, cfg.a_max, 17),
-        gamma=0.95,
-    )
-
-    robust: ViabilityResult = ViabilityIteration(op, WorstCase(), threshold=1.0).run()
-    print(
-        f"robust viability: fraction={robust.mask.mean():.4f} "
-        f"iterations={robust.iterations} converged={robust.converged}"
-    )
-
-    result_b: SolveResult = TwoTimescaleSolver(op, robust).solve()
-    print(
-        f"Approach B: converged={result_b.converged} iterations={result_b.iterations}"
-    )
-
-    result_a: SolveResult = FlaggedRiskSchedule(op).solve()
-    print(
-        f"Approach A: converged={result_a.converged} iterations={result_a.iterations}"
-    )
-
-    solved: SolvedSafety = SolvedSafety(grid, op.actions, result_b)
-    test: EntropicViabilityTest = EntropicViabilityTest(solved, eps=0.0)
-    env: CarWallEnv = CarWallEnv(cfg, disturbance=truth)
-    obs, info = env.reset(seed=0)
-    total: float = 0.0
-    for _ in range(cfg.max_steps):
-        obs, reward, terminated, truncated, info = env.step(solved.action_at(obs))
-        total += reward
-        if terminated or truncated:
-            break
-    print(
-        f"demo episode (truth != design, Approach B policy): crashed={info['crashed']} "
-        f"return={total:.2f} viable_at_end={test.is_viable(obs)}"
-    )
+    for lookup in (NearestLookup(), LinearLookup()):
+        op: SafetyOperator = SafetyOperator(
+            grid=grid,
+            dynamics=PointCarDynamics(cfg.dt, cfg.v_max),
+            margin=BrakingMargin(cfg.a_brake),
+            disturbance=design,
+            risk=EntropicRisk(lam=2.0),
+            actions=np.linspace(cfg.a_min, cfg.a_max, 17),
+            gamma=0.95,
+            lookup=lookup,
+        )
+        robust: ViabilityResult = ViabilityIteration(op, WorstCase(), 1.0).run()
+        print(
+            f"[{type(lookup).__name__}] robust viability: fraction={robust.mask.mean():.4f} "
+            f"iterations={robust.iterations} converged={robust.converged}"
+        )
+        result_b: SolveResult = TwoTimescaleSolver(op, robust).solve()
+        result_a: SolveResult = FlaggedRiskSchedule(op).solve()
+        print(
+            f"  Approach B: iterations={result_b.iterations}  "
+            f"Approach A: iterations={result_a.iterations}"
+        )
+        solved: SolvedSafety = SolvedSafety(grid, op.actions, result_b, lookup)
+        env: CarWallEnv = CarWallEnv(cfg, disturbance=truth)
+        obs, info = env.reset(seed=0)
+        total: float = 0.0
+        for _ in range(cfg.max_steps):
+            obs, reward, terminated, truncated, info = env.step(solved.action_at(obs))
+            total += reward
+            if terminated or truncated:
+                break
+        viable: bool = EntropicViabilityTest(solved).is_viable(obs)
+        print(
+            f"  demo (truth != design): crashed={info['crashed']} "
+            f"return={total:.2f} viable_at_end={viable}"
+        )
 
 
 if __name__ == "__main__":
