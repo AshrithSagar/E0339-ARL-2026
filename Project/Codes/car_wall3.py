@@ -1,17 +1,19 @@
 """
-Point car approaching a wall: a gymnasium-style safety env and a discretised
-value-iteration solver for the entropic-discounted safety operator.
+Point car approaching a wall: a gymnasium-style safety env, one shared finite
+disturbance model for env and solver, a discretised entropic-discounted safety
+solver (V_beta), and a robust viability kernel (F_inf).
 
 State    s = (d, v)   distance to wall [m], speed [m/s]
 Control  a            acceleration [m/s^2]
 Margin   l(s) = d - v^2 / (2 * a_brake)     braking distance to the wall
 Unsafe   U = {s : l(s) < 0}                 crash = {d <= 0}
 
-Solver, on a finite grid with nearest-grid snapping (no interpolation):
+Discounted operator on a finite grid, nearest-grid snapping:
 
-    V(s) = (1 - gamma) l(s) + gamma * max_a rho[ min{ l(s), V(snap(f(s, a, w))) } ]
+    V(s) = (1 - gamma) l(s) + gamma * max_a rho[ min{ l(s), V(snap f(s, a, w)) } ]
 
-where rho is a RiskMeasure applied over a finite disturbance set W.
+rho is a RiskMeasure over the finite disturbance support. Limits:
+    EntropicRisk(lam) -> WorstCase as lam -> infinity.
 """
 
 # pyright: standard
@@ -31,6 +33,7 @@ from scipy.special import logsumexp
 
 type FloatArray = NDArray[np.float64]
 type IntArray = NDArray[np.intp]
+type BoolArray = NDArray[np.bool_]
 
 
 # ============================================================================
@@ -87,7 +90,7 @@ class BrakingMargin(SafetyMargin):
 
 
 # ============================================================================
-# Disturbances and risk measures (payoff convention: larger is better)
+# Disturbances
 # ============================================================================
 
 
@@ -102,6 +105,24 @@ class FiniteDisturbance:
         if np.any(self.probs <= 0.0) or not np.isclose(self.probs.sum(), 1.0):
             raise ValueError("probs must be strictly positive and sum to one")
 
+    @classmethod
+    def point(cls, value: float = 0.0) -> FiniteDisturbance:
+        return cls(np.array([value]), np.array([1.0]))
+
+    def support(self) -> FloatArray:
+        """All values the disturbance can take; viability quantifies over these."""
+        return self.values
+
+    def sample(self, rng: np.random.Generator) -> float:
+        if self.values.size == 1:
+            return float(self.values[0])
+        return float(rng.choice(self.values, p=self.probs))
+
+
+# ============================================================================
+# Risk measures (payoff convention: larger is better)
+# ============================================================================
+
 
 class RiskMeasure(ABC):
     @abstractmethod
@@ -115,6 +136,8 @@ class ExpectedValue(RiskMeasure):
 
 
 class WorstCase(RiskMeasure):
+    """lim_{lam -> inf} rho_lam = ess inf over the support."""
+
     def aggregate(self, payoffs: FloatArray, probs: FloatArray) -> FloatArray:
         return payoffs.min(axis=0)
 
@@ -153,15 +176,19 @@ class CarWallConfig:
 
 
 class CarWallEnv(gym.Env):
-    """Continuous point car. Observation (d, v); action a in [a_min, a_max]."""
+    """Continuous point car. Observation (d, v); action a in [a_min, a_max].
 
-    metadata: dict[str, Any] = {"render_modes": []}
+    The env draws its disturbance from `disturbance`. Pass the same object the
+    solver was built with to test the matched case; pass a different one to test
+    design/true mismatch.
+    """
 
     def __init__(
         self,
         cfg: CarWallConfig | None = None,
         dynamics: Dynamics | None = None,
         margin: SafetyMargin | None = None,
+        disturbance: FiniteDisturbance | None = None,
     ) -> None:
         self.cfg: CarWallConfig = cfg if cfg is not None else CarWallConfig()
         self.dynamics: Dynamics = (
@@ -171,6 +198,9 @@ class CarWallEnv(gym.Env):
         )
         self.margin: SafetyMargin = (
             margin if margin is not None else BrakingMargin(self.cfg.a_brake)
+        )
+        self.disturbance: FiniteDisturbance = (
+            disturbance if disturbance is not None else FiniteDisturbance.point(0.0)
         )
         self._rng: Generator = np.random.default_rng()
         self._state: FloatArray = np.zeros(2, dtype=np.float64)
@@ -183,6 +213,7 @@ class CarWallEnv(gym.Env):
             high=np.array([np.inf, self.cfg.v_max]),
             dtype=np.float64,
         )
+        self.metadata: dict[str, Any] = {"render_modes": []}
 
     def reset(
         self, *, seed: int | None = None, options: dict | None = None
@@ -194,14 +225,15 @@ class CarWallEnv(gym.Env):
         v: float = self._rng.uniform(*self.cfg.init_speed)
         self._state = np.array([d, v], dtype=np.float64)
         self._steps = 0
-        return self._state.copy(), self._info()
+        return self._state.copy(), self._info(0.0)
 
     def step(
         self, action: FloatArray | float
     ) -> tuple[FloatArray, float, bool, bool, dict[str, float | bool]]:
         raw: float = float(np.asarray(action, dtype=np.float64).reshape(-1)[0])
         accel: float = float(np.clip(raw, self.cfg.a_min, self.cfg.a_max))
-        self._state = self.dynamics.step(self._state, accel, 0.0)
+        w: float = self.disturbance.sample(self._rng)
+        self._state = self.dynamics.step(self._state, accel, w)
         self._steps += 1
 
         crashed: bool = bool(self._state[0] <= 0.0)
@@ -209,20 +241,21 @@ class CarWallEnv(gym.Env):
         terminated: bool = crashed or stopped
         truncated: bool = (not terminated) and self._steps >= self.cfg.max_steps
         if crashed:
-            reward = -self.cfg.crash_penalty
+            reward: float = -self.cfg.crash_penalty
         else:
             reward = float(self._state[1]) * self.cfg.dt
-        return self._state.copy(), reward, terminated, truncated, self._info()
+        return self._state.copy(), reward, terminated, truncated, self._info(w)
 
     def is_unsafe(self, state: FloatArray) -> bool:
         return bool(self.margin(np.asarray(state, dtype=np.float64)) < 0.0)
 
-    def _info(self) -> dict[str, float | bool]:
-        margin: float = float(self.margin(self._state))
+    def _info(self, w: float) -> dict[str, float | bool]:
+        margin = float(self.margin(self._state))
         return {
             "margin": margin,
             "unsafe": margin < 0.0,
             "crashed": bool(self._state[0] <= 0.0),
+            "disturbance": w,
         }
 
 
@@ -265,7 +298,7 @@ class StateGrid:
 
 
 # ============================================================================
-# Bellman operator and value iteration
+# Bellman operator and value iteration (V_beta family)
 # ============================================================================
 
 
@@ -290,7 +323,7 @@ class SafetyOperator:
         return value[i, j]
 
     def payoffs(self, value: FloatArray, accel: float) -> FloatArray:
-        """Shape (J, Nd, Nv): min{l(s), V(snap(f(s, a, w_j)))} for each disturbance."""
+        """Shape (W, Nd, Nv): min{l(s), V(snap f(s, a, w_j))} over the support."""
         states: FloatArray = self.grid.points()
         here: FloatArray = self.margin(states)
         branches: list[NDArray] = [
@@ -339,7 +372,7 @@ class ValueIterationSolver:
         residual: float = float("inf")
         iterations: int = 0
         for iterations in range(1, self.max_iter + 1):
-            new_value = self.operator.apply(value)
+            new_value: FloatArray = self.operator.apply(value)
             residual = float(np.max(np.abs(new_value - value)))
             value = new_value
             if residual < self.tol:
@@ -356,7 +389,7 @@ class ValueIterationSolver:
 
 @dataclass(frozen=True, slots=True)
 class SolvedSafety:
-    """Queries a solved value table at arbitrary continuous states (nearest snap)."""
+    """Queries a solved value table at continuous states (nearest snap)."""
 
     grid: StateGrid
     actions: FloatArray
@@ -372,7 +405,74 @@ class SolvedSafety:
 
 
 # ============================================================================
-# Demo
+# Robust viability kernel (F_inf / viable set on the grid)
+# ============================================================================
+
+
+@dataclass(frozen=True, slots=True)
+class ViabilityResult:
+    mask: BoolArray  # (Nd, Nv): grid states in the viability kernel
+    greedy: IntArray  # (Nd, Nv): action index that keeps the state inside, -1 if none
+    iterations: int
+
+
+@dataclass(frozen=True, slots=True)
+class RobustViabilityKernel:
+    """
+    Largest K subset of {l >= 0} such that every s in K has an action a with
+    snap(f(s, a, w)) in K for every w in the disturbance support.
+
+    Computed as the greatest fixed point of K <- K & Pre(K), which decreases
+    monotonically on the finite grid and therefore terminates.
+    """
+
+    operator: SafetyOperator
+    max_iter: int = 100_000
+
+    def _robust_ok(self, pts: FloatArray, keep: BoolArray, accel: float) -> BoolArray:
+        grid: StateGrid = self.operator.grid
+        ok: BoolArray = np.ones(grid.shape, dtype=bool)
+        for w in self.operator.disturbance.support():
+            i, j = grid.snap(self.operator.dynamics.step(pts, accel, float(w)))
+            ok &= keep[i, j]
+        return ok
+
+    def _pre(self, pts: FloatArray, keep: BoolArray) -> BoolArray:
+        """Per-action robust-ok masks, shape (A, Nd, Nv)."""
+        return np.stack(
+            [self._robust_ok(pts, keep, float(a)) for a in self.operator.actions]
+        )
+
+    def compute(self) -> ViabilityResult:
+        grid: StateGrid = self.operator.grid
+        pts: FloatArray = grid.points()
+        keep: BoolArray = self.operator.margin(pts) >= 0.0
+        k: int = 0
+        for k in range(1, self.max_iter + 1):
+            new_keep: BoolArray = keep & self._pre(pts, keep).any(axis=0)
+            if np.array_equal(new_keep, keep):
+                break
+            keep = new_keep
+        ok: BoolArray = self._pre(pts, keep)
+        greedy: IntArray = np.where(
+            keep & ok.any(axis=0), ok.argmax(axis=0), -1
+        ).astype(np.intp)
+        return ViabilityResult(mask=keep, greedy=greedy, iterations=k)
+
+
+@dataclass(frozen=True, slots=True)
+class EntropicViabilityTest:
+    """Declares x viable at level eps when V_beta(x) >= eps."""
+
+    solved: SolvedSafety
+    eps: float = 0.0
+
+    def is_viable(self, state: FloatArray) -> bool:
+        return self.solved.value_at(state) >= self.eps
+
+
+# ============================================================================
+# Demo: matched disturbance, plus a shifted true disturbance for the mismatch
 # ============================================================================
 
 
@@ -389,23 +489,37 @@ def main() -> None:
         crash_penalty=100,
     )
     grid: StateGrid = StateGrid.uniform((-2.0, 80.0), 121, (0.0, cfg.v_max), 41)
+    design: FiniteDisturbance = FiniteDisturbance(
+        np.array([-1.0, 0.0, 1.5]), np.array([0.2, 0.6, 0.2])
+    )
+    truth: FiniteDisturbance = FiniteDisturbance(
+        np.array([-1.0, 0.0, 1.5]), np.array([0.3, 0.4, 0.3])
+    )
+
     operator: SafetyOperator = SafetyOperator(
         grid=grid,
         dynamics=PointCarDynamics(cfg.dt, cfg.v_max),
         margin=BrakingMargin(cfg.a_brake),
-        disturbance=FiniteDisturbance(np.array([0.0]), np.array([1.0])),
+        disturbance=design,
         risk=EntropicRisk(lam=2.0),
         actions=np.linspace(cfg.a_min, cfg.a_max, 17),
         gamma=0.95,
     )
     result: SolveResult = ValueIterationSolver(operator).solve()
     print(
-        f"converged={result.converged} iterations={result.iterations} "
-        + f"residual={result.residual:.2e}"
+        f"V_beta solve: converged={result.converged} "
+        f"iterations={result.iterations} residual={result.residual:.2e}"
+    )
+
+    kernel: ViabilityResult = RobustViabilityKernel(operator).compute()
+    print(
+        f"viability kernel: fraction={kernel.mask.mean():.4f} "
+        f"iterations={kernel.iterations}"
     )
 
     solved: SolvedSafety = SolvedSafety(grid, operator.actions, result)
-    env: CarWallEnv = CarWallEnv(cfg)
+    test: EntropicViabilityTest = EntropicViabilityTest(solved, eps=0.0)
+    env: CarWallEnv = CarWallEnv(cfg, disturbance=truth)
     obs, info = env.reset(seed=0)
     total: float = 0.0
     for _ in range(cfg.max_steps):
@@ -413,7 +527,10 @@ def main() -> None:
         total += reward
         if terminated or truncated:
             break
-    print(f"episode: crashed={info['crashed']} return={total:.2f} final_obs={obs}")
+    print(
+        f"demo episode (true != design): crashed={info['crashed']} "
+        f"return={total:.2f} viable_at_start={test.is_viable(obs)}"
+    )
 
 
 if __name__ == "__main__":
