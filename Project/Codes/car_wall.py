@@ -330,6 +330,12 @@ class Lookup(ABC):
         return np.sum(ww * table[ii, jj], axis=0)
 
 
+def _nearest_index(coords: FloatArray, x: FloatArray) -> IntArray:
+    """Index of the nearest node, ties to the lower node (same as argmin of |x - c|)."""
+    mids: FloatArray = 0.5 * (coords[1:] + coords[:-1])
+    return np.searchsorted(mids, x, side="left").astype(np.intp)
+
+
 @dataclass(frozen=True, slots=True)
 class NearestLookup(Lookup):
     """Snap to the nearest node. Out-of-range states clamp to the edge."""
@@ -337,8 +343,8 @@ class NearestLookup(Lookup):
     def stencil(
         self, grid: StateGrid, states: FloatArray
     ) -> tuple[IntArray, IntArray, FloatArray]:
-        i: IntArray = np.abs(states[..., 0, None] - grid.distance).argmin(axis=-1)
-        j: IntArray = np.abs(states[..., 1, None] - grid.speed).argmin(axis=-1)
+        i: IntArray = _nearest_index(grid.distance, states[..., 0])
+        j: IntArray = _nearest_index(grid.speed, states[..., 1])
         ii: IntArray = i[np.newaxis]
         jj: IntArray = j[np.newaxis]
         ww: FloatArray = np.ones(ii.shape, dtype=np.float64)
