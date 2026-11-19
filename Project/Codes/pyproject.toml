@@ -27,10 +27,6 @@ typecheck = [
 reportAny = false
 reportExplicitAny = false
 reportUnusedCallResult = false
-exclude = ["**/__pycache__", "**/.*", "viability/crosscheck/reference"]
-
-[tool.pyright]
-exclude = ["**/__pycache__", "**/.*", "viability/crosscheck/reference"]
 
 [tool.ruff]
 extend-exclude = ["viability/crosscheck/reference"]
