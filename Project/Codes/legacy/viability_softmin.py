@@ -38,9 +38,6 @@ from dataclasses import dataclass, field, replace
 from typing import Final, override
 
 import numpy as np
-from numpy.typing import NDArray
-from scipy.special import logsumexp
-
 from car_wall import (
     AxisLocator,
     BoolArray,
@@ -60,6 +57,8 @@ from car_wall import (
     StateGrid,
     SweepRule,
 )
+from numpy.typing import NDArray
+from scipy.special import logsumexp
 
 # Largest log(lambda) the Part I iteration may reach; keeps gamma*lam*|Q| finite.
 _MAX_LOG_LAMBDA: Final[float] = 575.0
