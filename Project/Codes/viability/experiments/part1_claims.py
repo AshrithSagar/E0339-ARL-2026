@@ -48,6 +48,19 @@ class PartOneCase:
             nonviable=~Reference.of(instance).result.viable_pairs(),
         )
 
+    def horizon(self, cap: int) -> int:
+        """Steps until every non-viable pair can be flagged: ln(c_gamma/min|W|)/ln(1/gamma) + 50."""
+        horizon: int = self.model.max_lambda_exponent
+        w_neg: FloatArray = -self.robust[self.nonviable]
+        if w_neg.size:
+            needed = int(
+                np.ceil(
+                    np.log(self.model.c_gamma / w_neg.min()) / -np.log(self.model.gamma)
+                )
+            )
+            horizon = min(horizon, needed + 50)
+        return min(horizon, cap)
+
     def entropic(self, lam: float, tol: float = 1e-9) -> tuple[FloatArray, float]:
         value = EntropicReturnSolver(self.model, tol).solve(lam, self.risk_neutral)
         return value.q, value.error_bound
@@ -471,9 +484,9 @@ class E05Detection(Experiment):
         "eventually flagged. Approach A (mask flagged pairs as you go) is a candidate."
     )
     setup: ClassVar[str] = (
-        "Certified rule, Approach A, and a naive rule (flag when Q_k < 0), against the exact "
-        "non-viable pairs. Run until every non-viable pair could have been flagged: "
-        "k up to ln(c_gamma / min|W|) / ln(1/gamma) + 50."
+        "Certified rule, Approach A, and the sign rule (flag when Q_k < 0, in floating "
+        "point), against the exact non-viable pairs. Run until every non-viable pair could "
+        "have been flagged: k up to ln(c_gamma / min|W|) / ln(1/gamma) + 50."
     )
 
     @override
@@ -493,14 +506,7 @@ class E05Detection(Experiment):
         delays: list[float] = []
         for idx, case in enumerate(cases):
             w_neg: FloatArray = -case.robust[case.nonviable]
-            horizon: int = case.model.max_lambda_exponent
-            if w_neg.size:
-                needed = int(
-                    np.ceil(
-                        np.log(case.model.c_gamma / w_neg.min()) / -np.log(loads.gamma)
-                    )
-                )
-                horizon = min(horizon, needed + 50, 800 if ctx.quick else 3000)
+            horizon: int = case.horizon(800 if ctx.quick else 3000)
             variants: dict[str, NonViabilityDetector] = {
                 "certified": NonViabilityDetector(
                     case.model, horizon, CertifiedFlagRule()
@@ -508,7 +514,9 @@ class E05Detection(Experiment):
                 "Approach A": NonViabilityDetector(
                     case.model, horizon, CertifiedFlagRule(), True
                 ),
-                "naive sign": NonViabilityDetector(case.model, horizon, SignFlagRule()),
+                "sign, Q_k < 0": NonViabilityDetector(
+                    case.model, horizon, SignFlagRule()
+                ),
             }
             for label, detector in variants.items():
                 found: DetectionResult = detector.run()
@@ -599,6 +607,7 @@ class E05Detection(Experiment):
             "flags",
             "Left: share of non-viable pairs flagged by step k (the certified and "
             "Approach A curves coincide). Right: share of viable pairs wrongly flagged; "
-            "only the naive sign rule makes such errors.",
+            "only the sign rule makes such errors, and E15 shows they are rounding "
+            "residues of about 1e-16.",
         )
         FigureStyle.close(fig)

@@ -27,6 +27,19 @@ class DiscountedReturnModel:
         """Clip a general margin to Assumption 1: l_I = min(l, 0). U is unchanged."""
         return cls(mdp.with_margin(np.minimum(mdp.margin, 0.0)), gamma)
 
+    @classmethod
+    def indicator(
+        cls, mdp: FiniteMDP, gamma: float, penalty: float = 1.0
+    ) -> DiscountedReturnModel:
+        """l_I = -penalty on U and 0 on the safe set: only the sign of l is kept.
+
+        Scaling l by s gives Q*_D(lam; s l) = s Q*_D(s lam; l), so `penalty` acts as
+        the starting risk level of Prop 7's ladder.
+        """
+        if penalty <= 0.0:
+            raise ValueError("penalty must be positive")
+        return cls(mdp.with_margin(np.where(mdp.margin < 0.0, -penalty, 0.0)), gamma)
+
     @property
     def span(self) -> float:
         """Delta_l = l_max - l_min."""

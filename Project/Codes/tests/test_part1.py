@@ -7,7 +7,12 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from viability.examples import RandomMDP, RiskyShortcutToy, SlipperyGridworld
+from viability.crosscheck import RiverCrossing
+from viability.examples import (
+    RandomMDP,
+    RiskyShortcutToy,
+    SlipperyGridworld,
+)
 from viability.part1 import (
     DiscountedReturnModel,
     EntropicReturnSolver,
@@ -72,9 +77,46 @@ class TestPropositions:
             found.flagged(), ~MinMarginValue(mdp).solve().viable_pairs()
         )
 
-    def test_naive_sign_rule_is_unsound_on_the_gridworld(self) -> None:
+    def test_risk_neutral_zero_set_is_the_viable_pairs(self) -> None:
+        for example in (
+            SlipperyGridworld(),
+            RiverCrossing(slip=0.2),
+            RandomMDP(seed=1),
+        ):
+            mdp = example.build().mdp
+            q_p = RiskNeutralQSolver(
+                DiscountedReturnModel.from_safety_margin(mdp, GAMMA)
+            ).solve()
+            viable = MinMarginValue(mdp).solve().viable_pairs()
+            np.testing.assert_array_equal(q_p < 0.0, ~viable)
+            assert np.all(q_p[viable] == 0.0)
+
+    def test_sign_rule_false_flags_are_rounding(self) -> None:
         mdp = SlipperyGridworld().build().mdp
-        found = NonViabilityDetector(
-            DiscountedReturnModel.from_safety_margin(mdp, GAMMA), 50, SignFlagRule()
-        ).run()
-        assert np.any(found.flagged() & MinMarginValue(mdp).solve().viable_pairs())
+        model = DiscountedReturnModel.from_safety_margin(mdp, GAMMA)
+        viable = MinMarginValue(mdp).solve().viable_pairs()
+        exact_zero = NonViabilityDetector(model, 50, SignFlagRule()).run()
+        assert np.any(exact_zero.flagged() & viable)
+        assert np.max(np.abs(exact_zero.q[viable])) < 1e-14
+        tolerant = NonViabilityDetector(model, 0, SignFlagRule(1e-12)).run()
+        np.testing.assert_array_equal(tolerant.flagged(), ~viable)
+
+    def test_tolerance_misses_rare_failures_but_prop_7_does_not(self) -> None:
+        toy = RiskyShortcutToy(1e-14)  # |Q*_P| = 19 q < 1e-12
+        model = DiscountedReturnModel.from_safety_margin(toy.build().mdp, GAMMA)
+        assert (
+            not NonViabilityDetector(model, 0, SignFlagRule(1e-12))
+            .run()
+            .flagged()[1, 0]
+        )
+        found = NonViabilityDetector(model, 200).run()
+        assert found.flagged()[1, 0] and not found.flagged()[0, 0]
+
+    def test_margin_scale_is_the_starting_level(self) -> None:
+        mdp = RandomMDP(seed=2).build().mdp
+        base = DiscountedReturnModel.indicator(mdp, GAMMA)
+        scaled = DiscountedReturnModel.indicator(mdp, GAMMA, 7.0)
+        lam = 0.3
+        lhs = EntropicReturnSolver(scaled, 1e-10).solve(lam).q
+        rhs = 7.0 * EntropicReturnSolver(base, 1e-10).solve(7.0 * lam).q
+        np.testing.assert_allclose(lhs, rhs, atol=1e-8)
