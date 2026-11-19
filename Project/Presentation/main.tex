@@ -1,0 +1,579 @@
+% ============================================================================
+%  A Softmin Relaxation of Viability  --  E0 339 course project presentation
+%  Target: ~20 min talk + 5 min questions.
+%  Timing budget (from the course brief):
+%    1. Problem & motivation ............ ~4 min
+%    2. Approach & technical contrib. ... ~6 min
+%    3. Experiments & key findings ...... ~8 min
+%    4. Conclusions & future work ....... ~2 min
+%  Sources: viability_softmin.pdf, entropic_viability_test.py, softmin.py,
+%           and the river-crossing figure. Every number is from those scripts.
+%  Build:  latexmk -pdf main.tex
+% ============================================================================
+\documentclass[10pt,aspectratio=169]{beamer}
+
+\usetheme[progressbar=frametitle,numbering=fraction,block=fill]{metropolis}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{xcolor}
+
+\graphicspath{{figures/}}
+
+% ---------------------------------------------------------------- colours
+\definecolor{safeblue}{HTML}{2E86C1}
+\definecolor{unsafered}{HTML}{C0392B}
+\definecolor{accent}{HTML}{E67E22}
+\definecolor{muted}{HTML}{7F8C8D}
+\setbeamercolor{alerted text}{fg=accent}
+\setbeamercolor{block title}{bg=safeblue!18,fg=black}
+\setbeamercolor{block body}{bg=safeblue!6}
+\setbeamercolor{block title alerted}{bg=accent!25,fg=black}
+\setbeamercolor{block body alerted}{bg=accent!7}
+\setbeamercolor{block title example}{bg=green!18!white,fg=black}
+\setbeamercolor{block body example}{bg=green!5!white}
+
+% ---------------------------------------------------------------- notation
+\newcommand{\X}{\mathcal{X}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Ent}{\mathcal{E}}
+\newcommand{\essinf}{\operatorname*{ess\,inf}}
+\newcommand{\Vinf}{V^{*}_{\infty}}
+\newcommand{\QP}{Q^{*}_{P}}
+\newcommand{\QD}{Q^{*}_{D}}
+\newcommand{\Pihist}{\Pi_{\mathrm{hist}}}
+
+% ---------------------------------------------------------------- title
+\title{A Softmin Relaxation of Viability}
+\subtitle{Entropic risk and log-sum-exp Bellman operators for almost-sure safety}
+\author{Ashrith Sagar Yedlapalli \and Aligati Ajith Mani Sai \and Gagan Deep A K}
+\institute{E0339 Advanced Reinforcement Learning \,·\, Course project}
+\date{}
+
+\begin{document}
+
+% ============================================================================
+\maketitle
+
+\begin{frame}{Roadmap}
+    \setbeamertemplate{section in toc}[sections numbered]
+    \tableofcontents
+    \vfill
+    \begin{center}
+        \small Central question: \alert{can we compute ``safe forever'' with smooth,
+        contractive Bellman operators instead of a hard, non-contractive one?}
+    \end{center}
+\end{frame}
+
+% ============================================================================
+\section{Problem and motivation}
+
+% -- ~80 s
+\begin{frame}{Viability: staying safe \emph{forever}}
+    \begin{columns}[T]
+        \begin{column}{0.56\textwidth}
+            \textbf{Setting.} Finite MDP $X_{t+1}\sim P(\cdot\mid X_t,A_t)$, margin $\ell:\X\to\mathbb{R}$.
+            \begin{itemize}
+                \item Unsafe set $U=\{\ell<0\}$.
+                \item $x_0$ is \textbf{viable} if some policy keeps it out of $U$ \emph{almost surely}:
+            \end{itemize}
+            \[
+                P^{*}(x_0) := \sup_{\pi\in\Pihist} P^{\pi}_{x_0}\big[\ell(X_k)\ge 0\ \ \forall k\ge 0\big] = 1 .
+            \]
+            \begin{itemize}
+                \item Viability kernel $\mathcal{K}$: all viable states. $U\subseteq\mathcal{K}^c$, but a safe
+                    state can still be doomed.
+                \item Example: a car at position $p$ with velocity $v$, wall at $p=30$.
+                    Safe now, but too fast to brake in time.
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.42\textwidth}
+            \centering
+            \includegraphics[width=0.85\linewidth]{kernel.png}\\[-2pt]
+            {\scriptsize Double integrator: viability kernel (dark). The staircase is the braking limit.}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~70 s
+\begin{frame}{Why is this hard, and what exists already?}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \begin{alertblock}{The obstacle}
+                \begin{itemize}
+                    \item The Bellman operator for $P^{*}$ is \alert{not a contraction}.
+                    \item $P^{*}$ is essentially binary: it says nothing about \emph{how} safe a state is.
+                    \item Almost-sure safety is a $\min$ over outcomes, which is non-smooth and hard to learn.
+                \end{itemize}
+            \end{alertblock}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \textbf{Relevant prior work}
+            \begin{itemize}\small
+                \item \textbf{Viability theory} (Aubin, 1991): kernels as fixed points of set recursions.
+                \item \textbf{HJ reachability} (Mitchell, Bayen \& Tomlin, 2005); a discounted safety Bellman
+                    equation for RL (Fisac et al., ICRA 2019).
+                \item \textbf{Risk-sensitive MDPs} (Howard \& Matheson, 1972); the entropic risk measure
+                    (Föllmer \& Schied, 2002).
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~60 s
+\begin{frame}{The questions our project tried to answer}
+    \begin{enumerate}
+        \item[\textbf{Q1}] \textbf{Part I.} Can the \emph{entropic risk} of the discounted return detect
+            non-viable state--action pairs, with a test that is certified sound and complete?
+        \item[\textbf{Q2}] \textbf{Part II.} Does a \emph{softmin} (log-sum-exp) relaxation of
+            $\sup_\pi \essinf \min_k \ell(X_k)$ have a contractive Bellman equation,
+            and does iterating it recover the viability kernel?
+        \item[\textbf{Q3}] \textbf{In practice.} Do both methods match the exact kernel on concrete systems,
+            and what controls their speed and accuracy?
+    \end{enumerate}
+\end{frame}
+
+% ============================================================================
+\section{Approach and technical contributions}
+
+% -- ~70 s
+\begin{frame}{Part I: entropic risk of the discounted return}
+    Assume $\ell=0$ on the safe set and $\ell<0$ on $U$. Then $G^{\pi}_{x,a}=\sum_t\gamma^t\ell(X_t)<0$
+    exactly when the trajectory hits $U$.
+    \[
+        \Ent_\beta(X) = -\tfrac{1}{\beta}\ln\E\,e^{-\beta X},
+        \qquad
+        \QD(\beta)=\sup_\pi\Ent_\beta(G^\pi),
+        \qquad
+        \QP=\sup_\pi\E\,G^\pi .
+    \]
+    \begin{columns}[T]
+        \begin{column}{0.53\textwidth}
+            \begin{block}{Key facts}
+                \begin{itemize}\small
+                    \item \textbf{Prop.~1:} $\Ent_\beta(X)\downarrow\essinf X$ as $\beta\to\infty$.
+                    \item \textbf{Prop.~3:} limit and supremum interchange:
+                        $\lim_\beta\QD(\beta)=\sup_\pi\essinf G^\pi$.
+                    \item \textbf{Prop.~4:} $(x,a)$ is not viable $\iff$ $\sup_\pi\essinf G^\pi_{x,a}<0$.
+                \end{itemize}
+            \end{block}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \small
+            \textbf{Intuition.} $\beta$ is a risk-aversion dial.
+            \begin{itemize}
+                \item $\beta\to0$: the mean (risk-neutral).
+                \item $\beta\to\infty$: the worst case.
+            \end{itemize}
+            Viability needs the worst case, but the worst case is the hard,
+            non-contractive object. So we \alert{climb} towards it.
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~80 s
+\begin{frame}{Part I: a risk ladder that flags non-viable pairs}
+    \begin{columns}[T]
+        \begin{column}{0.55\textwidth}
+            \textbf{Bellman operator} (Prop.~5), a $\gamma$-contraction:
+            \[
+                (T^{\lambda}Q)(x,a)=\ell(x)-\tfrac1\lambda\ln\!\sum_{x'}P(x'|x,a)\,e^{-\gamma\lambda\max_b Q(x',b)},
+            \]
+            with $\QD(\lambda)=T^{\lambda}\QD(\gamma\lambda)$.
+
+            \textbf{Ladder} (Props.~6--7): start risk-neutral and raise the risk level by $1/\gamma$ each step,
+            \[
+                Q_0=\QP,\qquad Q_{k+1}=T^{\gamma^{-(k+1)}}Q_k,
+            \]
+            \[
+                \|Q_k-\QD(\gamma^{-k})\|_\infty\le\gamma^k c_\gamma,\quad c_\gamma=\tfrac{\gamma^2\Delta_\ell^2}{8(1-\gamma)^2}.
+            \]
+        \end{column}
+        \begin{column}{0.43\textwidth}
+            \begin{block}{Certified flag}
+                Flag $(x,a)$ as soon as
+                \[ Q_k(x,a)<-\gamma^k c_\gamma .\]
+                \begin{itemize}\small
+                    \item \textbf{Sound:} every flagged pair is non-viable.
+                    \item \textbf{Complete:} every non-viable pair is eventually flagged.
+                \end{itemize}
+            \end{block}
+            \small Each step is one ordinary DP sweep. The threshold shrinks as the estimate tightens.
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~70 s
+\begin{frame}{Part II: the softmin relaxation (margins, not just signs)}
+    Drop $\ell=0$ on the safe set: $\ell$ now measures \emph{how far} a state is from unsafe. Target:
+    \[
+        \Vinf(x_0)=\sup_\pi\ \essinf\ \inf_{k\ge0}\ell(X_k),
+        \qquad \Vinf>0\Rightarrow\text{viable},\quad \Vinf<0\Rightarrow\text{not viable}.
+    \]
+    Smooth it with a temperature schedule $f$ ($f(0)=0$, $0<f(\beta)/\beta<1$, $f(\beta)-\beta\to0$):
+    \[
+        V_\pi(\beta)(x_0)=-\tfrac1\beta\ln\E^\pi\Big[\sum_{k\ge0}\gamma^k e^{-f^k(\beta)\,\ell(X_k)}\Big].
+    \]
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Limits}
+                \small
+                \textbf{Thm.~1:} $V_\pi(\beta)\to V_\pi(\infty)$ for every policy.\\
+                \textbf{Thm.~3A:} $V^*(\beta)\to\Vinf$ pointwise.\\
+                \textbf{Cor.~1:} Markov policies suffice.
+            \end{block}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \small
+            \textbf{Intuition.} $\sum_k$ is a soft ``some time is bad'', and $-\frac1\beta\ln$ is a soft
+            $\min$. Temperatures that decay along time, $f^k(\beta)$, make the levels nest. That gives a Bellman
+            equation \emph{across} levels.
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~70 s
+\begin{frame}{Part II: Bellman equation across levels, and iteration}
+    \textbf{Thm.~2A:} $V^*(\beta)=T^{\beta}\,V^*(f(\beta))$ with
+    \[
+        (T^{\beta}V)(x)=-\tfrac1\beta\ln\min_{a}\Big[e^{-\beta\ell(x)}+\gamma\,\E\big[e^{-f(\beta)V(X_1)}\mid x,a\big]\Big].
+    \]
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \begin{block}{Contraction (Lemma 5)}
+                $T^\beta$ is monotone with modulus $f(\beta)/\beta<1$.
+            \end{block}
+            \begin{block}{Iteration (Thm.~5A)}
+                $\beta_{k+1}=f^{-1}(\beta_k)$, \ $V_{k+1}=T^{\beta_{k+1}}V_k$:
+                \[
+                    \|V_k-V^*(\beta_k)\|_\infty\le\tfrac{\beta_0}{\beta_k}\,\|V_0-V^*(\beta_0)\|_\infty .
+                \]
+            \end{block}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \small
+            \textbf{Our schedule}: define $g=f^{-1}$ directly,
+            \[ g(s)=s+\frac{c\,s}{1+s^2},\qquad 0<c<8. \]
+            \begin{itemize}
+                \item $g'\ge1-c/8>0$, $g(s)>s$, and $g(s)-s\to0$: exactly the conditions on $f$.
+                \item Along the ladder $f$ is never evaluated: $f(\beta_{k+1})=\beta_k$.
+            \end{itemize}
+            \alert{The modulus $\beta_k/\beta_{k+1}\to1$}, so the rate is only $O(1/\beta_k)$.
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~80 s
+\begin{frame}{What we implemented}
+    \centering
+    \begin{tikzpicture}[
+            node distance=6mm and 7mm,
+            box/.style={draw=safeblue,fill=safeblue!8,rounded corners=2pt,text width=30mm,
+            minimum height=13mm,font=\scriptsize,align=center},
+            gt/.style={box,draw=green!50!black,fill=green!8},
+        arr/.style={-{Stealth[length=2mm]},muted}]
+        \node[box] (model) {\textbf{Model}\\ grid $(p,v)$, $a\in\{-3..3\}$, step $dt$\\ barycentric split $\Rightarrow$ $\le4$ successors};
+        \node[box,right=of model] (m1) {\textbf{Part I}\\ value iteration for $\QP$\\ ladder $T^{\gamma^{-k}}$ + flags};
+        \node[box,right=of m1] (m2) {\textbf{Part II}\\ $\beta_{k+1}=g(\beta_k)$\\ $V_{k+1}=T^{\beta_{k+1}}V_k$};
+        \node[gt,below=of model] (k) {\textbf{Ground truth}\\ kernel: $K_{j+1}=\{x\in K_j:\exists a,$\\ $\mathrm{supp}\,P(\cdot|x,a)\subseteq K_j\}$};
+        \node[gt,right=of k] (w) {\textbf{Ground truth}\\ $W=\min\big(\ell,\max_a\min_{\mathrm{supp}}W\big)$\\ (safety game, exact)};
+        \node[box,right=of w,draw=accent,fill=accent!8] (cmp) {\textbf{Compare}\\ false alarms, misses\\ safe / gray / unsafe};
+        \draw[arr] (model) -- (m1); \draw[arr] (m1) -- (m2);
+        \draw[arr] (model) -- (k); \draw[arr] (k) -- (w);
+        \draw[arr] (w) -- (cmp); \draw[arr] (m2) -- (cmp); \draw[arr] (m1) -- (cmp);
+    \end{tikzpicture}
+\end{frame}
+
+% -- ~60 s
+\begin{frame}{Main technical challenges}
+    \begin{itemize}
+        \item \textbf{Overflow at high risk.} $\lambda=\gamma^{-k}$ reaches $7\times10^{6}$ at $k=150$,
+            and $\beta=200$ multiplies margins up to $20$.
+        \item \textbf{Ragged transitions.} One to four successors per $(x,a)$, or more with slip.
+            A padded sparse table with probability $0$ on padding, so $\log 0=-\infty$ drops out
+            of \texttt{logsumexp}.
+        \item \textbf{Inverting $f$.} The ladder needs $f^{-1}$.
+            Define $g=f^{-1}$ in closed form and check the conditions on $g$ instead.
+        \item \textbf{Exact ground truth.} Sampling cannot certify ``almost surely''.
+            Support-based recursions, exact because every transition has finite support.
+        \item \textbf{Choosing a margin for Part II.} We used $\ell=29.5-p$ on safe states and $-20$ on the wall,
+            so $\ell<0$ exactly on $U$ (asserted).
+    \end{itemize}
+\end{frame}
+
+% ============================================================================
+\section{Experiments and key findings}
+
+% -- ~50 s
+\begin{frame}{Experimental setup}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \small
+            \textbf{Double integrator} (both parts)
+            \begin{itemize}
+                \item $p\in\{0..30\}$, $v\in\{-10..10\}$: 651 states, 4557 pairs.
+                \item $v'=\mathrm{clip}(v+a\,dt)$, $p'=\mathrm{clip}(p+v\,dt)$, $dt=0.5$.
+                \item Off-grid successors are split by barycentric weights, which makes the dynamics stochastic.
+                \item Variants: slip $0.2$, $dt=1$ (deterministic), semi-implicit, $\gamma=0.95$.
+            \end{itemize}
+            \textbf{River crossing} (both parts): current pushes the boat towards a waterfall, with a rock mid-stream.
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \small
+            \textbf{Baselines / references}
+            \begin{itemize}
+                \item Exact viability kernel and exact non-viable pairs (Part I).
+                \item Exact $\Vinf$ from the safety game (Part II).
+                \item Risk-neutral start $\QP$ ($k=0$ of the ladder).
+            \end{itemize}
+            \textbf{Metrics}
+            \begin{itemize}
+                \item Part I: false alarms, misses, and the step $k$ at which the last pair is flagged.
+                \item Part II: safe ($V_k>0.25$), gray, and unsafe ($V_k<-0.25$) counts against the truth;
+                    $\max|V_k-\Vinf|$.
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~70 s
+\begin{frame}{Part I works: exact detection on the integrator}
+    \centering
+    \includegraphics[width=0.9\linewidth]{entropic_integrator.png}\\[2pt]
+    \small
+    $\gamma=0.9$, $c_\gamma=10.1$: \textbf{505/651} viable states, \textbf{1248} non-viable pairs.
+    All of them are flagged by $k=31$, with \textbf{0 false alarms and 0 misses}.\\
+    Nothing is flagged at $k=0$. Non-viable pairs close to the wall go first, and the slow,
+    far-away states (lower right) go last.
+\end{frame}
+
+% -- ~60 s
+\begin{frame}{Part I across settings: always exact; speed depends on $\gamma$}
+    \begin{columns}[T]
+        \begin{column}{0.56\textwidth}
+            \scriptsize
+            \begin{tabular}{@{}lccccc@{}}
+                \toprule
+                Setting & viable & non-viable & false & missed & last \\
+                & states & pairs      & alarms &       & flag $k$ \\ \midrule
+                $dt{=}0.5$, $\gamma{=}0.9$ & 505 & 1248 & 0 & 0 & 31 \\
+                \ \ + slip $0.2$           & 505 & 1324 & 0 & 0 & 31 \\
+                \ \ + semi-implicit        & 535 & 1082 & 0 & 0 & 33 \\
+                $dt{=}1$ (deterministic)   & 536 & 1191 & 0 & 0 & 27 \\
+                $\gamma{=}0.95$            & 505 & 1248 & 0 & 0 & \textbf{75} \\ \bottomrule
+            \end{tabular}\\[6pt]
+            \small
+            \begin{itemize}
+                \item \textbf{Slip} leaves the state kernel unchanged but makes 76 more \emph{pairs} non-viable:
+                    some actions become risky.
+                \item \textbf{$\gamma$} matters most: $c_\gamma$ grows like $(1-\gamma)^{-2}$ ($10.1\to45.1$),
+                    and the threshold $\gamma^kc_\gamma$ decays more slowly.
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.42\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{entropic_flag_curve.png}\\[-2pt]
+            {\scriptsize Flagged pairs vs.\ $k$ (default setting). The count saturates at the truth and never exceeds it.}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~70 s
+\begin{frame}{Part II works: the sign matches the kernel at $\beta=200$}
+    \centering
+    \includegraphics[width=\linewidth]{softmin_integrator.png}\\[2pt]
+    \small
+    $g(s)=s+4s/(1+s^2)$, $\beta_0=1\to200$ in \textbf{4999} levels, $V_0=\ell$, thresholds $\pm0.25$:\\
+    \textbf{505 safe, 0 gray, 146 unsafe: no misclassifications.}
+    Near the boundary ($|\Vinf|\le2$) the error is $\mathbf{0.046}$.
+    \alert{But over all states it is $26.7$.} Why?
+\end{frame}
+
+% -- ~80 s
+\begin{frame}{Finding 1: the large error is the relaxation, not the iteration}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \small
+            Same run, four different starting points $V_0$:\\[4pt]
+            \scriptsize
+            \begin{tabular}{@{}lccc@{}}
+                \toprule
+                $V_0$ & $\max|V_k-\Vinf|$ & near boundary & $V_k(0,-10)$ \\ \midrule
+                $\ell$         & 26.72 & 0.046 & 2.78 \\
+                $0$            & 26.87 & 0.046 & 2.63 \\
+                $\min\ell$     & 26.97 & 0.046 & 2.53 \\
+                $\Vinf$ (oracle) & \textbf{26.72} & 0.046 & \textbf{2.78} \\ \bottomrule
+            \end{tabular}\\[6pt]
+            \small
+            Even \emph{starting at the answer} ends at the same place:
+            the iterate forgets $V_0$ and tracks $V^*(\beta_k)$, as Thm.~5A says.
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Reading}
+                \small
+                At $\beta=200$, $V^*(\beta)$ is still far from $\Vinf$ on \emph{far-safe} states
+                ($\Vinf=29.5$ at $(0,-10)$, but $V_k\approx2.8$).
+                \begin{itemize}
+                    \item The softmin value \textbf{underestimates large margins}.
+                    \item Near the boundary it is accurate, which is where the sign is decided.
+                \end{itemize}
+                So at moderate $\beta$, use $V_k$ as a \textbf{sign test}, not as a distance.
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~70 s
+\begin{frame}{Finding 2: the schedule trades speed against the size of the margin}
+    \begin{columns}[T]
+        \begin{column}{0.46\textwidth}
+            \scriptsize
+            \begin{tabular}{@{}lcccc@{}}
+                \toprule
+                $g(s)=s+\frac{cs}{1+s^2}$ & levels to & sign & $\max$ & $V_k(0,-10)$ \\
+                & $\beta{=}200$ & errors & error & ($\Vinf{=}29.5$) \\ \midrule
+                $c=1$ & 20003 & 0 & 18.8 & \textbf{10.7} \\
+                $c=4$ & 4999  & 0 & 26.7 & 2.78 \\
+                $c=7$ & \textbf{2856} & 0 & 27.8 & 1.65 \\ \bottomrule
+            \end{tabular}\\[6pt]
+            \small
+            \begin{itemize}
+                \item Larger $c$: fewer levels, but large margins are squashed harder towards $0$.
+                \item Every schedule gets every sign right, and the near-boundary error stays at $0.046$--$0.047$.
+                \item $\gamma=0.95$ and slip $0.2$ give the same 505/0/146 split.
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.52\textwidth}
+            \centering
+            \includegraphics[width=0.8\linewidth]{softmin_c1_conv.png}\\[-2pt]
+            {\scriptsize $c=1$: the all-states error finally starts to fall at large $\beta$.}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~70 s
+\begin{frame}{River crossing: both parts on one picture}
+    \begin{columns}[T]
+        \begin{column}{0.66\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{river.jpg}
+        \end{column}
+        \begin{column}{0.33\textwidth}
+            \small
+            \begin{itemize}
+                \item Truth: the rock and the waterfall are unsafe; a wedge upstream of each is \emph{safe but doomed}.
+                \item \textbf{Part I} ($k=300$) recovers the doomed wedge along the true boundary.
+                \item \textbf{Part II} ($\beta=200$) calls the wedge unsafe. A few boundary cells near the
+                    rock fall in the \textbf{gray zone}: cautious, not wrong.
+                \item $V_k\approx0$ only in a thin band along the boundary (Finding~1).
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~70 s
+\begin{frame}{What worked, what did not, and what we learned}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{exampleblock}{Worked}
+                \small
+                \begin{itemize}
+                    \item Part I: sound and complete in every setting we ran.
+                    \item Part II: correct signs, accurate near the boundary.
+                    \item Defining the schedule through $g=f^{-1}$: no inversion needed.
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \begin{alertblock}{Did not work / limits}
+                \small
+                \begin{itemize}
+                    \item Part II's magnitude: far-safe margins are badly underestimated, even from an oracle start.
+                    \item Slow ladders: thousands of sweeps to reach $\beta=200$; Part I slows sharply as $\gamma\to1$.
+                    \item Thresholds ($\pm0.25$) are a heuristic: no theorem ties a finite-$\beta$ value to a verdict.
+                \end{itemize}
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+    \vspace{4pt}
+    \small\textbf{Lesson.} Check \emph{where} the error lives before trusting a max-norm plot:
+    the 26.7 is a bias on states that were never in doubt.
+\end{frame}
+
+% ============================================================================
+\section{Conclusions and future directions}
+
+% -- ~60 s
+\begin{frame}{Conclusions}
+    \begin{exampleblock}{Summary}
+        \begin{itemize}
+            \item Almost-sure viability can be reached through \textbf{smooth, contractive} operators.
+            \item \textbf{Part I}: an entropic-risk ladder from $\QP$ gives a certified, sound and complete
+                non-viability test. In experiments it was exact in every setting.
+            \item \textbf{Part II}: the softmin relaxation has a Bellman equation across temperature levels and an
+                $O(\beta_0/\beta_k)$ iteration. Its \emph{sign} recovers the kernel at moderate $\beta$.
+            \item The schedule $f$ is a real design choice: fewer levels cost accuracy on large margins.
+        \end{itemize}
+    \end{exampleblock}
+\end{frame}
+
+% -- ~60 s
+\begin{frame}{Future directions}
+    \begin{enumerate}
+        \item \textbf{Using the flags} (Part I): mask flagged pairs during the iteration (Approach A), or
+            compute all flags first and then iterate the masked operator (Approach B).
+        \item \textbf{Continuous spaces}: does $V_k\to\Vinf$ uniformly?
+        \item \textbf{Asynchronous DP}: does an asynchronous or sample-based version still converge?
+            This is a step towards a Q-learning-style algorithm.
+        \item \textbf{Other discounting}: weights other than $\gamma^k$, so that $f(\beta)-\beta\to0$ is not needed
+            and contraction is stronger.
+        \item \textbf{Remove $0$ as an attractor of $f$}: this would define $V(\beta)$ at $\beta=0$, and
+            may also stop large margins being squashed.
+    \end{enumerate}
+\end{frame}
+
+\begin{frame}[standout]
+    Thank you!\\[6pt]
+    {\normalsize Questions?}
+\end{frame}
+
+% ============================================================================
+\appendix
+\section*{Backup}
+
+\begin{frame}{Backup: Part I with slip $0.2$}
+    \centering
+    \includegraphics[width=0.9\linewidth]{entropic_slip.png}\\[2pt]
+    \small Same kernel (505 states), 1324 non-viable pairs, all flagged by $k=31$, with 0 false alarms and 0 misses.
+\end{frame}
+
+\begin{frame}{Backup: why each Part I flag is safe to trust}
+    \small
+    \begin{itemize}
+        \item \textbf{Prop.~6} (Jensen + Hoeffding): $\QP-\lambda c_\gamma\le\QD(\lambda)\le\QP$, so
+            $\|Q_0-\QD(1)\|\le c_\gamma$.
+        \item \textbf{Prop.~5}: $\QD(\gamma^{-(k+1)})=T^{\gamma^{-(k+1)}}\QD(\gamma^{-k})$, and each $T$ is a
+            $\gamma$-contraction, so $\|Q_k-\QD(\gamma^{-k})\|\le\gamma^kc_\gamma$.
+        \item \textbf{Soundness}: if $Q_k<-\gamma^kc_\gamma$, then $\QD(\gamma^{-k})<0$. Since $\QD$ is nonincreasing in
+            the risk level, the limit is $<0$, and Prop.~4 applies.
+        \item \textbf{Completeness}: a non-viable pair has limit $L<0$, while $\gamma^kc_\gamma\to0$.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Backup: references}
+    \small
+    \begin{itemize}
+        \item J.-P. Aubin. \emph{Viability Theory}. Birkhäuser, 1991.
+        \item I. Mitchell, A. Bayen, C. Tomlin. A time-dependent Hamilton--Jacobi formulation of reachable sets
+            for continuous dynamic games. \emph{IEEE TAC}, 2005.
+        \item J. Fisac et al. Bridging Hamilton--Jacobi safety analysis and reinforcement learning. \emph{ICRA}, 2019.
+        \item R. Howard, J. Matheson. Risk-sensitive Markov decision processes. \emph{Management Science}, 1972.
+        \item H. Föllmer, A. Schied. Convex measures of risk and trading constraints. \emph{Finance and Stochastics}, 2002.
+        \item Project notes: \emph{A Softmin Relaxation of Viability} (\texttt{viability\_softmin.pdf}).
+    \end{itemize}
+\end{frame}
+
+\end{document}
