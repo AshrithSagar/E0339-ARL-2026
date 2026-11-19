@@ -28,9 +28,6 @@ reportAny = false
 reportExplicitAny = false
 reportUnusedCallResult = false
 
-[tool.ruff]
-extend-exclude = ["viability/crosscheck/reference"]
-
 [tool.ruff.lint]
 ignore = ["F403", "F405"]
 
