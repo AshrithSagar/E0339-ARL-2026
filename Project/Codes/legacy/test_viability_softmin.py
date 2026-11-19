@@ -10,8 +10,6 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from scipy.special import logsumexp
-
 from car_wall import (
     BrakingMargin,
     CarWallConfig,
@@ -23,6 +21,7 @@ from car_wall import (
     ViabilityIteration,
     WorstCase,
 )
+from scipy.special import logsumexp
 from viability_softmin import (
     ActionSet,
     BetaLadder,
