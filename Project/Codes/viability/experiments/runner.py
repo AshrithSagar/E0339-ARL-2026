@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import ClassVar
 
+from viability.crosscheck.experiments import E14CrossCheck, E15ZeroSet, E16River
 from viability.experiments.framework import Experiment, ExperimentResult, RunContext
 from viability.experiments.part1_claims import (
     E01EntropicLimit,
@@ -44,6 +45,9 @@ class ExperimentRegistry:
         E11GridRefinement,
         E12Asynchronous,
         E13Controllers,
+        E14CrossCheck,
+        E15ZeroSet,
+        E16River,
     )
 
     @classmethod

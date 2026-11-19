@@ -9,12 +9,17 @@ from typing import ClassVar, override
 import numpy as np
 
 from viability.core.mdp import ActionSet, FiniteMDP
-from viability.core.schedules import BetaLadder, PowerRationalSchedule, SoftminSchedule
+from viability.core.schedules import (
+    BetaLadder,
+    PowerRationalSchedule,
+    SoftminSchedule,
+)
 from viability.core.types import BoolArray, FloatArray, IntArray
+from viability.crosscheck.schedules import InverseRationalSchedule
 from viability.examples import AbsorbingToy, ExampleInstance
 from viability.experiments.fmt import Fmt
 from viability.experiments.framework import Experiment, ResultBuilder, RunContext
-from viability.experiments.style import FigureStyle
+from viability.experiments.style import FigureStyle, MapPainter
 from viability.experiments.workloads import Reference, SignTracker, Workloads
 from viability.part2 import (
     ExactSoftminValue,
@@ -408,36 +413,12 @@ class E08OptimalLimit(Experiment):
                 (axes[0], limit, "V*_inf (exact)"),
                 (axes[1], value, f"V*(beta = {Fmt.num(float(betas[-1]))})"),
             ):
-                image = ax.imshow(
-                    inst.layout.image(data),
-                    origin="lower",
-                    aspect="auto",
-                    cmap=FigureStyle.diverging(),
-                    norm=FigureStyle.signed_norm(data),
-                    extent=(
-                        inst.layout.x_values[0],
-                        inst.layout.x_values[-1],
-                        inst.layout.y_values[0],
-                        inst.layout.y_values[-1],
-                    ),
-                )
-                ax.contour(
-                    inst.layout.x_values,
-                    inst.layout.y_values,
-                    inst.layout.image(data),
-                    levels=[0.0],
-                    colors=FigureStyle.INK,
-                    linewidths=0.8,
-                )
-                ax.set(
-                    xlabel=inst.layout.x_label, ylabel=inst.layout.y_label, title=title
-                )
-                ax.grid(False)
-                fig.colorbar(image, ax=ax, shrink=0.85)
+                MapPainter.values(fig, ax, inst.layout, data, title)
+                MapPainter.boundary(ax, inst.layout, limit >= 0.0)
             out.figure(
                 fig,
                 "maps",
-                f"{inst.name}: the limit and the softmin value; black line is the 0 level. "
+                f"{inst.name}: the limit and the softmin value; black line is the exact viability boundary. "
                 "Same sign pattern, very different magnitudes on the safe side.",
             )
             FigureStyle.close(fig)
@@ -608,8 +589,9 @@ class E10IterationRate(Experiment):
     )
     setup: ClassVar[str] = (
         "Rate: exact V*(beta_k) at checkpoints on the gridworld and a small car wall, starting from "
-        "V_0 = l. Schedules: f(b) = b|b|^p/(|b|^p + c^p) for four (c, p), run to beta = 200 on the "
-        "car wall, tracking sign disagreement with V*_inf at every level."
+        "V_0 = l. Schedules: f(b) = b|b|^p/(|b|^p + c^p) for four (c, p), and "
+        "g(s) = s + 4s/(1+s^2) (f = g^-1, from the reference scripts), run to beta = 200 on the car wall, tracking sign "
+        "disagreement with V*_inf at every level."
     )
 
     @override
@@ -668,11 +650,12 @@ class E10IterationRate(Experiment):
     def _schedules(self, ctx: RunContext, out: ResultBuilder, loads: Workloads) -> None:
         inst: ExampleInstance = loads.car_wall(n=41 if ctx.quick else 121).build()
         reference = Reference.of(inst)
-        candidates: tuple[PowerRationalSchedule, ...] = (
+        candidates: tuple[SoftminSchedule, ...] = (
             PowerRationalSchedule(2.0, 2.0),
             PowerRationalSchedule(5.0, 2.0),
             PowerRationalSchedule(20.0, 2.0),
             PowerRationalSchedule(5.0, 1.5),
+            InverseRationalSchedule(4.0),
         )
         rows: list[tuple[str, ...]] = []
         fig, (ax,) = FigureStyle.panels()

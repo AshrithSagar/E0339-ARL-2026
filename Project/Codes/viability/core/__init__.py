@@ -9,7 +9,12 @@ from viability.core.risk import (
     ExpectedValue,
     RiskMeasure,
 )
-from viability.core.schedules import BetaLadder, PowerRationalSchedule, SoftminSchedule
+from viability.core.schedules import (
+    BetaLadder,
+    MonotoneInverse,
+    PowerRationalSchedule,
+    SoftminSchedule,
+)
 from viability.core.types import BoolArray, FloatArray, IntArray
 
 __all__ = [
@@ -25,6 +30,7 @@ __all__ = [
     "FloatArray",
     "IntArray",
     "IterationTrace",
+    "MonotoneInverse",
     "PowerRationalSchedule",
     "RiskMeasure",
     "SoftminSchedule",

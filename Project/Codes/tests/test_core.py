@@ -14,7 +14,9 @@ from viability.core import (
     EntropicRisk,
     ExpectedValue,
     FiniteMDP,
+    MonotoneInverse,
     PowerRationalSchedule,
+    SoftminSchedule,
 )
 from viability.core.types import FloatArray
 from viability.examples import RiskyShortcutToy
@@ -93,6 +95,16 @@ class TestSchedules:
             assert 0.0 < f.forward(beta) / beta < 1.0
             assert f.forward(f.inverse(beta)) == pytest.approx(beta, rel=1e-12)
         assert abs(f.forward(1e7) - 1e7) < 1e-2
+
+    def test_schedule_must_define_a_direction(self) -> None:
+        with pytest.raises(TypeError):
+
+            class Neither(SoftminSchedule):
+                def label(self) -> str:
+                    return "neither"
+
+    def test_monotone_inverse(self) -> None:
+        assert MonotoneInverse.solve(lambda x: x**3 + x, 10.0) == pytest.approx(2.0)
 
     def test_rejects_power_at_most_one(self) -> None:
         with pytest.raises(ValueError):

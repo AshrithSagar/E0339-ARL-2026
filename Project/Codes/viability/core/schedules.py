@@ -3,43 +3,65 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import override
+from typing import ClassVar, override
 
 import numpy as np
 
 from viability.core.types import FloatArray
 
 
-class SoftminSchedule(ABC):
-    """f: continuous bijection with f(0) = 0, 0 < f(b)/b < 1 for b != 0, f(b) - b -> 0.
+class MonotoneInverse:
+    """Solves fn(x) = target for a continuous, strictly increasing, unbounded fn."""
 
-    Subclasses give `forward`; `inverse` is a generic bracketing bisection, valid
-    because these conditions make f strictly increasing.
-    """
+    steps: ClassVar[int] = 200
 
-    bisection_steps: int = 200
-
-    @abstractmethod
-    def forward(self, beta: float) -> float: ...
-
-    def inverse(self, beta: float) -> float:
-        if beta == 0.0:
-            return 0.0
-        lo, hi = (beta, abs(beta) + 1.0) if beta > 0.0 else (-abs(beta) - 1.0, beta)
-        while self.forward(hi) < beta:
+    @classmethod
+    def solve(cls, fn: Callable[[float], float], target: float) -> float:
+        width: float = abs(target) + 1.0
+        lo, hi = -width, width
+        while fn(hi) < target:
             hi = 2.0 * hi
-        while self.forward(lo) > beta:
+        while fn(lo) > target:
             lo = 2.0 * lo
-        for _ in range(self.bisection_steps):
+        for _ in range(cls.steps):
             mid: float = 0.5 * (lo + hi)
-            if self.forward(mid) < beta:
+            if fn(mid) < target:
                 lo = mid
             else:
                 hi = mid
             if hi - lo <= 1e-15 * max(abs(hi), 1.0):
                 break
         return 0.5 * (lo + hi)
+
+
+class SoftminSchedule(ABC):
+    """f: continuous bijection with f(0) = 0, 0 < f(b)/b < 1 for b != 0, f(b) - b -> 0.
+
+    The ladder needs g = f^{-1}; the operator needs f. A subclass writes whichever
+    has a closed form and the other one defaults to bisection (these conditions
+    make both strictly increasing).
+    """
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        if (
+            cls.forward is SoftminSchedule.forward
+            and cls.inverse is SoftminSchedule.inverse
+        ):
+            raise TypeError(f"{cls.__name__} must define forward or inverse")
+
+    def forward(self, beta: float) -> float:
+        """f(beta)."""
+        return 0.0 if beta == 0.0 else MonotoneInverse.solve(self.inverse, beta)
+
+    def inverse(self, beta: float) -> float:
+        """g(beta) = f^{-1}(beta)."""
+        return 0.0 if beta == 0.0 else MonotoneInverse.solve(self.forward, beta)
+
+    @abstractmethod
+    def label(self) -> str: ...
 
     def modulus(self, beta: float) -> float:
         """Lemma 5: T^beta contracts with modulus f(beta) / beta."""
@@ -83,6 +105,7 @@ class PowerRationalSchedule(SoftminSchedule):
         a: float = abs(beta) ** self.power
         return beta * a / (a + self.scale**self.power)
 
+    @override
     def label(self) -> str:
         return f"c={self.scale:g}, p={self.power:g}"
 

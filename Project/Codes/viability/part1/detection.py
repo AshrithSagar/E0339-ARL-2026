@@ -36,16 +36,32 @@ class CertifiedFlagRule(FlagRule):
         return "certified (gamma^k c_gamma)"
 
 
+@dataclass(frozen=True, slots=True)
 class SignFlagRule(FlagRule):
-    """Naive rule: flag as soon as Q_k < 0. Not covered by Prop 7 (for comparison)."""
+    """Flag as soon as Q_k < -tolerance.
+
+    In exact arithmetic Q_k = 0 on viable pairs and Q_k <= Q*_P < 0 on non-viable
+    ones (see FINDINGS.md), so tolerance 0 is sound and complete already at k = 0.
+    In floating point the log-sum-exp leaves residues of order 1e-16 on viable
+    pairs, so tolerance 0 gives spurious flags; a tolerance well above rounding and
+    below min |Q*_P| on non-viable pairs does not.
+    """
+
+    tolerance: float = 0.0
+
+    def __post_init__(self) -> None:
+        if self.tolerance < 0.0:
+            raise ValueError("tolerance must be nonnegative")
 
     @override
     def threshold(self, k: int, model: DiscountedReturnModel) -> float:
-        return 0.0
+        return self.tolerance
 
     @override
     def label(self) -> str:
-        return "naive sign (Q_k < 0)"
+        if self.tolerance == 0.0:
+            return "sign (Q_k < 0)"
+        return f"sign (Q_k < -{self.tolerance:g})"
 
 
 @dataclass(frozen=True, slots=True)
