@@ -1,0 +1,165 @@
+% ============================================================================
+%  Related track: risk-sensitive PPO with a Porteus tail (Tests 1--12).
+%  Numbers from risk_sensitive_tests_final.ipynb, explained.md, concept.md (9--19 Nov 2026).
+%  Included from main.tex after the addition section.
+% ============================================================================
+\section{Related track: risk-sensitive PPO with a Porteus tail}
+
+% -- ~70 s
+\begin{frame}{The same level shift, read forward in time}
+    \begin{columns}[T]
+        \begin{column}{0.52\textwidth}
+            \small
+            Entropic risk is not scale-free, so the discount shrinks the risk level:
+            \[ \mathcal{E}_\lambda(r_0+\gamma G_1)=r_0+\gamma\,\mathcal{E}_{\gamma\lambda}(G_1). \]
+            The level at step $k$ is $\gamma^k\lambda$, so the optimal policy is time-varying:
+            \begin{itemize}
+                \item \textbf{Head} $d_0,\dots,d_{K-1}$: one rule per step.
+                \item \textbf{Porteus tail} $d_\infty$: freeze the level at $\gamma^K\lambda$, solve that
+                    fixed point (a contraction), then back up through the head.
+                \item Finite actions: the tail is exact (Jaquette, 1973). Continuous actions: only approximate.
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.46\textwidth}
+            \begin{exampleblock}{Link to our Part I}
+                \small
+                Prop.~5(a), $\QD(\lambda)=T^\lambda\QD(\gamma\lambda)$, is exactly this shift.
+                Our ladder climbs $\lambda\to\infty$ to \emph{detect} unsafe pairs; this track learns the
+                levels $\lambda,\gamma\lambda,\gamma^2\lambda,\dots$ to \emph{act} risk-averse.
+            \end{exampleblock}
+            \scriptsize
+            Exact risk-sensitive LQR (Test 2): the rule is within 1\% of the tail after 28--34 steps
+            ($\gamma=0.9$), 50--62 ($0.95$), 275--333 ($0.99$). One stationary risk-averse rule has no solution in
+            3 of 4 settings; ignoring risk costs 2--11\%.
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~70 s
+\begin{frame}{On LQR, PPO learns the head and the Porteus tail}
+    \begin{columns}[T]
+        \begin{column}{0.52\textwidth}
+            \footnotesize
+            \begin{itemize}
+                \item Level $u_k=\gamma^{\min(k,K)}$ is an input; steps $\ge K$ share the tail level.
+                \item Critic target: log-mean-exp over $N=32$ sampled next states
+                    (with one sample the head error grew, 17\%$\to$29\%).
+                \item Advantage $(e^{\eta\delta}-1)/\eta$, which is $\delta$ as $\eta\to0$.
+                \item Neural networks need the level to \emph{scale} the action ($u\cdot x$ or FiLM);
+                    as a plain input it is ignored.
+            \end{itemize}
+            \vspace{2pt}
+            \scriptsize
+            \begin{tabular}{@{}lcc@{}}
+                \toprule
+                \% above exact optimum & $\gamma=0.9$ & $\gamma=0.95$ \\ \midrule
+                normal PPO & 0.74--0.88 & 4.5--5.2 \\
+                PPO, LQR-shaped head + tail & 0.13--0.22 & 0.09--0.10 \\
+                PPO, neural nets ($u\cdot x$, FiLM) & -- & 1.5--2.2 \\ \bottomrule
+            \end{tabular}
+        \end{column}
+        \begin{column}{0.46\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{porteus_head_shape.png}\\[2pt]
+            \scriptsize
+            Distance of the step-$k$ gain from the tail gain, $\gamma=0.95$: exact (black) vs neural-network heads
+            (3 seeds each). The LQR-shaped PPO's head starts at 20.2--23.4\% (exact: 20.4\%).
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~80 s
+\begin{frame}{MuJoCo double pendulum with gusts: structure helps, risk did not}
+    \centering
+    \scriptsize
+    \begin{tabular}{@{}lcccccc@{}}
+        \toprule
+        policy (200 shared episodes per seed) & seeds & falls & early ($\le60$) & late & worst 10\% $G$ & mean $G$ \\ \midrule
+        normal PPO & 10 & 6.9\% & 4.3\% & 2.6\% & 14.70 & 19.03 \\
+        headsplit ($\lambda=0.2$): head net on a frozen tail & 10 & 3.6\% & 0.45\% & 3.15\% & 17.58 & 19.21 \\
+        same, $\lambda=0$ control & 5 & 3.8\% & 0.4\% & 3.4\% & 17.64 & 19.21 \\
+        PPO-Lagrangian (barrier penalty) & 5 & \textbf{2.7\%} & 0.8\% & 1.9\% & 17.45 & 19.23 \\
+        headsplit + penalty & 5 & 2.8\% & 0.9\% & 1.9\% & 16.99 & 19.04 \\
+        any of the above + run-time filter & 5 & 46--58\% & & & 7.5--11.5 & \\ \bottomrule
+    \end{tabular}\\[6pt]
+    \small
+    \begin{columns}[T]
+        \begin{column}{0.49\textwidth}
+            \begin{itemize}
+                \item headsplit beats normal PPO in \textbf{10/10 seeds} (sign test $p=0.001$).
+                \item One shared head+tail network saved early falls but lost as many later.
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.49\textwidth}
+            \begin{alertblock}{But the $\lambda=0$ control matches it}
+                \footnotesize
+                The gain is the time-indexed head, not risk aversion: at $\lambda=0.2$ the entropic score is only
+                $0.07$ below the mean (19.14 vs 19.21). $\lambda$ was never set relative to $\lambda_{\rm crit}$ here.
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~60 s
+\begin{frame}{Safety filter: the risk barrier matters, but it must watch every failure}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \small
+            \textbf{LQR, point robot behind a wall} (barrier $h$ = distance; 1000--2000 paired runs):\\[3pt]
+            \scriptsize
+            \begin{tabular}{@{}lccc@{}}
+                \toprule
+                barrier risk $\beta$ & 0 (expected value) & 20 & 50 \\ \midrule
+                crossed, Gaussian & 43.4\% & 2.4\% & 0\% \\
+                crossed, slip (fat tail) & 46.8\% & 1.9\% & 0\% \\
+                cost, slip & 711 & 631 & 1079 \\ \bottomrule
+            \end{tabular}\\[4pt]
+            \small
+            Value-aware (H-norm) filter vs closest action: cost 550 vs 709 ($-22\%$) at 2.6\% vs 2.3\% crossings.
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Lessons}
+                \footnotesize
+                \begin{itemize}
+                    \item An expected-value barrier crosses in almost half the runs.
+                    \item 5-sample risk estimates are optimistic under slip: they rarely see a slip.
+                    \item On the pendulum the filter watched only the cart; its rare, sudden pushes made the
+                        poles fall ($\approx50\%$).
+                \end{itemize}
+            \end{alertblock}
+            \scriptsize
+            Barrier rule and $K$-step bound: Lederer et al.; head/tail theory: Jaquette (1973), Hau et al.\ (2023);
+            PID penalty: Stooke et al.\ (2020).
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~40 s
+\begin{frame}{What this track can and cannot claim}
+    \begin{columns}[T]
+        \begin{column}{0.49\textwidth}
+            \begin{exampleblock}{Can claim}
+                \small
+                \begin{itemize}
+                    \item PPO learns the exact risk-sensitive head and Porteus tail on LQR (0.09--0.22\% from optimum).
+                    \item A head network on a frozen tail halves falls on MuJoCo (10/10 seeds).
+                    \item The risk barrier cuts crashes 43\%$\to$2.4\% on LQR.
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+        \begin{column}{0.49\textwidth}
+            \begin{alertblock}{Cannot claim}
+                \small
+                \begin{itemize}
+                    \item That risk aversion caused the MuJoCo gain ($\lambda=0$ does the same).
+                    \item That it beats PPO-Lagrangian (2.7\% vs 3.6\% falls).
+                    \item That the run-time filter helps on MuJoCo.
+                \end{itemize}
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+    \vspace{6pt}
+    \small
+    \textbf{Common thread with our addition:} risk sensitivity only changes the answer when the risk level is large
+    relative to the problem. Next step: a $\lambda$ sweep set relative to $\lambda_{\rm crit}$, each with a $\lambda=0$ control.
+\end{frame}
