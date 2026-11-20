@@ -3,7 +3,6 @@
 %  About 5 min. Numbers from Codes/research/results/report.md (full run).
 %  Included from main.tex with \input{addition}.
 % ============================================================================
-\section{What the ladder buys}
 
 % ============================================================================
 %  Part A of the addition: an independent test bench for the theory.
@@ -42,35 +41,6 @@
     \small
     \textbf{42 of 43 checks pass.} The one failure (E13) is about the continuous system, not a theorem:
     grid viability is close to, but not the same as, viability of the continuous system.
-\end{frame}
-
-% -- ~60 s
-\begin{frame}{Two independent implementations agree, and a claim we had to retract}
-    \begin{columns}[T]
-        \begin{column}{0.47\textwidth}
-            \begin{block}{E14: cross-check}
-                \footnotesize
-                The reference scripts, run unchanged, match our package on every printed number:
-                \begin{itemize}
-                    \item Part I: 505 viable, 1248 pairs, last flag $k=31$ (3 settings).
-                    \item Part II: 505/0/146 safe/gray/unsafe, max error 26.72; of that, iteration error is only
-                        $0.157$ (Thm.~5A bound $0.158$).
-                \end{itemize}
-            \end{block}
-            \begin{alertblock}{Retracted}
-                \footnotesize
-                ``Flag when $Q_k<0$ is unsound'': its 76 wrong flags were rounding residues ($|Q|\le10^{-14}$).
-                In exact arithmetic the rule is sound at $k=0$.
-            \end{alertblock}
-        \end{column}
-        \begin{column}{0.51\textwidth}
-            \centering
-            \includegraphics[width=\linewidth]{addition_e15_evidence.png}\\[2pt]
-            \scriptsize
-            E15, risky shortcut: $|\QN|$ falls with the failure probability $q$; $|W|=19$ does not.
-            Prop.~7 still flags the risky action for every $q$ down to $10^{-12}$.
-        \end{column}
-    \end{columns}
 \end{frame}
 
 % -- ~45 s
@@ -132,7 +102,7 @@
 \end{frame}
 
 % -- ~60 s
-\begin{frame}{Beyond the theorems: grids, asynchronous updates, control}
+\begin{frame}{Grids, asynchronous updates, control}
     \begin{columns}[T]
         \begin{column}{0.46\textwidth}
             \centering
