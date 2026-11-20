@@ -3,7 +3,163 @@
 %  About 5 min. Numbers from Codes/research/results/report.md (full run).
 %  Included from main.tex with \input{addition}.
 % ============================================================================
-\section{Addition: what does the risk ladder buy?}
+\section{Addition: testing the theory, and what the ladder buys}
+
+% ============================================================================
+%  Part A of the addition: an independent test bench for the theory.
+%  Numbers from Codes/results/report.md and FINDINGS.md (python -m viability.experiments, full run).
+% ============================================================================
+
+% -- ~60 s
+\begin{frame}{A test bench for every statement (E01--E16)}
+    \centering
+    \scriptsize
+    One experiment per statement, on finite MDPs; each check is computed from the run and can fail.\\[4pt]
+    \begin{tabular}{@{}llc@{}}
+        \toprule
+        & statement & checks \\ \midrule
+        E01 & entropic risk $\to$ essential infimum & 6/6 \\
+        E02 & limit $W$ and its sign (Props.~1, 4) & 4/4 \\
+        E03 & Bellman equation, contraction of $T^\lambda$ & 3/3 \\
+        E04 & risk-neutral bound $c_\gamma$ (Prop.~6) & 1/1 \\
+        E05 & detection: Prop.~7 and Approach A & 2/2 \\
+        E06 & fixed-policy limit (Lemma~1, Thm.~1) & 2/2 \\
+        E07 & Bellman across levels (Thm.~2A/2B) & 2/2 \\
+        E08 & optimal limit (Thm.~3A) and the ceiling & 2/2 \\ \bottomrule
+    \end{tabular}\hspace{6pt}
+    \begin{tabular}{@{}llc@{}}
+        \toprule
+        & statement & checks \\ \midrule
+        E09 & contraction modulus $f(\beta)/\beta$ & 2/2 \\
+        E10 & iterating across levels (Thm.~5A), choice of $f$ & 1/1 \\
+        E11 & grid refinement (open question 1) & measured \\
+        E12 & asynchronous updates (open question 2) & 1/1 \\
+        E13 & controlling with the values (Approach B) & \textcolor{accent}{0/1} \\
+        E14 & cross-check with the reference scripts & 5/5 \\
+        E15 & what the entropic ladder adds & 8/8 \\
+        E16 & river crossing, both parts & 3/3 \\ \bottomrule
+    \end{tabular}\\[8pt]
+    \small
+    \textbf{42 of 43 checks pass.} The one failure (E13) is about the continuous system, not a theorem:
+    grid viability is close to, but not the same as, viability of the continuous system.
+\end{frame}
+
+% -- ~60 s
+\begin{frame}{Two independent implementations agree, and a claim we had to retract}
+    \begin{columns}[T]
+        \begin{column}{0.47\textwidth}
+            \begin{block}{E14: cross-check}
+                \footnotesize
+                The reference scripts, run unchanged, match our package on every printed number:
+                \begin{itemize}
+                    \item Part I: 505 viable, 1248 pairs, last flag $k=31$ (3 settings).
+                    \item Part II: 505/0/146 safe/gray/unsafe, max error 26.72; of that, iteration error is only
+                        $0.157$ (Thm.~5A bound $0.158$).
+                \end{itemize}
+            \end{block}
+            \begin{alertblock}{Retracted}
+                \footnotesize
+                ``Flag when $Q_k<0$ is unsound'': its 76 wrong flags were rounding residues ($|Q|\le10^{-14}$).
+                In exact arithmetic the rule is sound at $k=0$.
+            \end{alertblock}
+        \end{column}
+        \begin{column}{0.51\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{addition_e15_evidence.png}\\[2pt]
+            \scriptsize
+            E15, risky shortcut: $|\QN|$ falls with the failure probability $q$; $|W|=19$ does not.
+            Prop.~7 still flags the risky action for every $q$ down to $10^{-12}$.
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~45 s
+\begin{frame}{Part I: the size of the margin only delays the ladder}
+    \begin{columns}[T]
+        \begin{column}{0.52\textwidth}
+            \small
+            Entropic risk is not scale-free: $\mathcal{E}_\lambda(sX)=s\,\mathcal{E}_{s\lambda}(X)$, so
+            \[ \QD(\lambda;\,s\ell)=s\,\QD(s\lambda;\,\ell). \]
+            Scaling the unsafe margin by $s$ shifts the ladder: Prop.~7 needs about
+            $\ln s/\ln(1/\gamma)$ more steps, with the same flags.
+        \end{column}
+        \begin{column}{0.46\textwidth}
+            \scriptsize
+            \begin{tabular}{@{}lcc@{}}
+                \toprule
+                & measured delay & predicted \\ \midrule
+                car wall, $s=20$ & 58 & 58.4 \\
+                car wall, $s=400$ & 117 & 116.8 \\
+                integrator, $s=20$ / $400$ & 20 / 49 & 28.4 / 56.9 \\ \bottomrule
+            \end{tabular}
+        \end{column}
+    \end{columns}
+    \vspace{8pt}
+    \begin{exampleblock}{Practical rule}
+        \small
+        Part I uses only the sign of $\ell$, so use the \textbf{0/$-1$ margin}. On the car wall, $\min(\ell,0)$
+        (span 114.5) finishes detection at $k=320$; the 0/$-1$ margin gives the same flags at $k=92$.
+    \end{exampleblock}
+\end{frame}
+
+% -- ~60 s
+\begin{frame}{Part II: a ceiling on the value, and the choice of $f$}
+    \begin{columns}[T]
+        \begin{column}{0.46\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{addition_e08_squash.png}\\[2pt]
+            \scriptsize
+            An absorbing state with margin 40: $V^*(\beta)$ stays near 0 until $\beta$ is very large.
+        \end{column}
+        \begin{column}{0.52\textwidth}
+            \footnotesize
+            Since $f^k(\beta)\to0$, far-future terms count $\approx\gamma^k$ whatever the margin, so
+            \[ V^*(\beta)\lesssim\tfrac{\beta\ln(1/\gamma)}{2c^2}-\tfrac{\ln(1/(1-\gamma))}{\beta}. \]
+            Measured $0.299$ vs $0.298$ predicted ($\beta=300$); $2.623$ vs $2.623$ for the reference schedule.
+            Only the sign is informative (the PDF's open question 4).\\[4pt]
+            \scriptsize
+            \begin{tabular}{@{}lccc@{}}
+                \toprule
+                $f$ (car wall, E10) & sweeps & all signs right & wrong at end \\ \midrule
+                $c=2,\ p=2$ & 5008 & 1003 & 0 \\
+                $c=5,\ p=2$ & 807 & 220 & 0 \\
+                $c=20,\ p=2$ & 55 & never & \textcolor{accent}{124} \\
+                $c=5,\ p=1.5$ & \textbf{175} & \textbf{119} & 0 \\ \bottomrule
+            \end{tabular}\\[3pt]
+            $c=20$ calls 124 unsafe states viable. Thm.~5A's rate is attained (ratio $1.000$).
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~60 s
+\begin{frame}{Beyond the theorems: grids, asynchronous updates, control}
+    \begin{columns}[T]
+        \begin{column}{0.46\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{addition_e11_refinement.png}\\[2pt]
+            \scriptsize
+            E11: viable fraction vs grid size. Snapping makes a falling pendulum look frozen; linear
+            interpolation converges from the safe side.
+        \end{column}
+        \begin{column}{0.52\textwidth}
+            \footnotesize
+            \begin{itemize}
+                \item \textbf{Grids (open question 1).} Pendulum, linear lookup: viable 13\%$\to$18\%$\to$20\%,
+                    adversary failures 8.3\%$\to$6.7\%$\to$1.7\%. Snapping fails 100\%.
+                \item \textbf{Asynchronous (open question 2).} Gauss--Seidel and random 50\%/10\% updates end
+                    with every sign right; random subsets leave stale safe-side values.
+                \item \textbf{Control (E13).} Pendulum vs a greedy adversary, from viable starts: robust 5.0\%,
+                    risk-neutral 3.8\%, softmin and Approach B \textbf{0\%} (80 rollouts each).
+                \item \textbf{Slip (E16).} Any slip $>0$ gives the same kernel (400 viable states vs 932 with no slip):
+                    almost-sure viability ignores probabilities.
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+%  Part B of the addition: when does risk sensitivity help detect unsafe actions?
+% ============================================================================
 
 % -- ~60 s
 \begin{frame}{Does the ladder beat the plain expected value?}
