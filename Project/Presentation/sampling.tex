@@ -40,40 +40,40 @@
     \end{columns}
 \end{frame}
 
-% -- ~60 s
-\begin{frame}{Learning from samples: softmin, and the comparison}
-    \begin{columns}[T]
-        \begin{column}{0.46\textwidth}
-            \small
-            \textbf{Softmin learner} (same two timescales, $\beta$ increasing):
-            \begin{itemize}
-                \item All 651 states labelled correctly; no wrong label after the first $\sim100$ samples.
-                \item Viable states sit in the \textbf{gray zone} until the cap
-                    \[ \max_x V^\beta(x)\le\frac{\ln(1/\gamma)}{\beta-f(\beta)} \]
-                    exceeds the threshold $0.1$ (at $\beta\approx5$).
-                \item Samples per pair until all correct: 3736 (2 timescales), 887 (faster $\beta$), 2940 (3 timescales).
-                \item Learned values on viable states stay near $1$; the true margin is up to $29.5$.
-            \end{itemize}
-        \end{column}
-        \begin{column}{0.52\textwidth}
-            \centering
-            \scriptsize
-            \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{1.95cm}>{\raggedright\arraybackslash}p{1.8cm}@{}}
-                \toprule
-                & entropic (2TS) & softmin (2TS) \\ \midrule
-                wrong labels at the end & none & none \\
-                samples/pair until all correct & 1363--1676 & 3736 \\
-                unit of classification & state--action pairs & states \\
-                modulus of averaged dynamics & $\gamma$ & $f(\beta)/\beta\to1$ \\
-                learned values vs.\ target & within $10^{-7}$ of $Q^\lambda$ & $0.8$ from $V^\beta$ \\ \bottomrule
-            \end{tabular}\\[8pt]
-            \small
-            Both classify correctly from samples. The entropic scheme is faster and its values settle, because it
-            contracts with modulus $\gamma$ at every level. Limitation: a generative model (every pair sampled every
-            step) and an exact safety signal.
-        \end{column}
-    \end{columns}
-\end{frame}
+% % -- ~60 s
+% \begin{frame}{Learning from samples: softmin, and the comparison}
+%     \begin{columns}[T]
+%         \begin{column}{0.46\textwidth}
+%             \small
+%             \textbf{Softmin learner} (same two timescales, $\beta$ increasing):
+%             \begin{itemize}
+%                 \item All 651 states labelled correctly; no wrong label after the first $\sim100$ samples.
+%                 \item Viable states sit in the \textbf{gray zone} until the cap
+%                     \[ \max_x V^\beta(x)\le\frac{\ln(1/\gamma)}{\beta-f(\beta)} \]
+%                     exceeds the threshold $0.1$ (at $\beta\approx5$).
+%                 \item Samples per pair until all correct: 3736 (2 timescales), 887 (faster $\beta$), 2940 (3 timescales).
+%                 \item Learned values on viable states stay near $1$; the true margin is up to $29.5$.
+%             \end{itemize}
+%         \end{column}
+%         \begin{column}{0.52\textwidth}
+%             \centering
+%             \scriptsize
+%             \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{1.95cm}>{\raggedright\arraybackslash}p{1.8cm}@{}}
+%                 \toprule
+%                 & entropic (2TS) & softmin (2TS) \\ \midrule
+%                 wrong labels at the end & none & none \\
+%                 samples/pair until all correct & 1363--1676 & 3736 \\
+%                 unit of classification & state--action pairs & states \\
+%                 modulus of averaged dynamics & $\gamma$ & $f(\beta)/\beta\to1$ \\
+%                 learned values vs.\ target & within $10^{-7}$ of $Q^\lambda$ & $0.8$ from $V^\beta$ \\ \bottomrule
+%             \end{tabular}\\[8pt]
+%             \small
+%             Both classify correctly from samples. The entropic scheme is faster and its values settle, because it
+%             contracts with modulus $\gamma$ at every level. Limitation: a generative model (every pair sampled every
+%             step) and an exact safety signal.
+%         \end{column}
+%     \end{columns}
+% \end{frame}
 
 % -- ~50 s
 \begin{frame}{All experiments at a glance}
