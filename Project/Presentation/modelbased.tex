@@ -74,7 +74,7 @@
 \end{frame}
 
 % -- ~60 s
-\begin{frame}{Other weightings, and where the hard operator breaks}
+\begin{frame}{Other weightings}
     \begin{columns}[T]
         \begin{column}{0.49\textwidth}
             \small
@@ -90,21 +90,6 @@
             The drop removes the cap on large margins (Finding~1). A faster schedule ($\beta\sim k^2$)
             gave 50 wrong labels after 18 iterations. Doubly exponential weights $\gamma^{2^k}$ left
             \emph{every} viable state gray.
-        \end{column}
-        \begin{column}{0.49\textwidth}
-            \small
-            \textbf{Hard operator} $W\leftarrow\min(\ell,\max_a\min_{\rm supp}W)$: $\Vinf$ is only its
-            \emph{greatest} fixed point.\\[2pt]
-            \scriptsize
-            \begin{tabular}{@{}lccc@{}}
-                \toprule
-                start $W_0$ & self-loop & 1D car & lake \\ \midrule
-                $\ell$ & 0/0 & 0/0 & 0/18 \\
-                $0$ & 0/2 & 0/505 & 0/769 \\
-                $-1$ or $\min\ell$ & 2/0 & \textcolor{accent}{505/0} & \textcolor{accent}{769/0} \\
-                softmin, drop, entropic & \multicolumn{3}{c}{correct from every start} \\ \bottomrule
-            \end{tabular}\\[2pt]
-            unsafe-wrong / gray. A safe self-loop satisfies $W=\min(5,W)$ for every $W\le5$.
         \end{column}
     \end{columns}
 \end{frame}
