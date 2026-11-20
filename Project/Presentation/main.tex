@@ -16,6 +16,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb,mathtools,bm}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{graphicx}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
@@ -42,7 +43,7 @@
 \newcommand{\Ent}{\mathcal{E}}
 \newcommand{\essinf}{\operatorname*{ess\,inf}}
 \newcommand{\Vinf}{V^{*}_{\infty}}
-\newcommand{\QP}{Q^{*}_{P}}
+\newcommand{\QN}{Q^{*}_{N}}
 \newcommand{\QD}{Q^{*}_{D}}
 \newcommand{\Pihist}{\Pi_{\mathrm{hist}}}
 
@@ -123,6 +124,8 @@
 \end{frame}
 
 % -- ~60 s
+\input{priorwork}
+
 \begin{frame}{The questions our project tried to answer}
     \begin{enumerate}
         \item[\textbf{Q1}] \textbf{Part I.} Can the \emph{entropic risk} of the discounted return detect
@@ -147,7 +150,7 @@
         \qquad
         \QD(\beta)=\sup_\pi\Ent_\beta(G^\pi),
         \qquad
-        \QP=\sup_\pi\E\,G^\pi .
+        \QN=\sup_\pi\E\,G^\pi .
     \]
     \begin{columns}[T]
         \begin{column}{0.53\textwidth}
@@ -174,6 +177,8 @@
 \end{frame}
 
 % -- ~80 s
+\input{prop4}
+
 \begin{frame}{Part I: a risk ladder that flags non-viable pairs}
     \begin{columns}[T]
         \begin{column}{0.55\textwidth}
@@ -185,7 +190,7 @@
 
             \textbf{Ladder} (Props.~6--7): start risk-neutral and raise the risk level by $1/\gamma$ each step,
             \[
-                Q_0=\QP,\qquad Q_{k+1}=T^{\gamma^{-(k+1)}}Q_k,
+                Q_0=\QN,\qquad Q_{k+1}=T^{\gamma^{-(k+1)}}Q_k,
             \]
             \[
                 \|Q_k-\QD(\gamma^{-k})\|_\infty\le\gamma^k c_\gamma,\quad c_\gamma=\tfrac{\gamma^2\Delta_\ell^2}{8(1-\gamma)^2}.
@@ -304,7 +309,7 @@
             \small
             \textbf{Double integrator} (both parts)
             \begin{itemize}
-                \item $p\in\{0..30\}$, $v\in\{-10..10\}$, $a \in \{-10..10\}$: 651 states, 4557 pairs.
+                \item $p\in\{0..30\}$, $v\in\{-10..10\}$, $a\in\{-3..3\}$: 651 states, 4557 pairs.
                 \item $v'=\mathrm{clip}(v+a\,dt)$, $p'=\mathrm{clip}(p+v\,dt)$, $dt=0.5$.
                 \item Off-grid successors are split by barycentric weights, which makes the dynamics stochastic.
                 \item Variants: slip $0.2$, $dt=1$ (deterministic), semi-implicit, $\gamma=0.95$.
@@ -317,7 +322,7 @@
             \begin{itemize}
                 \item Exact viability kernel and exact non-viable pairs (Part I).
                 \item Exact $\Vinf$ from the safety game (Part II).
-                \item Risk-neutral start $\QP$ ($k=0$ of the ladder).
+                \item Risk-neutral start $\QN$ ($k=0$ of the ladder).
             \end{itemize}
             \textbf{Metrics}
             \begin{itemize}
@@ -362,6 +367,11 @@
                 \item \textbf{$\gamma$} matters most: $c_\gamma$ grows like $(1-\gamma)^{-2}$ ($10.1\to45.1$),
                     and the threshold $\gamma^kc_\gamma$ decays more slowly.
             \end{itemize}
+            \scriptsize
+            \textbf{Slip $q$:} with probability $q$ the applied acceleration is $a-1$ or $a+1$ ($q/2$ each, clipped),
+            otherwise $a$: actuator error.
+            \textbf{Semi-implicit:} $p'=p+v'\,dt$ uses the \emph{new} velocity (semi-implicit Euler); the default is
+            $p'=p+v\,dt$.
         \end{column}
         \begin{column}{0.42\textwidth}
             \centering
@@ -465,6 +475,8 @@
 \end{frame}
 
 % -- ~70 s
+\input{sampling}
+
 \begin{frame}{What worked, what did not, and what we learned}
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
@@ -503,7 +515,7 @@
     \begin{exampleblock}{Summary}
         \begin{itemize}
             \item Almost-sure viability can be reached through \textbf{smooth, contractive} operators.
-            \item \textbf{Part I}: an entropic-risk ladder from $\QP$ gives a certified, sound and complete
+            \item \textbf{Part I}: an entropic-risk ladder from $\QN$ gives a certified, sound and complete
                 non-viability test. In experiments it was exact in every setting.
             \item \textbf{Part II}: the softmin relaxation has a Bellman equation across temperature levels and an
                 $O(\beta_0/\beta_k)$ iteration. Its \emph{sign} recovers the kernel at moderate $\beta$.
@@ -545,7 +557,7 @@
 \begin{frame}{Backup: why each Part I flag is safe to trust}
     \small
     \begin{itemize}
-        \item \textbf{Prop.~6} (Jensen + Hoeffding): $\QP-\lambda c_\gamma\le\QD(\lambda)\le\QP$, so
+        \item \textbf{Prop.~6} (Jensen + Hoeffding): $\QN-\lambda c_\gamma\le\QD(\lambda)\le\QN$, so
             $\|Q_0-\QD(1)\|\le c_\gamma$.
         \item \textbf{Prop.~5}: $\QD(\gamma^{-(k+1)})=T^{\gamma^{-(k+1)}}\QD(\gamma^{-k})$, and each $T$ is a
             $\gamma$-contraction, so $\|Q_k-\QD(\gamma^{-k})\|\le\gamma^kc_\gamma$.
@@ -555,13 +567,18 @@
     \end{itemize}
 \end{frame}
 
+\input{theory}
+
 \begin{frame}{Backup: references}
     \small
     \begin{itemize}
         \item J.-P. Aubin. \emph{Viability Theory}. Birkhäuser, 1991.
         \item I. Mitchell, A. Bayen, C. Tomlin. A time-dependent Hamilton--Jacobi formulation of reachable sets
             for continuous dynamic games. \emph{IEEE TAC}, 2005.
-        \item J. Fisac et al. Bridging Hamilton--Jacobi safety analysis and reinforcement learning. \emph{ICRA}, 2019.
+        \item J. F. Fisac, N. F. Lugovoy, V. Rubies-Royo, S. Ghosh, C. J. Tomlin. Bridging Hamilton--Jacobi safety analysis
+            and reinforcement learning. \emph{ICRA}, 2019, pp.~8550--8556.
+        \item A. Abate, M. Prandini, J. Lygeros, S. Sastry. Probabilistic reachability and safety for controlled discrete
+            time stochastic hybrid systems. \emph{Automatica}, 2008.
         \item R. Howard, J. Matheson. Risk-sensitive Markov decision processes. \emph{Management Science}, 1972.
         \item H. Föllmer, A. Schied. Convex measures of risk and trading constraints. \emph{Finance and Stochastics}, 2002.
         \item Project notes: \emph{A Softmin Relaxation of Viability} (\texttt{viability\_softmin.pdf}).
