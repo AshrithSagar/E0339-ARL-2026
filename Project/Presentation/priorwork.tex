@@ -1,0 +1,85 @@
+% ============================================================================
+%  Relevant prior work, what ours adds, and why P* is rare in continuous settings.
+%  Included from main.tex after "Why is this hard, and what exists already?".
+% ============================================================================
+
+% -- ~70 s
+\begin{frame}{Relevant prior work, side by side}
+    \centering
+    \scriptsize
+    \resizebox{\textwidth}{!}{%
+    \setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{1.9cm}@{}}
+        \toprule
+        Approach & Bellman relation & Contraction? & Dynamics & Exact kernel? & From samples? \\ \midrule
+        HJ reachability (discrete time)
+            & $V=\min\{\ell,\ \max_u\min_d V(x')\}$
+            & no (modulus $1$) & worst-case disturbance & yes & hard: needs the worst case \\[2pt]
+        Fisac et al.\ (2019)
+            & $V=(1-\gamma)\,\ell+\gamma\min\{\ell,\ \max_u V(x')\}$
+            & yes, $\gamma$ & deterministic & only as $\gamma\to1$ & yes (Q-learning) \\[2pt]
+        Safety probability $P^*$ (Abate et al., 2008)
+            & $P=\mathbb{1}_{\{\ell\ge0\}}\max_a\E\,P(X_1)$
+            & no; $P\equiv0$ is also a fixed point & stochastic & yes & finite horizon only \\[2pt]
+        \textbf{Ours, Part I}
+            & $Q=\ell-\frac1\lambda\ln\E\,e^{-\gamma\lambda\max_b Q(X_1,b)}$
+            & yes, $\gamma$, every $\lambda$ & stochastic & \textbf{yes, any fixed $\gamma$} (Prop.~7) & yes \\[2pt]
+        \textbf{Ours, Part II}
+            & $V=-\frac1\beta\ln\min_a\big[e^{-\beta\ell}+\gamma\E\,e^{-f(\beta)V(X_1)}\big]$
+            & yes, $f(\beta)/\beta$ & stochastic & yes as $\beta\to\infty$, any $\gamma$ (Thm.~3A) & yes, slower \\ \bottomrule
+    \end{tabular}}\\[8pt]
+    \footnotesize
+    Our ground truth $W=\min(\ell,\max_a\min_{\mathrm{supp}}W)$ \emph{is} the discrete-time HJ recursion with the
+    support as the disturbance set: exact, but not a contraction.
+\end{frame}
+
+% -- ~70 s
+\begin{frame}{What our operators add, and what they cost}
+    \begin{columns}[T]
+        \begin{column}{0.52\textwidth}
+            \begin{exampleblock}{What they add}
+                \small
+                \begin{itemize}
+                    \item \textbf{Contractive at every level}, unlike the HJ and $P^*$ recursions
+                        (modulus $1$, several fixed points).
+                    \item \textbf{The discount does not bias the answer.} Prop.~7 is exact for any fixed $\gamma$, and
+                        $V^*(\beta)\to\Vinf$ for any $\gamma$. Fisac et al.'s fixed point is a $\gamma$-dependent
+                        surrogate, exact only as $\gamma\to1$, where its modulus also tends to $1$.
+                    \item \textbf{Stochastic, almost-sure semantics through expectations} ($\ln\E\,e^{\cdots}$),
+                        so the operators can be estimated from sampled transitions.
+                    \item \textbf{Certificates}: each Part I flag is provably correct.
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+        \begin{column}{0.46\textwidth}
+            \begin{alertblock}{What they cost}
+                \small
+                \begin{itemize}
+                    \item Part I needs a finite model (Prop.~4, next part).
+                    \item Part I needs $\approx\ln(c_\gamma/|W|)/\ln(1/\gamma)$ ladder steps.
+                    \item Part II's modulus $f(\beta)/\beta\to1$: the slow-down of $\gamma\to1$ reappears.
+                    \item Part II caps large margins (Finding~1).
+                \end{itemize}
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~60 s
+\begin{frame}{Why is $P^*$ rarely used in continuous settings?}
+    \small
+    \begin{itemize}
+        \item \textbf{It degenerates over an infinite horizon.} With unbounded noise (e.g.\ Gaussian), every state leaves
+            any bounded safe set eventually with probability $1$, so $P^*\equiv0$. Work on stochastic safety therefore
+            uses a finite horizon $P^*_T$ (Abate et al., 2008).
+        \item \textbf{Its Bellman operator is not a contraction.} No discount, and $P\equiv0$ is always a fixed point;
+            $P^*$ is the \emph{greatest} one (backup slide). Value-iteration and RL convergence guarantees do not apply,
+            and approximation errors are not damped.
+        \item \textbf{It carries no margin.} Viability is the event $P^*=1$, the top of $[0,1]$: a flat target for a
+            function approximator, with no notion of \emph{how} safe a state is.
+        \item \textbf{Products over time.} $P^*_T$ multiplies probabilities along trajectories, so rare failures leave
+            tiny but nonzero differences (the same effect as the small $|Q^*_N|$ in our addition).
+        \item \textbf{Grazing.} With continuous actions, $\Vinf=0$ can coexist with $P^*<1$ (notes, Section~2).
+        \item Computing it needs integrals of the transition kernel over a grid: the same curse of dimensionality as HJ.
+    \end{itemize}
+\end{frame}

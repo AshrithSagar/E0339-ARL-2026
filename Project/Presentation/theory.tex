@@ -1,0 +1,207 @@
+% ============================================================================
+%  Appendix: the Bellman relation for P*, and every statement of the notes.
+%  Notation: Q^*_N is the risk-neutral value (Q^*_P in viability_softmin.pdf).
+% ============================================================================
+
+\begin{frame}{Backup: the Bellman relation for $P^*$}
+    \small
+    With $S=\{\ell\ge0\}$ the safe set, define on $[0,1]^{\X}$
+    \[
+        (BP)(x)=\mathbb{1}_S(x)\,\max_{a\in\mathcal{A}}\sum_{x'}P(x'\mid x,a)\,P(x').
+    \]
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \begin{block}{Relation}
+                \small
+                \begin{itemize}
+                    \item $P^*_0=\mathbb{1}_S$, \ $P^*_{T+1}=BP^*_T$ is the best probability of staying safe for
+                        $T{+}1$ steps.
+                    \item $P^*_T\downarrow P^*$, and $P^*=BP^*$.
+                    \item $P^*$ is the \textbf{greatest} fixed point of $B$ in $[0,1]^{\X}$: if $P=BP\le1$, then
+                        $P\le P^*_T$ for all $T$ by induction.
+                \end{itemize}
+            \end{block}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Why it is not a contraction}
+                \small
+                \begin{itemize}
+                    \item No discount: $B(P+c)=BP+c$ on $S$, modulus $1$.
+                    \item Several fixed points: $P\equiv0$ always solves $P=BP$.
+                    \item So iterating from an arbitrary start can converge to the wrong fixed point, and its values
+                        say nothing about \emph{how} safe a state is.
+                \end{itemize}
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Statements: setting and Part I definitions}
+    \small
+    $\X,\mathcal{A}$ finite; $X_{t+1}\sim P(\cdot\mid X_t,A_t)$; $\Pihist$ history-dependent policies; $U=\{\ell<0\}$;
+    $\Delta_\ell=\ell_{\max}-\ell_{\min}$.
+    \begin{block}{Definition 1 (viability)}
+        \small
+        $x_0$ is viable if $P^*(x_0):=\sup_{\pi\in\Pihist}P^\pi_{x_0}[\ell(X_k)\ge0\ \forall k\ge0]=1$; a pair $(x_0,a_0)$
+        likewise with $A_0=a_0$. $\mathcal{K}$ is the set of viable states. In the finite setting the supremum is attained.
+    \end{block}
+    \begin{block}{Assumption 1 and the values}
+        \small
+        $\ell=0$ on the safe set, so $\ell\le0$. With $G^\pi_{x,a}=\sum_t\gamma^t\ell(X_t)$, $G^\pi_{x,a}<0$ iff the
+        trajectory enters $U$. For bounded $X$ and $\beta>0$:
+        \[
+            \Ent_\beta(X)=-\tfrac1\beta\ln\E\,e^{-\beta X},\qquad
+            \QD(\beta)=\sup_\pi\Ent_\beta(G^\pi_{x,a}),\qquad
+            \QN=\sup_\pi\E\,G^\pi_{x,a}.
+        \]
+    \end{block}
+\end{frame}
+
+\begin{frame}{Statements: Propositions 1--3}
+    \small
+    \begin{block}{Proposition 1 (entropic risk and the essential infimum)}
+        \small
+        For bounded $X$: (i) $\Ent_\beta(X)\ge\essinf X$ for every $\beta>0$; (ii) $\beta\mapsto\Ent_\beta(X)$ is
+        nonincreasing; (iii) $\lim_{\beta\to\infty}\Ent_\beta(X)=\essinf X$.
+    \end{block}
+    \begin{block}{Proposition 2}
+        \small
+        For a random variable $X$ and $a\in\mathbb{R}$: $P[X<a]>0\iff\essinf X<a$.
+    \end{block}
+    \begin{block}{Proposition 3 (interchanging the limit and the supremum)}
+        \small
+        For every $(x,a)$: \
+        $\displaystyle\lim_{\beta\to\infty}\QD(\beta)(x,a)=\lim_{\beta\to\infty}\sup_{\pi\in\Pihist}\Ent_\beta(G^\pi_{x,a})
+        =\sup_{\pi\in\Pihist}\essinf G^\pi_{x,a}$.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Statements: Propositions 4--5}
+    \small
+    \begin{block}{Proposition 4 (characterising non-viable pairs)}
+        \small
+        For every $(x,a)$ the following are equivalent:
+        (a) $\sup_{\pi}\essinf G^\pi_{x,a}<0$, i.e.\ $\lim_\beta\QD(\beta)(x,a)<0$;
+        (b) $P[G^\pi_{x,a}<0]>0$ for every $\pi\in\Pihist$;
+        (c) $(x,a)$ is not viable.\\
+        The proof gives $\essinf G^\pi\le-\delta\gamma^{N+1}$ for all $\pi$, with $\delta=\min_U|\ell|$, and
+        $P^*(x,a)\le1-p^{N+1}$.
+    \end{block}
+    \begin{block}{Proposition 5 (Bellman equation and contraction)}
+        \small
+        For $\lambda>0$, \
+        $(T^\lambda Q)(x,a):=\ell(x)-\frac1\lambda\ln\sum_{x'}P(x'\mid x,a)\,e^{-\gamma\lambda\max_bQ(x',b)}$.\\
+        (a) $\QD(\lambda)=T^\lambda\QD(\gamma\lambda)$. \
+        (b) $T^\lambda$ is monotone, $T^\lambda(Q+c\mathbb{1})=T^\lambda Q+\gamma c$, hence a $\gamma$-contraction in
+        $\|\cdot\|_\infty$.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Statements: Propositions 6--7, and Approaches A and B}
+    \small
+    \begin{block}{Proposition 6 (risk-neutral approximation)}
+        \small
+        With $c_\gamma:=\frac{\gamma^2\Delta_\ell^2}{8(1-\gamma)^2}$, for every $\lambda>0$: \
+        $\QN-\lambda c_\gamma\le\QD(\lambda)\le\QN$.
+    \end{block}
+    \begin{block}{Proposition 7 (iteration and detection)}
+        \small
+        Let $Q_0:=\QN$ and $Q_{k+1}:=T^{\gamma^{-(k+1)}}Q_k$. Then
+        (i) $\|Q_k-\QD(\gamma^{-k})\|_\infty\le\gamma^kc_\gamma$;
+        (ii) if $Q_k(x,a)<-\gamma^kc_\gamma$ for some $k$, then $(x,a)$ is not viable;
+        (iii) if $(x,a)$ is not viable, then $Q_k(x,a)<-\gamma^kc_\gamma$ for all large $k$.
+        So with flags $F_k(x,a)=0$ iff $Q_k(x,a)<-\gamma^kc_\gamma$: $(x,a)$ not viable $\iff\exists k: F_k(x,a)=0$.
+    \end{block}
+    \small
+    \textbf{Approach A:} modify the operator on the fly using the flags $F_k$.
+    \textbf{Approach B:} two timescales: first compute $F_\infty$, then iterate the masked operator.
+\end{frame}
+
+\begin{frame}{Statements: Part II setting}
+    \small
+    $f:\mathbb{R}\to\mathbb{R}$ continuous bijection, $f(0)=0$, $0<f(\beta)/\beta<1$ for $\beta\ne0$,
+    $f(\beta)-\beta\to0$; so $0<f^k(\beta)\le\beta$. Assumption 1 is dropped: $\ell$ is a margin.
+    \begin{block}{Relaxation}
+        \small
+        $\Vinf(x_0):=\sup_\pi\essinf_{P^\pi_{x_0}}\inf_{k\ge0}\ell(X_k)$; \
+        $\Vinf>0\Rightarrow P^*=1$, \ $\Vinf<0\Rightarrow P^*<1$. \
+        $\Vinf=0$: in discrete settings $P^*=1$; with continuous actions, grazing can give $P^*<1$.
+    \end{block}
+    \begin{block}{Softmin values}
+        \small
+        \[
+            V_\pi(\beta)(x_0)=-\tfrac1\beta\ln\E^\pi\Big[\sum_{k\ge0}\gamma^k e^{-f^k(\beta)\ell(X_k)}\Big],\qquad
+            V_\pi(\infty)(x_0)=\essinf_{P^\pi_{x_0}}\inf_{k\ge0}\ell(X_k),
+        \]
+        $Q_\pi(\beta)$ likewise with $A_0=a_0$; \
+        $V^*(\beta)=\sup_\pi V_\pi(\beta)$, \ $Q^*(\beta)=\sup_\pi Q_\pi(\beta)$, \
+        $Q^*_\infty(x_0,a_0)=\sup_\pi\essinf_{P^\pi_{x_0,a_0}}\inf_k\ell(X_k)$.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Statements: Lemmas 1--3 and Theorem 1}
+    \small
+    \begin{block}{Lemma 1}
+        \small
+        For every $a\in\mathbb{R}$: \ $\lim_{\beta\to\infty}-\frac1\beta\ln\sum_{k\ge0}\gamma^k e^{(\beta-f^k(\beta))a}=0$.
+    \end{block}
+    \begin{block}{Lemma 2}
+        \small
+        $\essinf_\pi\inf_{k\ge0}\ell(X_k)=\inf_{k\ge0}\essinf_\pi\ell(X_k)$.
+    \end{block}
+    \begin{block}{Theorem 1 (fixed-policy limit)}
+        \small
+        For every policy $\pi$ and $x_0$: \ $\lim_{\beta\to\infty}V_\pi(\beta)(x_0)=V_\pi(\infty)(x_0)$.
+    \end{block}
+    \begin{block}{Lemma 3 (tabular, Markov policies $\Pi_M$ with metric $d_m$)}
+        \small
+        (a) $(\Pi',d_{TV})$ is compact; (b) $(\Pi_M,d_m)$ is a compact metric space, and $d_m$-convergence is
+        convergence of every decision rule; (c) $\pi\mapsto V_\pi(\beta)(x_0)$ is continuous; (d) hence the supremum over
+        $\Pi_M$ is attained.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Statements: Bellman equations and the optimal limit}
+    \small
+    \begin{block}{Theorem 2A / 2B (Bellman equations across levels)}
+        \small
+        $V^*(\beta)=T^\beta V^*(f(\beta))$ and $Q^*(\beta)=T^\beta_Q Q^*(f(\beta))$, with
+        \[
+            (T^\beta V)(x)=-\tfrac1\beta\ln\min_a\Big[e^{-\beta\ell(x)}+\gamma\E\big[e^{-f(\beta)V(X_1)}\mid x,a\big]\Big],
+        \]
+        \[
+            (T^\beta_QQ)(x,a)=-\tfrac1\beta\ln\Big[e^{-\beta\ell(x)}+\gamma\E\big[e^{-f(\beta)\max_{a_1}Q(X_1,a_1)}\mid x,a\big]\Big].
+        \]
+    \end{block}
+    \begin{block}{Corollary 1 (Markovian policies are enough)}
+        \small
+        For every $\beta>0$ a deterministic Markovian $\pi^\beta$ attains $V^*(\beta)(x_0)$ for all $x_0$.
+    \end{block}
+    \begin{block}{Lemma 4, Theorem 3A, Corollary 2}
+        \small
+        Lemma 4: $\lambda\mapsto\epsilon^\pi_\lambda(\ell(X_k))$ is nonincreasing and tends to $\essinf\ell(X_k)$.
+        Thm.~3A (tabular): $V^*(\beta)\to\Vinf$ pointwise, and $\lim_\beta\max_{\Pi_M}V_\pi(\beta)=\sup_{\Pi_M}V_\pi(\infty)=\Vinf$.
+        Cor.~2: $Q^*(\beta)\to Q^*_\infty$ pointwise.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Statements: contraction and iteration}
+    \small
+    \begin{block}{Lemma 5 (contraction)}
+        \small
+        $T^\beta$ is monotone and a contraction of modulus $f(\beta)/\beta$ in $\|\cdot\|_\infty$; more precisely, with
+        $m=\min_x\min\{V_1(x),V_2(x)\}$,
+        \[
+            \|T^\beta V_2-T^\beta V_1\|_\infty\le\frac{f(\beta)}{\beta}\cdot\frac{1}{1+\gamma^{-1}e^{f(\beta)m-\beta\ell_{\max}}}\,\|V_2-V_1\|_\infty .
+        \]
+        The same holds for $T^\beta_Q$.
+    \end{block}
+    \begin{block}{Theorems 5A / 5B (iteration)}
+        \small
+        With $\beta_{k+1}=f^{-1}(\beta_k)$, $V_{k+1}=T^{\beta_{k+1}}V_k$ (resp.\ $Q_{k+1}=T^{\beta_{k+1}}_QQ_k$):
+        \[
+            \|V_k-V^*(\beta_k)\|_\infty\le\frac{\beta_0}{\beta_k}\|V_0-V^*(\beta_0)\|_\infty\to0,
+        \]
+        and $V_k\to\Vinf$, $Q_k\to Q^*_\infty$ pointwise.
+    \end{block}
+\end{frame}

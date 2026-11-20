@@ -1,0 +1,40 @@
+% ============================================================================
+%  Why Prop. 4 holds in the tabular setting and may fail in continuous ones.
+%  Included from main.tex right after "Part I: entropic risk of the discounted return".
+% ============================================================================
+
+% -- ~70 s
+\begin{frame}{Why Prop.~4 needs a finite (tabular) model}
+    \begin{columns}[T]
+        \begin{column}{0.49\textwidth}
+            \begin{block}{What the proof uses}
+                \small
+                \begin{enumerate}
+                    \item $p:=\min\{P(y'|y,b)>0\}>0$: finitely many transitions.
+                    \item The kernel recursion
+                        $K_{j+1}=\{y\in K_j:\exists b,\ \mathrm{supp}P(\cdot|y,b)\subseteq K_j\}$
+                        stops after $N\le|\X|$ steps.
+                    \item Hence \emph{every} policy enters $U$ within $N{+}1$ steps with probability
+                        $\ge p^{N+1}$, so
+                        \[ \sup_\pi\essinf G^\pi\le-\delta\gamma^{N+1}<0 .\]
+                \end{enumerate}
+                Prop.~3 (the interchange) also uses a compact, finite-horizon policy set.
+            \end{block}
+        \end{column}
+        \begin{column}{0.49\textwidth}
+            \begin{alertblock}{What breaks with infinite $\X$ or $\mathcal{A}$}
+                \small
+                \begin{itemize}
+                    \item No $p_{\min}$: densities give arbitrarily small failure probabilities.
+                    \item No finite $N$: failure can be postponed arbitrarily long.
+                    \item So a pair can be non-viable while $\sup_\pi\essinf G^\pi=0$:
+                        (c) holds but (a) fails.
+                \end{itemize}
+            \end{alertblock}
+            \scriptsize
+            \textbf{Example (ours).} At $x_0$ pick a corridor length $n\in\mathbb{N}$; corridor $n$ fails at its end
+            with probability $\tfrac12$. Every policy fails with probability $\ge\tfrac12$, so $x_0$ is not viable,
+            yet $\essinf G=-\delta\gamma^{n+1}/(1-\gamma)\to0$ as $n\to\infty$, so the supremum is $0$.
+        \end{column}
+    \end{columns}
+\end{frame}

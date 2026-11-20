@@ -1,0 +1,91 @@
+% ============================================================================
+%  Learning from samples (sa_car_summary.pdf) and an overview of all experiments.
+%  Included from main.tex after "River crossing".
+% ============================================================================
+
+% -- ~70 s
+\begin{frame}{Learning from samples: the entropic ladder without a model}
+    \begin{columns}[T]
+        \begin{column}{0.42\textwidth}
+            \small
+            Same integrator, slip $0.1$ ($p_{\min}=0.0125$), $\gamma=0.9$, 1324 non-viable pairs.
+            The learner only sees sampled next states: one per pair per step, 20{,}000 per pair, 3 seeds.
+            \begin{itemize}
+                \item \textbf{Fast iterate:} $C\approx-\frac1\kappa\ln\E\,e^{-\kappa\max_b Q(X',b)}$, a log-average
+                    that is finite for every $\kappa$ (worst value factored out).
+                \item \textbf{Slow iterate:} $Q\leftarrow Q+\alpha_n\big(\ell+\gamma C-Q\big)$, risk level
+                    $\lambda_n$ increasing.
+                \item Flag $(x,a)$ while $Q<-0.05$.
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.56\textwidth}
+            \centering
+            \scriptsize
+            \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\centering\arraybackslash}p{1.1cm}>{\centering\arraybackslash}p{1.2cm}>{\centering\arraybackslash}p{2.0cm}@{}}
+                \toprule
+                schedule & false alarms & missed at end & samples/pair until all flagged \\ \midrule
+                risk-neutral ($\lambda=0$) & 0 & 202 & never \\
+                2 timescales & 0 & 0 & 1363--1676 \\
+                3 timescales & 0 & 0 & 1363 \\
+                3TS, epochs & 0 & 0 & 4709--5000 \\ \bottomrule
+            \end{tabular}\\[6pt]
+            \small
+            \begin{alertblock}{Reading}
+                \footnotesize
+                The risk-neutral stall is a property of the value, not of sampling: the model-based $Q^*_N$ also
+                misses 199 pairs. Their $|Q^*_N|$ is below the $0.05$ threshold, the small-evidence effect of our
+                addition. Learned values match the model-based target to $\approx10^{-7}$.
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~60 s
+\begin{frame}{Learning from samples: softmin, and the comparison}
+    \begin{columns}[T]
+        \begin{column}{0.46\textwidth}
+            \small
+            \textbf{Softmin learner} (same two timescales, $\beta$ increasing):
+            \begin{itemize}
+                \item All 651 states labelled correctly; no wrong label after the first $\sim100$ samples.
+                \item Viable states sit in the \textbf{gray zone} until the cap
+                    \[ \max_x V^\beta(x)\le\frac{\ln(1/\gamma)}{\beta-f(\beta)} \]
+                    exceeds the threshold $0.1$ (at $\beta\approx5$).
+                \item Samples per pair until all correct: 3736 (2 timescales), 887 (faster $\beta$), 2940 (3 timescales).
+                \item Learned values on viable states stay near $1$; the true margin is up to $29.5$.
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.52\textwidth}
+            \centering
+            \scriptsize
+            \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{1.95cm}>{\raggedright\arraybackslash}p{1.8cm}@{}}
+                \toprule
+                & entropic (2TS) & softmin (2TS) \\ \midrule
+                wrong labels at the end & none & none \\
+                samples/pair until all correct & 1363--1676 & 3736 \\
+                unit of classification & state--action pairs & states \\
+                modulus of averaged dynamics & $\gamma$ & $f(\beta)/\beta\to1$ \\
+                learned values vs.\ target & within $10^{-7}$ of $Q^\lambda$ & $0.8$ from $V^\beta$ \\ \bottomrule
+            \end{tabular}\\[8pt]
+            \small
+            Both classify correctly from samples. The entropic scheme is faster and its values settle, because it
+            contracts with modulus $\gamma$ at every level. Limitation: a generative model (every pair sampled every
+            step) and an exact safety signal.
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~50 s
+\begin{frame}{All experiments at a glance}
+    \centering
+    \small
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{5.8cm}@{}}
+        \toprule
+        Experiment & Question & Outcome \\ \midrule
+        Integrator, Part I (5 settings) & Is Prop.~7 exact in practice? & 0 false alarms, 0 misses; last flag at $k=27$--$75$ \\
+        Integrator, Part II ($c=1,4,7$; 4 starts) & Signs, and where the error lives & every sign right; the large error is relaxation bias \\
+        River crossing & Both parts on one picture & Part I exact; Part II gray only at the boundary \\
+        Learning from samples & Without a model? & entropic: all flagged after 1.4--1.7k samples/pair, 0 false; softmin: all correct after 0.9--3.7k \\
+        Risk sensitivity vs.\ $Q^*_N$ (addition) & When does the ladder help? & exact or estimated model: no; noisy values: yes, by $1/p$; merged states: not reliably \\ \bottomrule
+    \end{tabular}
+\end{frame}
