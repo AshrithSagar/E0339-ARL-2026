@@ -106,7 +106,6 @@
                 \begin{itemize}
                     \item The Bellman operator for $P^{*}$ is \alert{not a contraction}.
                     \item $P^{*}$ is essentially binary: it says nothing about \emph{how} safe a state is.
-                    \item Almost-sure safety is a $\min$ over outcomes, which is non-smooth and hard to learn.
                 \end{itemize}
             \end{alertblock}
         \end{column}
@@ -127,7 +126,7 @@
 \begin{frame}{The questions our project tried to answer}
     \begin{enumerate}
         \item[\textbf{Q1}] \textbf{Part I.} Can the \emph{entropic risk} of the discounted return detect
-            non-viable state--action pairs, with a test that is certified sound and complete?
+            non-viable state--action pairs?
         \item[\textbf{Q2}] \textbf{Part II.} Does a \emph{softmin} (log-sum-exp) relaxation of
             $\sup_\pi \essinf \min_k \ell(X_k)$ have a contractive Bellman equation,
             and does iterating it recover the viability kernel?
@@ -142,7 +141,7 @@
 % -- ~70 s
 \begin{frame}{Part I: entropic risk of the discounted return}
     Assume $\ell=0$ on the safe set and $\ell<0$ on $U$. Then $G^{\pi}_{x,a}=\sum_t\gamma^t\ell(X_t)<0$
-    exactly when the trajectory hits $U$.
+    if trajectory hits $U$.
     \[
         \Ent_\beta(X) = -\tfrac{1}{\beta}\ln\E\,e^{-\beta X},
         \qquad
@@ -276,9 +275,9 @@
             gt/.style={box,draw=green!50!black,fill=green!8},
         arr/.style={-{Stealth[length=2mm]},muted}]
         \node[box] (model) {\textbf{Model}\\ grid $(p,v)$, $a\in\{-3..3\}$, step $dt$\\ barycentric split $\Rightarrow$ $\le4$ successors};
-        \node[box,right=of model] (m1) {\textbf{Part I}\\ value iteration for $\QP$\\ ladder $T^{\gamma^{-k}}$ + flags};
+        \node[box,right=of model] (m1) {\textbf{Part I}\\ value iteration for $V^{*}_{N}$\\ ladder $T^{\gamma^{-k}}$ + flags};
         \node[box,right=of m1] (m2) {\textbf{Part II}\\ $\beta_{k+1}=g(\beta_k)$\\ $V_{k+1}=T^{\beta_{k+1}}V_k$};
-        \node[gt,below=of model] (k) {\textbf{Ground truth}\\ kernel: $K_{j+1}=\{x\in K_j:\exists a,$\\ $\mathrm{supp}\,P(\cdot|x,a)\subseteq K_j\}$};
+        \node[gt,below=of model] (k) {\textbf{Ground truth}\\ kernel: $K_{j+1}=\{x\in K_j:\forall a,$\\ $\mathrm{supp}\,P(\cdot|x,a)\subseteq K_j\}$};
         \node[gt,right=of k] (w) {\textbf{Ground truth}\\ $W=\min\big(\ell,\max_a\min_{\mathrm{supp}}W\big)$\\ (safety game, exact)};
         \node[box,right=of w,draw=accent,fill=accent!8] (cmp) {\textbf{Compare}\\ false alarms, misses\\ safe / gray / unsafe};
         \draw[arr] (model) -- (m1); \draw[arr] (m1) -- (m2);
@@ -288,19 +287,10 @@
 \end{frame}
 
 % -- ~60 s
-\begin{frame}{Main technical challenges}
+\begin{frame}{Challenges}
     \begin{itemize}
-        \item \textbf{Overflow at high risk.} $\lambda=\gamma^{-k}$ reaches $7\times10^{6}$ at $k=150$,
-            and $\beta=200$ multiplies margins up to $20$.
-        \item \textbf{Ragged transitions.} One to four successors per $(x,a)$, or more with slip.
-            A padded sparse table with probability $0$ on padding, so $\log 0=-\infty$ drops out
-            of \texttt{logsumexp}.
-        \item \textbf{Inverting $f$.} The ladder needs $f^{-1}$.
-            Define $g=f^{-1}$ in closed form and check the conditions on $g$ instead.
-        \item \textbf{Exact ground truth.} Sampling cannot certify ``almost surely''.
-            Support-based recursions, exact because every transition has finite support.
-        \item \textbf{Choosing a margin for Part II.} We used $\ell=29.5-p$ on safe states and $-20$ on the wall,
-            so $\ell<0$ exactly on $U$ (asserted).
+        \item Proving limit and supremum interchangability in continuous cases was hard.
+        \item $\lim_{\beta \to \infty} f(\beta) - \beta = 0$ might make errors diverge.
     \end{itemize}
 \end{frame}
 
@@ -314,7 +304,7 @@
             \small
             \textbf{Double integrator} (both parts)
             \begin{itemize}
-                \item $p\in\{0..30\}$, $v\in\{-10..10\}$: 651 states, 4557 pairs.
+                \item $p\in\{0..30\}$, $v\in\{-10..10\}$, $a \in \{-10..10\}$: 651 states, 4557 pairs.
                 \item $v'=\mathrm{clip}(v+a\,dt)$, $p'=\mathrm{clip}(p+v\,dt)$, $dt=0.5$.
                 \item Off-grid successors are split by barycentric weights, which makes the dynamics stochastic.
                 \item Variants: slip $0.2$, $dt=1$ (deterministic), semi-implicit, $\gamma=0.95$.
@@ -389,7 +379,7 @@
     $g(s)=s+4s/(1+s^2)$, $\beta_0=1\to200$ in \textbf{4999} levels, $V_0=\ell$, thresholds $\pm0.25$:\\
     \textbf{505 safe, 0 gray, 146 unsafe: no misclassifications.}
     Near the boundary ($|\Vinf|\le2$) the error is $\mathbf{0.046}$.
-    \alert{But over all states it is $26.7$.} Why?
+    But over all states it is $26.7$.
 \end{frame}
 
 % -- ~80 s
