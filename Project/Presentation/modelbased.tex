@@ -74,27 +74,6 @@
 \end{frame}
 
 % -- ~60 s
-\begin{frame}{Other weightings}
-    \begin{columns}[T]
-        \begin{column}{0.49\textwidth}
-            \small
-            \textbf{Drop-discounted softmin} (shift the margin by $M=\max\ell+0.5$):\\[2pt]
-            \scriptsize
-            \begin{tabular}{@{}lccc@{}}
-                \toprule
-                1D car, $\beta=200$ & near-bdry & all states & wrong \\ \midrule
-                original softmin & 0.046 & 26.72 & 0 \\
-                drop-softmin & 0.075 & \textbf{0.103} & 0 \\ \bottomrule
-            \end{tabular}\\[4pt]
-            \footnotesize
-            The drop removes the cap on large margins (Finding~1). A faster schedule ($\beta\sim k^2$)
-            gave 50 wrong labels after 18 iterations. Doubly exponential weights $\gamma^{2^k}$ left
-            \emph{every} viable state gray.
-        \end{column}
-    \end{columns}
-\end{frame}
-
-% -- ~60 s
 \begin{frame}{Noise: contraction helps, the shrinking flag threshold does not}
     \begin{columns}[T]
         \begin{column}{0.52\textwidth}
