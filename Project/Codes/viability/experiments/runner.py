@@ -51,9 +51,14 @@ class ExperimentRegistry:
     )
 
     @classmethod
-    def select(cls, keys: tuple[str, ...]) -> tuple[Experiment, ...]:
+    def select(
+        cls,
+        keys: tuple[str, ...],
+        catalog: tuple[type[Experiment], ...] | None = None,
+    ) -> tuple[Experiment, ...]:
         wanted: set[str] = {k.upper() for k in keys}
-        return tuple(e() for e in cls.ALL if not wanted or e.key in wanted)
+        pool: tuple[type[Experiment], ...] = cls.ALL if catalog is None else catalog
+        return tuple(e() for e in pool if not wanted or e.key.upper() in wanted)
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,12 +66,15 @@ class ExperimentRunner:
     out_dir: Path
     quick: bool = False
     only: tuple[str, ...] = field(default_factory=tuple)
+    catalog: tuple[type[Experiment], ...] | None = None
+    title: str = "viability_softmin.pdf: experiments"
+    command: str = "python -m viability.experiments"
 
     def run(self) -> tuple[ExperimentResult, ...]:
         self.out_dir.mkdir(parents=True, exist_ok=True)
         ctx = RunContext(out_dir=self.out_dir, quick=self.quick)
         results: list[ExperimentResult] = []
-        for experiment in ExperimentRegistry.select(self.only):
+        for experiment in ExperimentRegistry.select(self.only, self.catalog):
             print(f"[{experiment.key}] {experiment.title} ...", flush=True)
             result: ExperimentResult = experiment.execute(ctx)
             results.append(result)
@@ -75,6 +83,8 @@ class ExperimentRunner:
                 f"in {result.seconds:.1f} s",
                 flush=True,
             )
-        report: Path = ReportWriter(tuple(results), self.quick).write(self.out_dir)
+        report: Path = ReportWriter(
+            tuple(results), self.quick, self.title, self.command
+        ).write(self.out_dir)
         print(f"report: {report}")
         return tuple(results)
