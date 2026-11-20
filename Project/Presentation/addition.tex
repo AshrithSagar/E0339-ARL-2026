@@ -1,0 +1,109 @@
+% ============================================================================
+%  Addition: when does risk sensitivity help detect unsafe actions?
+%  About 5 min. Numbers from Codes/research/results/report.md (full run).
+%  Included from main.tex with \input{addition}.
+% ============================================================================
+\section{Addition: what does the risk ladder buy?}
+
+% -- ~60 s
+\begin{frame}{Does the ladder beat the plain expected value?}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \begin{block}{Observation (from the proof of Prop.~4)}
+                \small
+                Under Assumption 1, with $\delta=\min_U|\ell|$, $p$ the smallest transition probability and $N\le|\X|$:
+                \begin{align*}
+                    \QP(x,a) &= 0 \quad\text{if viable},\\
+                    \QP(x,a) &\le -\delta\,(\gamma p)^{N+1} \quad\text{if not},\\
+                    W(x,a) &\le -\delta\,\gamma^{N+1} \quad\text{if not}.
+                \end{align*}
+            \end{block}
+            \scriptsize
+            Not viable $\Rightarrow$ every policy hits $U$ within $N{+}1$ steps w.p.\ $\ge p^{N+1}$, and then $G\le-\delta\gamma^{N+1}$.
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Consequence}
+                \small
+                \begin{itemize}
+                    \item On the exact model, the \textbf{sign of $\QP$ already decides viability}
+                        (checked on 9 environments).
+                    \item The ladder's real job is to remove the factor $p^{N+1}$: its evidence
+                        $|W|$ does not shrink when failure is rare.
+                \end{itemize}
+            \end{alertblock}
+            \scriptsize
+            Three detectors compared: \textbf{K} exact support recursion, \textcolor{safeblue}{\textbf{S}} sign of $\QP$,
+            \textcolor{accent}{\textbf{E}} Prop.~7.
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~40 s
+\begin{frame}{The answer depends on what you know}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}llll@{}}
+        \toprule
+        Regime & What you have & Does E beat S? & Evidence \\ \midrule
+        Exact model & true probabilities & no: S is exact & proof; 6 environments agree \\
+        Estimated model & $n$ samples per pair & no: all agree, only misses & 1620 models: 0 disagreements \\
+        Noisy values & values off by $\le\varepsilon$ & \textbf{yes, by a factor $1/p$} & $10\times$, $100\times$, $994\times$ \\
+        Merged states & values averaged over blocks & not reliably & better on 1 of 3 environments \\ \bottomrule
+    \end{tabular}\\[10pt]
+    \footnotesize
+    Seven predictions written down before running; six confirmed, the last (merged states) refuted.
+\end{frame}
+
+% -- ~60 s
+\begin{frame}{Estimated model: you can only detect a failure you have seen}
+    \begin{columns}[T]
+        \begin{column}{0.42\textwidth}
+            \small
+            Sample $n$ transitions per pair, build the empirical model, run K, S, E on it.
+            \begin{itemize}
+                \item \textbf{0 disagreements} and \textbf{0 false alarms} in 1620 estimated models:
+                    the empirical support is a subset of the true one.
+                \item The only error is a miss, until the failure is sampled.
+                \item Cliff walk with gust $p$: samples to find 95\% scale like $1/p$
+                    (log-log slope $-0.99$; 255, 91, 26, 9 for $p=0.01,\dots,0.3$).
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.56\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{addition_r2_scaling.png}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~70 s
+\begin{frame}{Noisy values: the ladder survives errors $1/p$ times larger}
+    \centering
+    \includegraphics[width=0.84\linewidth]{addition_r3a_noise.png}\\[2pt]
+    \small
+    Rule: flag if value $<-\varepsilon$. It never flags a viable pair (both values are $0$ there).
+    \textcolor{safeblue}{\textbf{S}} finds every pair while $\varepsilon<|\QP|/2$;
+    \textcolor{accent}{\textbf{E}} while $\varepsilon<|\QD(\lambda)|/2\approx|W|/2$.\\
+    Delayed-risk chain: $10\times$, $100\times$, $994\times$ more noise tolerated for $p=0.1,\,0.01,\,0.001$;
+    predicted exactly in all 288 cases.
+\end{frame}
+
+% -- ~60 s
+\begin{frame}{But merging states breaks the advantage}
+    \begin{columns}[T]
+        \begin{column}{0.6\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{addition_r3b_aggregation.png}
+        \end{column}
+        \begin{column}{0.38\textwidth}
+            \begin{alertblock}{Prediction refuted}
+                \small
+                Averaging values over blocks of states: E wins on \textbf{1 of 3} environments, at both block sizes.
+            \end{alertblock}
+            \small
+            On the chain the safe exit shares a block with the state one step from failure, so the
+            \emph{safe} action scores worse ($-1.38$ vs $-1.05$) for both tests.\\[4pt]
+            \textbf{Takeaway:} risk sensitivity cannot find unseen failures; it keeps seen ones visible under bounded
+            noise, but only if the approximation keeps safe and unsafe states apart.
+        \end{column}
+    \end{columns}
+\end{frame}
