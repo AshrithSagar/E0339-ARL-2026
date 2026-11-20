@@ -76,13 +76,14 @@
 % -- ~50 s
 \begin{frame}{Experiments at a glance}
     \centering
-    \small
+    \footnotesize
     \begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{5.8cm}@{}}
         \toprule
         Experiment & Question & Outcome \\ \midrule
         Integrator, Part I (5 settings) & Is Prop.~7 exact in practice? & 0 false alarms, 0 misses; last flag at $k=27$--$75$ \\
         Integrator, Part II ($c=1,4,7$; 4 starts) & Signs, and where the error lives & every sign right; the large error is relaxation bias \\
         River crossing & Both parts on one picture & Part I exact; Part II gray only at the boundary \\
+        Model-based benchmarks and stress tests & Car, boat, Dubins, lake; limits? & both exact in sign on all four; long horizons, rare failures and noise expose the limits \\
         Learning from samples & Without a model? & entropic: all flagged after 1.4--1.7k samples/pair, 0 false; softmin: all correct after 0.9--3.7k \\
         Risk sensitivity vs.\ $Q^*_N$ (addition) & When does the ladder help? & exact or estimated model: no; noisy values: yes, by $1/p$; merged states: not reliably \\ \bottomrule
     \end{tabular}

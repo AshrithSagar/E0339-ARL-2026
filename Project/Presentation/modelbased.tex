@@ -1,0 +1,142 @@
+% ============================================================================
+%  Model-based experiments (model_based_summary.pdf): exact model, exact expectations.
+%  Included from main.tex after "River crossing", before the sample-based slides.
+% ============================================================================
+
+% -- ~60 s
+\begin{frame}{Model-based benchmarks: four systems, no wrong sign}
+    \centering
+    \scriptsize
+    Exact model, $\gamma=0.9$. Entropic: flag when $Q_k<-\gamma^k c_\gamma$, from $Q_0=\QN$.
+    Softmin: $g(s)=s+\frac{4s}{1+s^2}$ to $\beta=200$, labels at $\pm0.25$.\\[4pt]
+    \begin{tabular}{@{}lrrcccc@{}}
+        \toprule
+        & & & \multicolumn{2}{c}{entropic (pairs)} & \multicolumn{2}{c}{softmin (states)} \\
+        \cmidrule(lr){4-5}\cmidrule(l){6-7}
+        problem & states & viable & false / missed & last flag $k$ & wrong / gray & near-boundary error \\ \midrule
+        1D car & 651 & 505 & 0 / 0 of 1248 & 31 & 0 / 0 & 0.046 \\
+        1D car, slip 0.1 & 651 & 505 & 0 / 0 of 1324 & 32 & 0 / 0 & 0.044 \\
+        Zermelo boat (river) & 1271 & 956 & 0 / 0 of 3473 & 27 & 0 / 13 & 0.023 \\
+        Dubins car (cannot stop) & 15376 & 9348 & 0 / 0 of 21412 & 35 & 0 / 116 & 0.040 \\
+        Lake eutrophication & 2121 & 769 & 0 / 0 of 4231 & -- & 0 / 18 & 0.052 \\ \bottomrule
+    \end{tabular}\\[4pt]
+    \footnotesize
+    \begin{itemize}
+        \item Entropic: \textbf{exact on pairs} everywhere. Softmin: \textbf{exact in sign}; every gray state is
+            viable with a true margin below $0.25$ (Dubins: smallest viable margin $0.099$).
+        \item Partial updates (alternating, random, per-state clocks) changed nothing on the car:
+            all 1248 pairs flagged, last flag $k=33$--$34$ instead of 31.
+        \item Exceptions on the lake: rarely updated unsafe states with per-state clocks left 73 pairs unflagged;
+            a random start under partial updates gave 2132 false alarms (the threshold shrinks before the pair is updated).
+    \end{itemize}
+\end{frame}
+
+% -- ~30 s
+\begin{frame}{Dubins car: both methods recover the kernel}
+    \centering
+    \includegraphics[height=0.80\textheight]{modelbased_dubins.png}\\[2pt]
+    \scriptsize
+    Rows: ground truth; pairs left unflagged by the entropic method; softmin labels. Black line: true kernel boundary.
+\end{frame}
+
+% -- ~60 s
+\begin{frame}{Stress tests: long horizons and rare failures}
+    \begin{columns}[T]
+        \begin{column}{0.47\textwidth}
+            \begin{block}{Conveyor belt to a cliff}
+                \footnotesize
+                Position $i$ fails for certain, $N-i$ steps later.
+                \begin{itemize}
+                    \item Entropic: signal $\sim\gamma^N$, so it needs $k>N$. $N=1000$ is fully found with 1100 steps;
+                        for $N=8000$, $\gamma^{-k}$ overflows float64 at $k=6556$ (1444 missed).
+                    \item Softmin: information moves one step per iteration and $\beta$ takes $\approx\beta^2/(2c)$
+                        iterations. At $\beta=200$, $N=6000$ leaves \textbf{1069 non-viable states called safe};
+                        $\beta=230$ fixes it.
+                \end{itemize}
+            \end{block}
+        \end{column}
+        \begin{column}{0.51\textwidth}
+            \begin{alertblock}{Shaky bridge: each plank falls with probability $p$}
+                \scriptsize
+                \begin{tabular}{@{}lcccc@{}}
+                    \toprule
+                    $p$ & $10^{-3}$ & $10^{-12}$ & $10^{-100}$ & $10^{-300}$ \\ \midrule
+                    entropic, missed & 0 & 0 & 0 & 0 \\
+                    softmin $\beta=200$ & unsafe & unsafe & gray & \textbf{safe} \\ \bottomrule
+                \end{tabular}\\[4pt]
+                \footnotesize
+                Softmin's error bound has a $\ln(1/p)/\beta$ term: a rare fall is invisible unless
+                $\beta|\ell_{\rm unsafe}|\gg\ln(1/p)$, and it fails in the dangerous direction.
+                The entropic method needs only $\approx\log\log(1/p)$ extra steps.
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~60 s
+\begin{frame}{Other weightings, and where the hard operator breaks}
+    \begin{columns}[T]
+        \begin{column}{0.49\textwidth}
+            \small
+            \textbf{Drop-discounted softmin} (shift the margin by $M=\max\ell+0.5$):\\[2pt]
+            \scriptsize
+            \begin{tabular}{@{}lccc@{}}
+                \toprule
+                1D car, $\beta=200$ & near-bdry & all states & wrong \\ \midrule
+                original softmin & 0.046 & 26.72 & 0 \\
+                drop-softmin & 0.075 & \textbf{0.103} & 0 \\ \bottomrule
+            \end{tabular}\\[4pt]
+            \footnotesize
+            The drop removes the cap on large margins (Finding~1). A faster schedule ($\beta\sim k^2$)
+            gave 50 wrong labels after 18 iterations. Doubly exponential weights $\gamma^{2^k}$ left
+            \emph{every} viable state gray.
+        \end{column}
+        \begin{column}{0.49\textwidth}
+            \small
+            \textbf{Hard operator} $W\leftarrow\min(\ell,\max_a\min_{\rm supp}W)$: $\Vinf$ is only its
+            \emph{greatest} fixed point.\\[2pt]
+            \scriptsize
+            \begin{tabular}{@{}lccc@{}}
+                \toprule
+                start $W_0$ & self-loop & 1D car & lake \\ \midrule
+                $\ell$ & 0/0 & 0/0 & 0/18 \\
+                $0$ & 0/2 & 0/505 & 0/769 \\
+                $-1$ or $\min\ell$ & 2/0 & \textcolor{accent}{505/0} & \textcolor{accent}{769/0} \\
+                softmin, drop, entropic & \multicolumn{3}{c}{correct from every start} \\ \bottomrule
+            \end{tabular}\\[2pt]
+            unsafe-wrong / gray. A safe self-loop satisfies $W=\min(5,W)$ for every $W\le5$.
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% -- ~60 s
+\begin{frame}{Noise: contraction helps, the shrinking flag threshold does not}
+    \begin{columns}[T]
+        \begin{column}{0.52\textwidth}
+            \scriptsize
+            40 parking spots (safe self-loops, margins 0.3--3). Viable spots labelled unsafe / gray, 10 seeds:\\[2pt]
+            \begin{tabular}{@{}lcccc@{}}
+                \toprule
+                backup noise & hard & Fisac 0.95 & softmin & drop \\ \midrule
+                none & 0/0 & 0/0 & 0/0 & 0/0 \\
+                $0.5/(k+1)^{0.6}$ & 4.6/5.7 & 0/0 & 0/0 & 0/0 \\
+                $2/(k+1)^{0.6}$ & 24.2/3.6 & 0/0 & 0.1/2.1 & 0/0.6 \\ \bottomrule
+            \end{tabular}\\[4pt]
+            \footnotesize
+            Noisy margins: fresh noise biases every method down (min picks low readings);
+            averaged noise is handled by the contractive operators, not by the hard one.
+            Fisac et al.'s operator carries a bias of 4.29 ($g=0.95$) near the car's boundary.
+        \end{column}
+        \begin{column}{0.46\textwidth}
+            \begin{alertblock}{Entropic flags under noise}
+                \footnotesize
+                Noise on the iterates or the margin gives false alarms (all 40 parking pairs; 600--720 car pairs
+                at $\sigma=0.05$): the threshold $-\gamma^k c_\gamma$ shrinks below any noise floor.
+                Noise decaying like $0.85^k$ caused none.
+            \end{alertblock}
+            \footnotesize
+            \textbf{Versus our addition:} there the threshold is a fixed $-\varepsilon$ on converged values at fixed
+            $\lambda$, and $|\QD|\approx|W|$ survives noise. The certified, shrinking threshold of Prop.~7 does not.
+        \end{column}
+    \end{columns}
+\end{frame}
