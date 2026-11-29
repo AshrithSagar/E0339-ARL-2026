@@ -1,0 +1,186 @@
+%% conservative-pi.tex
+
+\chapter{Conservative policy iteration and TRPO}
+\chaptermark{Conservative PI and TRPO}
+\label{ch:cpi}
+
+\emph{Lectures 23--25.}
+Do not be greedy; be conservative (Kakade \& Langford, 2002).
+Requiring \( V_{\mu'} \geq V_\mu \) coordinate-wise is too strong; ask instead for improvement of a scalar objective
+\[
+    J_\rho(\mu) = \rho^\top V_\mu \in \R,
+    \qquad \rho \in \Delta(\cS),
+\]
+using the \emph{true} \( V_\mu \) (not \( \hat V_\mu \)), and move only partially towards a new policy \( \nu \):
+\[
+    \mu_\alpha = (1 - \alpha)\mu + \alpha\nu, \quad \alpha \in [0, 1]
+    \qquad (\alpha = 0: \mu;\ \alpha = 1: \nu).
+\]
+Goal: choose \( \alpha \) such that \( J_\rho(\mu_\alpha) > J_\rho(\mu) \).
+
+\section{Performance difference lemma}
+\index{performance difference lemma}
+
+\begin{definition}{Discounted state-visitation distribution}{dvisit}
+    \[
+        d_{\mu, \rho}^\top = (1-\gamma)\rho^\top (I - \gamma P_\mu)^{-1} = (1-\gamma)\sum_{t \geq 0} \gamma^t \rho^\top P_\mu^t,
+        \qquad
+        d_{\mu, \rho}(s) = (1-\gamma)\, \E_\rho{\sum_{t \geq 0} \gamma^t \one\set{S_t = s}}.
+    \]
+    \( \rho^\top P_\mu^t \) is the law of \( S_t \) from \( S_0 \sim \rho \); no ergodicity is needed.
+    The factor \( (1 - \gamma) \) normalises: \( \rho^\top \sum_t \gamma^t P_\mu^t \one = \frac{1}{1-\gamma} \).
+    It satisfies \( d_{\mu, \rho}^\top = (1-\gamma)\rho^\top + \gamma\, d_{\mu, \rho}^\top P_\mu \).
+\end{definition}
+More frequently visited states get more weight.
+
+\begin{lemma}{Performance difference}{pdl}
+    For any stationary \( \mu, \mu' \),
+    \[
+        J_\rho(\mu') - J_\rho(\mu)
+        = \rho^\top (I - \gamma P_{\mu'})^{-1} \big[\Bell_{\mu'} V_\mu - V_\mu\big]
+        = \frac{1}{1-\gamma}\, d_{\mu', \rho}^\top \big[\Bell_{\mu'} V_\mu - V_\mu\big].
+    \]
+    Moreover \( (\Bell_{\mu'} V_\mu - V_\mu)(s) = \sum_a \mu'(a \mid s) \big[Q_\mu(s, a) - V_\mu(s)\big] \): the expected \emph{advantage} of \( \mu' \) over \( \mu \).
+\end{lemma}
+\begin{proof}
+    \( V_{\mu'} - V_\mu = \Bell_{\mu'} V_{\mu'} - \Bell_{\mu'} V_\mu + \Bell_{\mu'} V_\mu - V_\mu = \gamma P_{\mu'}(V_{\mu'} - V_\mu) + (\Bell_{\mu'} V_\mu - V_\mu) \).
+    Solve for \( V_{\mu'} - V_\mu \) and multiply by \( \rho^\top \).
+    For the advantage form, \( \Bell_{\mu'} V_\mu(s) = \sum_a \mu'(a \mid s) Q_\mu(s, a) \) and \( \sum_a \mu'(a \mid s) = 1 \).
+\end{proof}
+
+\paragraph{Chicken and egg.}
+\( \mu' \) appears in two places; knowing \( \mu' \) would give \( (I - \gamma P_{\mu'}) \) and everything else, but we are trying to find \( \mu' \).
+\emph{Just use \( \mu \)}:
+\begin{equation}
+    J_\rho(\mu') - J_\rho(\mu)
+    = \frac{1}{1-\gamma} d_{\mu, \rho}^\top [\Bell_{\mu'} V_\mu - V_\mu]
+    + \frac{1}{1-\gamma} (d_{\mu', \rho} - d_{\mu, \rho})^\top [\Bell_{\mu'} V_\mu - V_\mu].
+    \label{eq:pdl-split}
+\end{equation}
+Is the second (error) term small?
+
+\section{Conservative policy iteration}
+\index{conservative policy iteration}
+
+\begin{lemma}{Linearity in the mixture}{mixture-lin}
+    \( \Bell_{\mu_\alpha} V_\mu - V_\mu = \alpha\, [\Bell_\nu V_\mu - V_\mu] \).
+\end{lemma}
+\begin{proof}
+    \( r_{\mu_\alpha} = (1-\alpha) r_\mu + \alpha r_\nu \) and \( P_{\mu_\alpha} = (1-\alpha) P_\mu + \alpha P_\nu \), so
+    \( \Bell_{\mu_\alpha} V_\mu = (1-\alpha)\Bell_\mu V_\mu + \alpha \Bell_\nu V_\mu = (1-\alpha)V_\mu + \alpha\Bell_\nu V_\mu \).
+\end{proof}
+
+\begin{lemma}{Visitation shift}{dshift}
+    \( \norm{d_{\mu_\alpha, \rho} - d_{\mu, \rho}}_1 \leq \frac{2\alpha\gamma}{1-\gamma} \).
+\end{lemma}
+\begin{proof}
+    From the recursion, \( d_{\mu_\alpha}^\top - d_\mu^\top = \gamma (d_{\mu_\alpha} - d_\mu)^\top P_{\mu_\alpha} + \gamma d_\mu^\top (P_{\mu_\alpha} - P_\mu) \), and \( P_{\mu_\alpha} - P_\mu = \alpha(P_\nu - P_\mu) \).
+    In \( \ell_1 \) (life is easy here), \( \norm{x^\top P}_1 \leq \norm{x}_1 \) for stochastic \( P \), and the difference of two distributions has \( \ell_1 \)-norm at most 2:
+    \( \norm{d_{\mu_\alpha} - d_\mu}_1 \leq \gamma \norm{d_{\mu_\alpha} - d_\mu}_1 + 2\alpha\gamma \).
+\end{proof}
+
+\begin{theorem}{Kakade \& Langford (2002)}{kakade}
+    With \( \mathbb{A} = d_{\mu, \rho}^\top [\Bell_\nu V_\mu - V_\mu] \) and \( \mathbb{B} = \norm{\Bell_\nu V_\mu - V_\mu}_\infty \),
+    \[
+        J_\rho(\mu_\alpha) - J_\rho(\mu) \geq \frac{\alpha\, \mathbb{A}}{1-\gamma} - \frac{2\alpha^2\gamma\, \mathbb{B}}{(1-\gamma)^2}.
+    \]
+    If \( \mathbb{A} > 0 \), then \( \alpha^\ast = \min\set{1, \frac{\mathbb{A}(1-\gamma)}{4\gamma\mathbb{B}}} \) makes the right side positive; when \( \alpha^\ast < 1 \) the guaranteed improvement is \( \frac{\mathbb{A}^2}{8\gamma\mathbb{B}} \).
+\end{theorem}
+\begin{proof}
+    By \eqref{eq:pdl-split} and Lemma~\ref{lem:mixture-lin},
+    \( J_\rho(\mu_\alpha) - J_\rho(\mu) = \frac{\alpha}{1-\gamma}\mathbb{A} + \frac{\alpha}{1-\gamma}(d_{\mu_\alpha} - d_\mu)^\top [\Bell_\nu V_\mu - V_\mu] \).
+    By H\"older (\( \abs{\sum_i x_i y_i} \leq \norm{x}_1 \norm{y}_\infty \); Cauchy--Schwarz would give \( \ell_2 \)) and Lemma~\ref{lem:dshift}, the second term is at least \( -\frac{\alpha}{1-\gamma}\cdot\frac{2\alpha\gamma}{1-\gamma}\mathbb{B} \).
+    The bound is a concave quadratic in \( \alpha \); setting its derivative \( \frac{\mathbb{A}}{1-\gamma} - \frac{4\alpha\gamma\mathbb{B}}{(1-\gamma)^2} \) to zero gives \( \alpha^\ast \); substituting gives \( \frac{\mathbb{A}^2}{4\gamma\mathbb{B}} - \frac{\mathbb{A}^2}{8\gamma\mathbb{B}} \).
+\end{proof}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+                width=9cm, height=5cm,
+                xlabel={\( \alpha \)}, ylabel={lower bound},
+                xmin=0, xmax=1.05, ymin=-1.2, ymax=1.0,
+                xtick={0, 0.3125, 1}, xticklabels={\( 0 \), \( \alpha^\ast \), \( 1 \)},
+                ytick={0},
+                grid=major, grid style={gray!20},
+            ]
+            \addplot[blue, thick, domain=0:1, samples=60] {4*x - 6.4*x^2};
+            \addplot[gray, dashed, domain=0:0.24] {4*x};
+            \draw[red, dashed] (axis cs:0.3125, -1.2) -- (axis cs:0.3125, 0.625);
+            \node[font=\small, blue, anchor=west] at (axis cs:0.6, 0.3) {\( \frac{\alpha\mathbb{A}}{1-\gamma} - \frac{2\alpha^2\gamma\mathbb{B}}{(1-\gamma)^2} \)};
+            \node[font=\small, gray, anchor=west] at (axis cs:0.25, 0.9) {first-order gain};
+        \end{axis}
+    \end{tikzpicture}
+    \caption{CPI's improvement lower bound is quadratic in \( \alpha \): small steps are safe; a full greedy step (\( \alpha = 1 \)) may be harmful.}
+    \label{fig:cpi-quadratic}
+\end{figure}
+
+\paragraph{How to use it.}
+Knowing \( \mu \), the distribution \( d_{\mu, \rho} \) is fixed; choose \( \nu \) to make \( \mathbb{A} \) large (positive advantage on many visited states), e.g.\ \( \nu \) greedy w.r.t.\ \( Q_\mu \); choose \( \alpha \) small enough that the advantage outweighs the error.
+This led to the \emph{actor} idea (TRPO \( \to \) PPO).
+
+\paragraph{The problem in practice.}
+\( V_\mu \) is an expectation, unknown; we use estimates \( \hat{\mathbb{A}}, \hat{\mathbb{B}} \) with \( \abs{\hat{\mathbb{A}} - \mathbb{A}} \leq \epsilon_A \), \( \abs{\hat{\mathbb{B}} - \mathbb{B}} \leq \epsilon_B \) (sampling error, and function-approximation error):
+\[
+    J_\rho(\mu_\alpha) - J_\rho(\mu) \geq \frac{\alpha}{1-\gamma}(\hat{\mathbb{A}} - \epsilon_A) - \frac{2\alpha^2\gamma}{(1-\gamma)^2}(\hat{\mathbb{B}} + \epsilon_B),
+\]
+so \( \hat{\mathbb{A}} > \epsilon_A \) suffices.
+But \emph{nothing} is guaranteed for function approximation: \( \epsilon_A \) is not controlled, and in some cases the inequality says nothing.
+``RL guarantees'' under FA were open, which is what Chapter~\ref{ch:rpi} addresses.
+
+\section{From mixtures to trust regions: TRPO}
+\index{TRPO}
+
+(Schulman \emph{et al.}, 2015.) Mixture policies are unnatural. Can we work with any \( \nu \) directly?
+What CPI really uses is that \( \mu_\alpha \) is \emph{close} to \( \mu \): with
+\[
+    \dTV(p, q) = \tfrac12 \sum_a \abs{p(a) - q(a)},
+    \qquad
+    \dTV^{\max}(\mu, \nu) = \max_s \dTV(\mu(\cdot \mid s), \nu(\cdot \mid s)),
+\]
+we get \( \dTV(\mu_\alpha(\cdot \mid s), \mu(\cdot \mid s)) = \alpha\, \dTV(\nu(\cdot \mid s), \mu(\cdot \mid s)) \), hence \( \dTV^{\max}(\mu_\alpha, \mu) \leq \alpha \).
+So replace \( \alpha \) by \( \dTV^{\max} \) in the bounds.
+
+By the PDL, \( J_\rho(\nu) = J_\rho(\mu) + \frac{1}{1-\gamma} d_{\nu, \rho}^\top [\Bell_\nu V_\mu - V_\mu] \) exactly; replacing the unknown \( d_\nu \) by \( d_\mu \) gives the \emph{surrogate}
+\begin{equation}
+    \mathcal{L}_\rho^\mu(\nu) = J_\rho(\mu) + \frac{1}{1-\gamma} d_{\mu, \rho}^\top [\Bell_\nu V_\mu - V_\mu],
+    \qquad
+    J_\rho(\nu) - \mathcal{L}_\rho^\mu(\nu) = \frac{1}{1-\gamma}(d_{\nu, \rho} - d_{\mu, \rho})^\top [\Bell_\nu V_\mu - V_\mu].
+\end{equation}
+
+\begin{lemma}{Two ingredients}{trpo-lemmas}
+    Let \( \delta = \dTV^{\max}(\mu, \nu) \) and \( \epsilon = \max_{s, a} \abs{Q_\mu(s, a) - V_\mu(s)} \) (largest advantage).
+    \begin{enumerate}
+        \item \( \norm{d_{\nu, \rho} - d_{\mu, \rho}}_1 \leq \frac{2\gamma\delta}{1-\gamma} \).
+        \item \( \norm{\Bell_\nu V_\mu - V_\mu}_\infty \leq 2\epsilon\delta \).
+    \end{enumerate}
+\end{lemma}
+\begin{proof}
+    (1) As in Lemma~\ref{lem:dshift}: \( d_\nu^\top - d_\mu^\top = \gamma(d_\nu - d_\mu)^\top P_\nu + \gamma d_\mu^\top (P_\nu - P_\mu) \), so \( \norm{d_\nu - d_\mu}_1 \leq \frac{\gamma}{1-\gamma} \norm{d_\mu^\top(P_\nu - P_\mu)}_1 \), and
+    \[
+        \norm{d_\mu^\top(P_\nu - P_\mu)}_1
+        = \sum_{s'} \Big| \sum_s d_\mu(s) \sum_a [\nu(a \mid s) - \mu(a \mid s)] P(s' \mid s, a) \Big|
+        \leq \sum_s d_\mu(s) \norm{\nu(\cdot \mid s) - \mu(\cdot \mid s)}_1 \leq 2\delta.
+    \]
+    (2) Since \( V_\mu(s) = \sum_a \mu(a \mid s) Q_\mu(s, a) \),
+    \( (\Bell_\nu V_\mu - V_\mu)(s) = \sum_a [\nu(a \mid s) - \mu(a \mid s)][Q_\mu(s, a) - V_\mu(s)] \), bounded by \( \norm{\nu(\cdot \mid s) - \mu(\cdot \mid s)}_1 \epsilon \leq 2\delta\epsilon \).
+\end{proof}
+
+\begin{theorem}{TRPO bound}{trpo}
+    \[
+        J_\rho(\nu) \geq \mathcal{L}_\rho^\mu(\nu) - \frac{4\gamma\epsilon}{(1-\gamma)^2}\big[\dTV^{\max}(\mu, \nu)\big]^2
+        \geq J_\rho(\mu) + \frac{1}{1-\gamma} d_{\mu, \rho}^\top [\Bell_\nu V_\mu - V_\mu] - \frac{2\gamma\epsilon}{(1-\gamma)^2}\dKL^{\max}(\mu, \nu).
+    \]
+\end{theorem}
+\begin{proof}
+    H\"older with Lemma~\ref{lem:trpo-lemmas}:
+    \( \abs{J_\rho(\nu) - \mathcal{L}_\rho^\mu(\nu)} \leq \frac{1}{1-\gamma} \cdot \frac{2\gamma\delta}{1-\gamma} \cdot 2\epsilon\delta = \frac{4\gamma\epsilon\delta^2}{(1-\gamma)^2} \).
+    Then Pinsker: \( [\dTV^{\max}(\mu, \nu)]^2 \leq \tfrac12 \dKL^{\max}(\mu, \nu) \) (\( \dKL \) is easier to work with and has a nice interpretation).
+\end{proof}
+
+If the gain in \( \mathcal{L}_\rho^\mu(\nu) \) is not eaten away by the penalty, we have a \emph{guaranteed} improvement for \emph{any} \( \nu \); TRPO maximises the surrogate subject to a KL trust region (and PPO approximates this with clipping).
+
+\paragraph{Estimating the surrogate.}
+\( d_{\mu, \rho}^\top [\Bell_\nu V_\mu - V_\mu] = \sum_s d_{\mu, \rho}(s) \big[\sum_a \nu(a \mid s) Q_\mu(s, a) - V_\mu(s)\big] \).
+From \( s \), run two rollouts \( X_L^{\nu, \mu} \) (first action from \( \nu \), then \( \mu \)) and \( X_L^\mu \) (only \( \mu \)), with \( X_L = \sum_{t < L} \gamma^t r_t \); then \( \E{X_L^{\nu, \mu} - X_L^\mu \given S_0 = s} \approx (\Bell_\nu V_\mu - V_\mu)(s) \), and averaging samples \( \hat{\mathbb{A}}_1, \dots, \hat{\mathbb{A}}_N \) estimates \( \mathbb{A} \).
+This philosophy works where rollouts are cheap (simulators), less so in robotics.

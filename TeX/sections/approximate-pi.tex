@@ -1,0 +1,137 @@
+%% approximate-pi.tex
+
+\chapter{Approximate policy iteration and policy oscillation}
+\chaptermark{Approximate policy iteration}
+\label{ch:api}
+
+\emph{Lectures 22--23.}
+Worse policy evaluation leads to worse policies; errors may come from function approximation and also from sampling (even in model-based settings).
+Can we guarantee \emph{any} sense of improvement?
+
+\section{One step of approximate PI}
+
+\begin{theorem}{One-step guarantee}{api-one-step}
+    Let \( \norm{\hat V_\mu - V_\mu}_\infty \leq \epsilon \) and let \( \mu' \) be greedy w.r.t.\ \( \hat V_\mu \) (\( \Bell \hat V_\mu = \Bell_{\mu'} \hat V_\mu \)).
+    Then
+    \[
+        \Bell_{\mu'} V_\mu \geq V_\mu - 2\gamma\epsilon\one
+        \qquad\text{and}\qquad
+        V_{\mu'} \geq V_\mu - \frac{2\gamma\epsilon}{1-\gamma}\one.
+    \]
+\end{theorem}
+\(V_{\mu'} \geq V_\mu \) is too much to ask; we get it up to an error.
+\begin{proof}
+    From \( -\epsilon\one \leq \hat V_\mu - V_\mu \leq \epsilon\one \) and monotonicity of \( \Bell_{\mu'} \) (with \( P_{\mu'}\one = \one \)):
+    \[
+        \Bell_{\mu'} V_\mu \geq \Bell_{\mu'}(\hat V_\mu - \epsilon\one) = \Bell_{\mu'}\hat V_\mu - \gamma\epsilon\one
+        = \Bell \hat V_\mu - \gamma\epsilon\one
+        \geq \Bell_\mu \hat V_\mu - \gamma\epsilon\one
+        \geq \Bell_\mu V_\mu - 2\gamma\epsilon\one = V_\mu - 2\gamma\epsilon\one.
+    \]
+    Then
+    \( V_{\mu'} - V_\mu = (\Bell_{\mu'} V_{\mu'} - \Bell_{\mu'} V_\mu) + (\Bell_{\mu'} V_\mu - V_\mu) = \gamma P_{\mu'}(V_{\mu'} - V_\mu) + (\Bell_{\mu'} V_\mu - V_\mu) \),
+    so \( (I - \gamma P_{\mu'})(V_{\mu'} - V_\mu) \geq -2\gamma\epsilon\one \).
+    Since \( (I - \gamma P_{\mu'})^{-1} = \sum_t \gamma^t P_{\mu'}^t \) has non-negative entries and row sums \( \frac{1}{1-\gamma} \), the claim follows.
+\end{proof}
+The bound is tight: one can construct an MDP attaining it.
+
+\section{Iterating: the API error bound}
+
+Let \( \mu_k \) be the \( k \)-th API policy, \( \epsilon_k = \norm{\hat V_{\mu_k} - V_{\mu_k}}_\infty \), \( \epsilon = \sup_k \epsilon_k \).
+Note we care about \( V_{\mu_k} \), not the proxy \( \hat V_{\mu_k} \) used for computing.
+
+\begin{theorem}{API bound (Bertsekas \& Tsitsiklis)}{api-bound}
+    \[
+        \norm{V_\ast - V_{\mu_k}}_\infty \leq \gamma^k \norm{V_\ast - V_{\mu_0}}_\infty + \frac{2\gamma\epsilon}{(1-\gamma)^2},
+        \qquad
+        \limsup_{k \to \infty} \norm{V_\ast - V_{\mu_k}}_\infty \leq \frac{2\gamma\epsilon}{(1-\gamma)^2}.
+    \]
+\end{theorem}
+\begin{proof}
+    Relate \( V_\ast - V_{\mu_{k+1}} \) to \( V_\ast - V_{\mu_k} \):
+    \[
+        V_\ast - V_{\mu_{k+1}}
+        = \underbrace{(\Bell V_\ast - \Bell_{\mu_{k+1}} V_{\mu_k})}_{(i)}
+        + \underbrace{(\Bell_{\mu_{k+1}} V_{\mu_k} - \Bell_{\mu_{k+1}} V_{\mu_{k+1}})}_{(ii)}.
+    \]
+    (i): from the proof above, \( \Bell_{\mu_{k+1}} V_{\mu_k} \geq \Bell \hat V_{\mu_k} - \gamma\epsilon\one \geq \Bell V_{\mu_k} - 2\gamma\epsilon\one \), so
+    (i) \( \leq \Bell V_\ast - \Bell V_{\mu_k} + 2\gamma\epsilon\one \leq \gamma\norm{V_\ast - V_{\mu_k}}_\infty \one + 2\gamma\epsilon\one \).
+    (ii) \( = \gamma P_{\mu_{k+1}}(V_{\mu_k} - V_{\mu_{k+1}}) \leq \gamma \cdot \frac{2\gamma\epsilon}{1-\gamma}\one \) by the one-step theorem.
+    Hence, with \( 0 \leq V_\ast - V_{\mu_{k+1}} \),
+    \[
+        \norm{V_\ast - V_{\mu_{k+1}}}_\infty \leq \gamma \norm{V_\ast - V_{\mu_k}}_\infty + 2\gamma\epsilon\Big(1 + \frac{\gamma}{1-\gamma}\Big)
+        = \gamma \norm{V_\ast - V_{\mu_k}}_\infty + \frac{2\gamma\epsilon}{1-\gamma}.
+    \]
+    Unrolling, \( \norm{V_\ast - V_{\mu_k}}_\infty \leq \gamma^k \norm{V_\ast - V_{\mu_0}}_\infty + \frac{2\gamma\epsilon}{1-\gamma}\sum_{j<k}\gamma^j \).
+\end{proof}
+
+The bound is tight in the worst case (Scherrer).
+Note the \( \limsup \): the limit may not exist, and essentially \emph{any} behaviour within the band is possible: \textbf{policy oscillation}.
+
+\section{Policy oscillation}
+\index{policy oscillation}
+
+In \emph{tabular} PI, \( V_{\mu'} \geq V_\mu \), with strict improvement at some state unless optimal; so \( V_{\mu_k} \) increases and stops, no oscillation.
+In practice, practitioners checkpoint training and pick a policy using domain knowledge; one may waste training time without knowing when to stop.
+(SGD at least guarantees that later loss values are better than initial ones; here we have no such guarantee.)
+
+\begin{example}{API oscillates between an optimal and a sub-optimal policy}{oscillation}
+    Three states \( \set{0, 1, 2} \), actions \( \set{a, b} \), \( \gamma = 0.9 \),
+    \[
+        P_a = \begin{bmatrix} 0.5 & 0.2 & 0.3 \\ 0.3 & 0.6 & 0.1 \\ 0.1 & 0.1 & 0.8 \end{bmatrix},
+        \quad
+        r_a = \begin{bmatrix} 2.6 \\ 0.5 \\ -0.7 \end{bmatrix},
+        \qquad
+        P_b = \begin{bmatrix} 0.3 & 0.1 & 0.6 \\ 0.1 & 0.5 & 0.4 \\ 0.1 & 0.7 & 0.2 \end{bmatrix},
+        \quad
+        r_b = \begin{bmatrix} 0.8 \\ 0 \\ -0.6 \end{bmatrix},
+    \]
+    \[
+        \Phi = \begin{bmatrix} 1 & -0.5 \\ 1 & 0.3 \\ 1 & -0.8 \end{bmatrix}.
+    \]
+    PE solves the PBE \( \Pi_{D_\mu} \Bell_\mu \Phi\theta = \Phi\theta \) with \( D_\mu \) the stationary distribution of \( P_\mu \); PU is greedy w.r.t.\ \( \hat V_\mu = \Phi\theta \).
+    \begin{center}
+        \renewcommand{\arraystretch}{1.15}
+        \begin{tabular}{@{}cccccc@{}}
+            \toprule
+            \( k \) & \( \mu_k \) & \( d_{\mu_k} \) & \( \hat V_{\mu_k} \) & \( V_{\mu_k} \) & greedy w.r.t.\ \( \hat V_{\mu_k} \) \\
+            \midrule
+            0 & \( (a, a, a) \) & \( (0.25, 0.25, 0.5) \) & \( (4.16, 5.60, 3.62) \) & \( (7.53, 5.86, 1.80) \) & \( (a, a, b) \) \\
+            1 & \( (a, a, b) \) & \( (0.33, 0.49, 0.18) \) & \( (10.07, 9.62, 10.23) \) & \( (11.66, 9.46, 7.82) \) & \( (a, a, a) \) \\
+            2 & \( (a, a, a) \) & \multicolumn{4}{c}{\dots repeats forever} \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+    \( (a, a, b) \) is in fact \emph{optimal} among all 8 deterministic policies (\( V_\ast = V_{(a,a,b)} \)), yet API ``doubts itself'' after reaching it and goes back to \( \mu_2 = \mu_0 \).
+    (All numbers re-computed exactly; \( \epsilon_0 = \norm{\hat V_{\mu_0} - V_{\mu_0}}_\infty \approx 3.4 \).)
+    \( \hat V_{\mu_k} \) may converge while \( V_{\mu_k} \) does not.
+    If we had \( V_{\mu_k} \) we would just do PI; we do not, and API goes greedy on \( \hat V_{\mu_k} \).
+\end{example}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+                width=11cm, height=5cm,
+                xlabel={iteration \( k \)}, ylabel={\( \rho^\top V \) (uniform \( \rho \))},
+                xmin=-0.3, xmax=8.3, ymin=3, ymax=11,
+                legend pos=outer north east, legend cell align=left,
+                grid=major, grid style={gray!20},
+            ]
+            \addplot[blue, thick, mark=*] coordinates {(0,5.063) (1,9.647) (2,5.063) (3,9.647) (4,5.063) (5,9.647) (6,5.063) (7,9.647) (8,5.063)};
+            \addlegendentry{true \( \rho^\top V_{\mu_k} \)}
+            \addplot[red, dashed, thick, mark=square*] coordinates {(0,4.460) (1,9.973) (2,4.460) (3,9.973) (4,4.460) (5,9.973) (6,4.460) (7,9.973) (8,4.460)};
+            \addlegendentry{estimate \( \rho^\top \hat V_{\mu_k} \)}
+            \addplot[green!50!black, thick, domain=-0.3:8.3] {9.647};
+            \addlegendentry{\( \rho^\top V_\ast \)}
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Policy oscillation in Example~\ref{ex:oscillation}: API alternates between \( (a,a,a) \) and the optimal \( (a,a,b) \).}
+    \label{fig:oscillation}
+\end{figure}
+
+\begin{remark}[Related phenomena]
+    Over-estimation bias of max-based targets (Thrun \& Schwartz) motivates Double Q-learning and related fixes; see also ``Does DQN learn?'' (Gopalan \& Thoppe, IEEE TAC).
+    DQN is not ``bad'', but it may not always be good.
+    One response is to stop being greedy: \emph{conservative} policy iteration (next chapter).
+\end{remark}

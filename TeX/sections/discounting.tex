@@ -1,0 +1,114 @@
+%% discounting.tex
+
+\chapter{Beyond exponential discounting}
+\label{ch:discounting}
+
+\emph{Lectures 8--9.} Exponential discounting is mathematically convenient, but it cannot model a basic feature of human behaviour: \emph{preference reversal} (present bias).
+Reference: S.~Dhami, \emph{The Foundations of Behavioral Economic Analysis}.
+
+\section{General discount functions}
+
+\begin{definition}{Discount function}{discount}
+    A discount function is \( D : \mathbb{Z}_{\geq 0} \to (0, 1] \) with \( D(0) = 1 \).
+    \( D(t) \) is the value the agent assigns \emph{at time 0} to a unit reward received at time \( t \).
+    The objective is \( \E^{\pi}{\sum_{t \geq 0} D(t)\, r(S_t, A_t)} \).
+    Exponential discounting is \( D(t) = \gamma^t \).
+\end{definition}
+
+\section{A thought experiment: preference reversal}
+\index{preference reversal}
+
+Consider four deterministic reward streams (rewards = e.g.\ hours of phone scrolling):
+\begin{align*}
+    R^{(1)} &= (1, 0, 0, \dots), & R^{(2)} &= (0, 2, 0, \dots), \\
+    R^{(3)} &= (0, \dots, 0, \underset{k}{1}, 0, 0, \dots), & R^{(4)} &= (0, \dots, 0, 0, \underset{k+1}{2}, 0, \dots).
+\end{align*}
+A typical human prefers \( R^{(1)} \succ R^{(2)} \) (take 1 now rather than 2 tomorrow) but \( R^{(4)} \succ R^{(3)} \) (if both are far away, wait one extra day for double).
+Example: ``Exercise today?'' --- no. ``Exercise one week from today (asked today)?'' --- yes, yes, yes.
+
+Under a discount function \( D \) these preferences mean
+\[
+    D(0) > 2 D(1)
+    \quad\text{and}\quad
+    D(k) < 2 D(k+1)
+    \qquad\Longleftrightarrow\qquad
+    \frac{D(1)}{D(0)} < \frac12 < \frac{D(k+1)}{D(k)}.
+\]
+\begin{itemize}
+    \item \textbf{Exponential}: \( D(t+1)/D(t) = \gamma \) for all \( t \), so we would need \( \gamma < \tfrac12 < \gamma \): impossible.
+    \emph{Exponential discounting cannot capture preference reversal.}
+    \item \textbf{Hyperbolic}: \( D(t) = \frac{1}{1 + \eta t} \).
+    Then \( \frac{D(1)}{D(0)} = \frac{1}{1 + \eta} < \frac12 \) iff \( \eta > 1 \), while
+    \[
+        \frac{D(k+1)}{D(k)} = \frac{1 + \eta k}{1 + \eta(k+1)} = 1 - \frac{\eta}{1 + \eta(k+1)} \xrightarrow{k \to \infty} 1,
+    \]
+    so preference reversal is captured for \( k \) large.
+\end{itemize}
+The \( \tfrac12 \) is just a placeholder indicating where the reversal occurs.
+A good model should both capture behaviour \emph{and} be mathematically tractable: exponential has the second, hyperbolic the first.
+
+\section{What makes exponential discounting special}
+
+The Bellman relation rests on the self-similarity
+\[
+    \sum_{t \geq 0} \gamma^t r(S_t, A_t) = r(S_0, A_0) + \gamma \sum_{t \geq 1} \gamma^{t-1} r(S_t, A_t):
+\]
+the problem from time 1 onwards is \emph{the same problem} (Markov + stationarity, a kind of memorylessness).
+
+\begin{proposition}{Memorylessness characterises exponential discounting}{memoryless}
+    If \( \frac{D(t+h)}{D(t)} = D(h) \) for all \( t, h \geq 0 \) (the continuation problem equals the original problem), then \( D(t) = \delta^t \) with \( \delta = D(1) \).
+\end{proposition}
+\begin{proof}
+    With \( h = 1 \): \( D(t+1) = D(1) D(t) \), so \( D(2) = D(1)^2 \), \( D(3) = D(1) D(2) = D(1)^3 \), and inductively \( D(t) = D(1)^t \).
+\end{proof}
+
+\begin{definition}{Quasi-hyperbolic (\( \beta\delta \)) discounting}{qh}
+    (Phelps \& Pollak, 1968.)
+    For \( \sigma, \gamma \in (0, 1) \),
+    \[
+        D(t) = \begin{cases} 1, & t = 0, \\ \sigma \gamma^t, & t \geq 1, \end{cases}
+        \qquad\text{i.e.}\qquad
+        1, \ \sigma\gamma, \ \sigma\gamma^2, \ \sigma\gamma^3, \dots
+    \]
+    \( \gamma \) models \emph{long-term} impatience and \( \sigma \) \emph{short-term} impatience (a sharp drop after \( t = 0 \)).
+    It captures preference reversal iff \( \sigma\gamma < \tfrac12 < \gamma \).
+\end{definition}
+
+Only \emph{relative} values matter, so \( (1, \sigma\gamma, \sigma\gamma^2, \dots) \) is equivalent to \( (\sigma', \gamma, \gamma^2, \dots) \) with \( \sigma' = 1/\sigma \): neither exponential nor hyperbolic, ``quasi-exponential'', aiming for the best of both worlds.
+It keeps most of the nice maths:
+\begin{equation}
+    \sum_{t \geq 0} D(t) r(S_t, A_t) = r(S_0, A_0) + \sigma\gamma \sum_{t \geq 1} \gamma^{t-1} r(S_t, A_t),
+    \label{eq:qh-decomp}
+\end{equation}
+and the tail is an \emph{exponentially} discounted problem.
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+                width=11cm, height=6cm,
+                xlabel={\( t \)}, ylabel={\( D(t) \)},
+                xmin=-0.3, xmax=10.3, ymin=0, ymax=1.08,
+                legend style={at={(0.98,0.98)}, anchor=north east, font=\small}, legend cell align=left,
+                grid=major, grid style={gray!20},
+            ]
+            \addplot[blue, thick, mark=*, mark size=1.5pt, samples at={0,...,10}] {0.8^x};
+            \addlegendentry{exponential \( 0.8^t \)}
+            \addplot[orange!80!black, thick, mark=square*, mark size=1.5pt, samples at={0,...,10}] {1/(1 + 1.5*x)};
+            \addlegendentry{hyperbolic \( 1/(1 + 1.5t) \)}
+            \addplot[green!50!black, thick, mark=triangle*, mark size=2pt, samples at={1,...,10}] {0.45*0.9^x};
+            \addlegendentry{quasi-hyperbolic \( \sigma = 0.45, \gamma = 0.9 \)}
+            \addplot[green!50!black, only marks, mark=triangle*, mark size=2pt, forget plot] coordinates {(0, 1)};
+            \draw[green!50!black, dashed] (axis cs:0, 1) -- (axis cs:1, 0.405);
+            \node[font=\small, anchor=west] at (axis cs:1.3, 0.47) {sharp drop: \( D(1)/D(0) = \sigma\gamma < \tfrac12 \)};
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Three discount functions. Exponential has a constant ratio \( D(t+1)/D(t) \); hyperbolic and QH have a small ratio early and a large one later (present bias).}
+    \label{fig:discount}
+\end{figure}
+
+\begin{remark}
+    Exponential discounting does not capture present bias; hyperbolic does but is intractable.
+    QH discounting is a two-parameter compromise.
+    ``Boiling problems down to their essence, then using mathematical machinery'' --- the lesson from this chapter.
+\end{remark}

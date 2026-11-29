@@ -1,0 +1,365 @@
+%% reliable-pi.tex
+
+\chapter{Reliable policy iteration}
+\label{ch:rpi}
+
+\emph{Lectures 26--27 (the two classes on RPI).}
+Reconstructed from Eshwar, Thoppe, Barua, Gopalan \& Dalal, \emph{Monotone and Conservative Policy Iteration Beyond the Tabular Case} (AISTATS 2026) \cite{eshwar2026monotone}, and the companion robustness study \cite{eshwar2025rpi}.
+
+\section{The gap RPI addresses}
+
+Textbook PI (Howard, 1960) is the foundation of every actor--critic method, but it has no function-approximation (FA) variant that keeps its guarantees:
+\begin{itemize}
+    \item with FA, even with a known model or infinite data, evaluation errors corrupt the updates: divergence, oscillation (Chapter~\ref{ch:api}), convergence to bad (even the worst) policies;
+    \item CPI and Safe PI (Metelli \emph{et al.}, 2021) have per-step improvement guarantees only if \( Q_\mu \) is known accurately at essentially \emph{every} \( (s, a) \);
+    \item yet TRPO and PPO are derived from tabular CPI and deployed with neural networks.
+\end{itemize}
+Existing FA evaluation rules all try to make \( f \approx Q_\mu \): minimise projection error (TD(1)), solve the PBE (LSPI, TD(\( \lambda \))), minimise Bellman residual, or Bellman backup error (FQI, DQN, AMPI-Q).
+To paraphrase Bertsekas (2011), they presume that a more accurate value approximation yields a better policy: plausible but far from self-evident.
+
+\begin{remark}[Two questions]
+    (i) Can FA variants of PI be built \emph{without losing value-estimate monotonicity}?
+    (ii) Can FA variants of CPI be designed \emph{retaining per-step improvement guarantees}?
+    RPI and CRPI answer both affirmatively, for an \emph{arbitrary} (closed) function class.
+\end{remark}
+
+\section{Warm-up: tabular PI as a constrained optimisation}
+
+This was posed in Lecture 21 (question 3); it is RPI with \( \cF = \R^{\abs{\cS}\abs{\cA}} \).
+
+\begin{example}{PI via Bellman inequalities}{pi-lp}
+    Suppose \( q_0 \leq \Bell q_0 \) and \( \mu_0 \in \greedy(q_0) \) is deterministic.
+    Given \( (\mu_n, q_n) \), let
+    \[
+        q_{n+1} \in \argmax_{q} \sum_{s, a} q(s, a)
+        \quad\text{s.t.}\quad q_n \leq q \leq \Bell_{\mu_n} q,
+        \qquad
+        \mu_{n+1} \in \greedy(q_{n+1}).
+    \]
+    Show (a) \( q_{n+1} = Q_{\mu_n} \); (b) \( q_n \leq q_{n+1} \leq Q_\ast \); (c) \( q_n \to Q_\ast \).
+\end{example}
+\begin{proof}[Solution]
+    \emph{Feasibility of \( Q_{\mu_n} \)}: for \( n = 0 \), \( q_0 \leq \Bell q_0 = \Bell_{\mu_0} q_0 \) (greedy), so by the workhorse claim \( q_0 \leq Q_{\mu_0} \); and \( Q_{\mu_0} = \Bell_{\mu_0} Q_{\mu_0} \).
+    So \( Q_{\mu_n} \) satisfies both constraints.
+    \emph{Every feasible \( q \) is below \( Q_{\mu_n} \)}: \( q \leq \Bell_{\mu_n} q \Rightarrow q \leq Q_{\mu_n} \).
+    Hence the feasible set is \( \subseteq \set{q : q_n \leq q \leq Q_{\mu_n}} \) and contains its top corner; maximising \( \sum_{s,a} q(s, a) \) picks it uniquely: \( q_{n+1} = Q_{\mu_n} \).
+    This is exactly PI's evaluation, and the greedy step is PI's improvement; induction keeps \( q_{n+1} \leq \Bell q_{n+1} \) (by policy improvement), so (a) holds for all \( n \), (b) is PI's monotonicity with \( Q_{\mu_n} \leq Q_\ast \), and (c) is convergence of PI.
+\end{proof}
+
+The objective \( \sum_{s,a} q(s, a) = \norm{q - q_n}_1 + \text{const} \) on the feasible set.
+\emph{Key idea}: the constraint \( q \leq \Bell_{\mu} q \) certifies \( q \leq Q_\mu \) \emph{without knowing \( Q_\mu \)}, and it is linear in \( q \).
+Now restrict \( q \) to a function class.
+
+\section{The RPI algorithm}
+\index{reliable policy iteration}
+
+Setting: finite MDP \( (\cS, \cA, P, r, \gamma) \), \( Q \)-functions as vectors in \( \R^{SA} \); \( \cF \subseteq \R^{SA} \) a given FA class.
+
+\begin{algo}{Reliable Policy Iteration (RPI)}{rpi}
+    \textbf{Input:} \( \cF \), policy \( \mu_0 \), \( f_0 \in \cF \) with \( \Bell_{\mu_0} f_0 \geq f_0 \), a norm \( \norm{\cdot} \).
+    \\
+    For \( k = 0, 1, 2, \dots \):
+    \begin{align}
+        \textbf{PE:}\quad & f_{k+1} \in \argmax_{f \in \cF} \norm{f - f_k}
+        \quad\text{s.t.}\quad \Bell_{\mu_k} f \geq f \geq f_k,
+        \label{eq:rpi-pe}
+        \\
+        \textbf{PU:}\quad & \mu_{k+1} \in \set{\mu : \mu \text{ deterministic, greedy w.r.t.\ } f_{k+1}}.
+    \end{align}
+\end{algo}
+
+Rather than seeking \( f \approx Q_{\mu_k} \), or minimising projected-Bellman error, RPI picks the \( f \in \cF \) \emph{farthest} from \( f_k \) subject to the one-sided Bellman inequality: the tightest in-class certified lower bound on \( Q_{\mu_k} \) that also dominates \( f_k \).
+The PU step is the standard greedy one.
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[scale=1.0]
+        \draw[-{Stealth}] (-0.3, 0) -- (7, 0) node[right, font=\small] {\( (s, a)_1 \)};
+        \draw[-{Stealth}] (0, -0.3) -- (0, 5.2) node[above, font=\small] {\( (s, a)_2 \)};
+        \fill[green!8] (1.2, 1.0) rectangle (5.6, 4.4);
+        \draw[green!50!black, thick] (1.2, 1.0) rectangle (5.6, 4.4);
+        \fill (1.2, 1.0) circle (2pt) node[below left, font=\small] {\( f_k \)};
+        \fill (5.6, 4.4) circle (2pt) node[above right, font=\small] {\( Q_{\mu_k} \)};
+        \fill[pattern=north east lines, pattern color=blue!40] (1.2, 1.0) -- (3.6, 1.0) -- (5.0, 3.0) -- (2.6, 3.8) -- (1.2, 2.2) -- cycle;
+        \draw[blue!60!black] (1.2, 1.0) -- (3.6, 1.0) -- (5.0, 3.0) -- (2.6, 3.8) -- (1.2, 2.2) -- cycle;
+        \node[font=\small, blue!60!black, align=center, fill=white, inner sep=1pt] at (3.55, 1.45) {\( \Bell_{\mu_k} f \geq f \geq f_k \)};
+        \draw[red, very thick] (0.4, 0.52) -- (6.6, 4.24);
+        \node[font=\small, red, anchor=west] at (6.6, 4.24) {\( \cF \)};
+        \fill[red] (4.7, 3.1) circle (2.2pt);
+        \node[font=\small, red, anchor=north west, fill=white, inner sep=1pt] at (4.8, 3.0) {\( f_{k+1} \)};
+        \node[font=\small, align=left, anchor=west] at (7.6, 2.6) {
+            Feasible set \( \subseteq \) order interval \( [f_k, Q_{\mu_k}] \)\\
+            (green), since \( \Bell_{\mu_k} f \geq f \Rightarrow f \leq Q_{\mu_k} \).\\[3pt]
+            RPI moves as far as possible along \( \cF \)\\
+            while staying certified: \( f_{k+1} \leq Q_{\mu_k} \).\\[3pt]
+            Tabular (\( \cF = \R^{SA} \)): \( f_{k+1} = Q_{\mu_k} \).
+        };
+    \end{tikzpicture}
+    \caption{Geometry of RPI's policy-evaluation step (cartoon in two coordinates).}
+    \label{fig:rpi-geometry}
+\end{figure}
+
+\section{Guarantees of RPI}
+
+For vectors, \( Q \geq_p Q' \) means \( Q \geq Q' \) with \emph{equality in at least one coordinate}.
+
+\begin{lemma}{Certified lower bound (Claim A.1)}{certified}
+    For any policy \( \mu \) and \( f \in \R^{SA} \): \( \Bell_\mu f \geq f \Rightarrow Q_\mu \geq f \).
+\end{lemma}
+\begin{proof}
+    Monotonicity of \( \Bell_\mu \) gives \( \Bell_\mu^m f \geq \dots \geq \Bell_\mu f \geq f \); and \( Q_\mu = \lim_m \Bell_\mu^m f \).
+\end{proof}
+(The converse fails: \( f \leq Q_\mu \) does not imply \( \Bell_\mu f \geq f \).)
+
+\begin{theorem}{RPI with general FA}{rpi-main}
+    Let \( \cF \subseteq \R^{SA} \) be closed and \( \Bell_{\mu_0} f_0 \geq f_0 \). Then:
+    \begin{enumerate}
+        \item \emph{Feasibility}: for every \( k \), \( f_k \) satisfies the constraints of \eqref{eq:rpi-pe}; hence a solution always exists.
+        \item \emph{Monotone, certified}: \( (f_k) \) is non-decreasing and \( Q_{\mu_k} \geq f_k \) for all \( k \).
+        \item \emph{Convergence}: \( f_\infty = \lim_k f_k \) exists and \( \Bell_{\mu_\infty} f_\infty = \Bell f_\infty \geq f_\infty \) for any \( \mu_\infty \in \greedy(f_\infty) \); moreover
+        \[
+            \norm{Q_{\mu_\infty} - Q_\ast}_\infty \leq \frac{\norm{\Bell f_\infty - f_\infty}_\infty}{1-\gamma} = \frac{\norm{\Bell_{\mu_\infty} f_\infty - f_\infty}_\infty}{1-\gamma}.
+        \]
+        \item \emph{Partial Bellman optimality}: suppose \( \norm{\cdot} \) is strictly monotone (\( Q \geq Q' \geq 0 \), \( Q \neq Q' \Rightarrow \norm{Q} > \norm{Q'} \)) and \( \cF \) has \emph{room to improve} at \( f_\infty \) (there is \( \delta_0 > 0 \) such that for all \( 0 < \delta \leq \delta_0 \) some \( f \in \cF \) has \( \norm{f - f_\infty} < \delta \) and \( f > f_\infty \) coordinate-wise).
+        Then \( \Bell_{\mu_\infty} f_\infty = \Bell f_\infty \geq_p f_\infty \).
+    \end{enumerate}
+\end{theorem}
+\begin{proof}
+    \emph{(1) Feasibility}, by induction.
+    \( k = 0 \): given.
+    If \( f_k \) is feasible, Lemma~\ref{lem:certified} gives
+    \[
+        \set{f \in \cF : \Bell_{\mu_k} f \geq f \geq f_k} \subseteq \cF \cap \set{f : Q_{\mu_k} \geq f \geq f_k}:
+    \]
+    closed (\( \cF \) closed, \( \Bell_{\mu_k} \) continuous) and bounded, hence compact, and non-empty (contains \( f_k \)).
+    A continuous objective attains its max, so \( f_{k+1} \) exists and \( \Bell_{\mu_k} f_{k+1} \geq f_{k+1} \geq f_k \).
+    Since \( \mu_{k+1} \) is greedy w.r.t.\ \( f_{k+1} \),
+    \begin{equation}
+        \Bell_{\mu_{k+1}} f_{k+1} = \Bell f_{k+1} \geq \Bell_{\mu_k} f_{k+1} \geq f_{k+1},
+        \label{eq:rpi-feas}
+    \end{equation}
+    so \( f_{k+1} \) is feasible at iteration \( k + 1 \).
+
+    \emph{(2)} \( f_{k+1} \geq f_k \) is a constraint; \( \Bell_{\mu_k} f_k \geq f_k \) and Lemma~\ref{lem:certified} give \( Q_{\mu_k} \geq f_k \).
+
+    \emph{(3)} \( f_k \leq Q_{\mu_k} \leq Q_\ast \): monotone and bounded, so \( f_\infty \) exists.
+    Also \( \Bell_{\mu_k} f_{k+1} \geq \Bell_{\mu_k} f_k \) and \eqref{eq:rpi-feas} show \( (\Bell_{\mu_k} f_k)_k \) is monotone, hence convergent. Then
+    \[
+        \Bell_{\mu_\infty} f_\infty = \Bell f_\infty = \lim_k \Bell f_k \geq \lim_k \Bell_{\mu_k} f_k \geq \lim_k f_k = f_\infty,
+    \]
+    by greediness of \( \mu_\infty \), continuity of \( \Bell \), \( \Bell \geq \Bell_{\mu_k} \), and feasibility.
+    Next, \( \Bell Q_\ast = Q_\ast \) and contraction give
+    \( \norm{f_\infty - Q_\ast}_\infty \leq \norm{\Bell f_\infty - f_\infty}_\infty + \gamma\norm{f_\infty - Q_\ast}_\infty \), i.e.\ \( \norm{f_\infty - Q_\ast}_\infty \leq \frac{\norm{\Bell f_\infty - f_\infty}_\infty}{1-\gamma} \).
+    Since \( \Bell_{\mu_\infty} f_\infty \geq f_\infty \), Lemma~\ref{lem:certified} gives \( f_\infty \leq Q_{\mu_\infty} \leq Q_\ast \), hence \( \norm{Q_\ast - Q_{\mu_\infty}}_\infty \leq \norm{Q_\ast - f_\infty}_\infty \).
+
+    \emph{(4)} Finitely many deterministic policies, so some \( \mu \) occurs infinitely often: \( \mu_{k_n} = \mu \).
+    At those indices \( \Bell f_{k_n} = \Bell_\mu f_{k_n} \geq f_{k_n} \); by continuity \( \Bell f_\infty = \Bell_\mu f_\infty \geq f_\infty \).
+    Suppose the inequality were strict in \emph{every} coordinate; let \( \eta = \min_{s,a} (\Bell_\mu f_\infty - f_\infty)(s, a) > 0 \).
+    By continuity of \( \Bell_\mu \) there is \( \delta \) such that \( \norm{f - f_\infty} \leq \delta \Rightarrow \norm{\Bell_\mu f - \Bell_\mu f_\infty}_\infty < \eta/2 \); room to improve gives such an \( f \in \cF \) with \( f > f_\infty \) and (shrinking \( \delta \)) \( \norm{f - f_\infty}_\infty < \eta/2 \), hence \( \Bell_\mu f > f \).
+    Then at any \( k_n \), this \( f \) is feasible (\( f > f_\infty \geq f_{k_n} \)) and, by strict monotonicity of the norm, farther from \( f_{k_n} \) than anything \( \leq f_\infty \); so \( f_{k_n + 1} \not\leq f_\infty \), contradicting \( f_{k_n+1} \leq f_\infty \).
+\end{proof}
+
+\begin{proposition}{RPI generalises PI}{rpi-pi}
+    If \( \cF = \R^{SA} \), \( \Bell_{\mu_0} f_0 \geq f_0 \), and \( \norm{\cdot} \) is strictly monotone, then \( f_{k+1} = Q_{\mu_k} \) for all \( k \), \( f_\infty = Q_\ast \), and \( \mu_\infty \) is optimal.
+\end{proposition}
+\begin{proof}
+    Every feasible \( f \) has \( Q_{\mu_k} - f_k \geq f - f_k \geq 0 \) (Lemma~\ref{lem:certified}), and \( Q_{\mu_k} \in \cF \) is feasible; strict monotonicity gives \( \norm{Q_{\mu_k} - f_k} > \norm{f - f_k} \) unless \( f = Q_{\mu_k} \).
+    So RPI is PI, which converges to \( Q_\ast \).
+\end{proof}
+
+\begin{proposition}{Projection view under weighted \( \ell_1 \)}{rpi-proj}
+    If \( \norm{f}_{w,1} = \sum_{s,a} w(s, a)\abs{f(s, a)} \) with \( w > 0 \), then
+    \[
+        f_{k+1} \in \argmin_{f \in \cF :\ \Bell_{\mu_k} f \geq f \geq f_k} \norm{f - Q_{\mu_k}}_{w,1}.
+    \]
+\end{proposition}
+\begin{proof}
+    On the feasible set \( Q_{\mu_k} \geq f \geq f_k \), so all absolute values open with a known sign:
+    \( \norm{f - f_k}_{w,1} = \sum w(f - Q_{\mu_k}) + \sum w(Q_{\mu_k} - f_k) = -\norm{Q_{\mu_k} - f}_{w,1} + \norm{Q_{\mu_k} - f_k}_{w,1} \),
+    and the last term does not depend on \( f \).
+\end{proof}
+
+\begin{examtip}[RPI with linear FA is a linear program]
+    With \( \cF = \set{\Phi\theta} \) and \( \norm{\cdot}_{w,1} \), the constraints \( \Bell_{\mu_k}\Phi\theta = r + \gamma P_{\mu_k}\Phi\theta \geq \Phi\theta \geq f_k \) are linear in \( \theta \), and on the feasible set the objective is \( w^\top(\Phi\theta - f_k) \), linear.
+    So each PE step is an LP:
+    \( \max_\theta\, w^\top\Phi\theta \) s.t.\ \( (I - \gamma P_{\mu_k})\Phi\theta \leq r \), \( \Phi\theta \geq f_k \).
+    (The paper solves these with CVXPY/Gurobi.)
+\end{examtip}
+
+\paragraph{What the theorem says.}
+\begin{enumerate}
+    \item \textbf{Monotonic reliability under FA}: \( (f_k) \) is coordinate-wise non-decreasing and lower-bounds \( Q_{\mu_k} \).
+    Even if the policy degrades (\( Q_{\mu_k} \) decreases), it never drops below \( f_k \), which never decreases.
+    First FA variant of PI with a monotone-improvement guarantee for its value estimates.
+    \item \textbf{Convergence to Bellman-consistent points}: \( f_\infty \) partially satisfies the \emph{unprojected} Bellman (optimality) equations.
+    Multiple such points may exist (a fundamental limitation of FA), but projection-based schemes target projected surrogates and can oscillate between poor policies.
+    \item \textbf{Geometry}: under weighted \( \ell_1 \), PE projects \( Q_{\mu_k} \) onto the Bellman-constrained set, rather than onto all of \( \cF \).
+\end{enumerate}
+
+\section{Stagnation versus degradation: a worked example}
+
+\begin{example}{Three-state MDP (Appendix G of \cite{eshwar2026monotone})}{stagnation}
+    \( \gamma = 0.9 \), \( \nu = (\tfrac12, \tfrac12, 0) \) on states \( \set{1, 2, 3} \).
+    In states 1, 2: \emph{stay} (reward \( -1 \), self-loop) or \emph{jump} (reward \( -2 \), to state 3); state 3: \emph{absorb} (reward \( -10 \), self-loop).
+    \( \pi_0 \) = stay, \( \pi_1 \) = jump in states 1, 2.
+    Coordinates ordered \( (1,\text{stay}), (1,\text{jump}), (2,\text{stay}), (2,\text{jump}), (3,\text{absorb}) \):
+    \begin{align*}
+        Q_{\pi_0} &= (-10, -92, -10, -92, -100), & J_\nu(\pi_0) &= -10, \\
+        Q_{\pi_1} &= (-83.8, -92, -83.8, -92, -100), & J_\nu(\pi_1) &= -92.
+    \end{align*}
+    (\( Q(3, \text{absorb}) = -10/(1 - 0.9) = -100 \); \( Q(s, \text{jump}) = -2 + 0.9(-100) = -92 \); \( Q_{\pi_0}(s, \text{stay}) = -1/(0.1) = -10 \); \( Q_{\pi_1}(s, \text{stay}) = -1 + 0.9(-92) \).)
+
+    Function class (stay-values and jump/absorb-values are tied):
+    \[
+        \cF = \set{f(p) = (p,\ 2p + 15,\ p,\ 2p + 15,\ 2p + 15) : p \in \R}.
+    \]
+
+
+    \textbf{Projected (TD-style) evaluation of \( \pi_0 \)} fits only visited pairs \( (s, \text{stay}) \):
+    \( \min_p (p - (-1 + 0.9p))^2 = (0.1p + 1)^2 \Rightarrow p = -10 \), \( f(-10) = (-10, -5, -10, -5, -5) \).
+    Exact on stay, but \( \hat Q(s, \text{jump}) = -5 \) versus the truth \( -92 \): jump is grossly over-estimated, greedy picks \( \pi_1 \), and \( J \) drops from \( -10 \) to \( -92 \). \textbf{Degradation.}
+
+
+    \textbf{RPI} from \( f_0 = f(-57.5) \):
+    \[
+        f_0 = (-57.5, -100, -57.5, -100, -100),
+        \qquad
+        \Bell_{\pi_0} f_0 = (-52.75, -92, -52.75, -92, -100) \geq f_0
+    \]
+    (feasible), and greedy w.r.t.\ \( f_0 \) is \( \pi_0 \) (correct ranking).
+    The absorbing coordinate requires \( -10 + 0.9(2p + 15) \geq 2p + 15 \iff p \leq -57.5 \), while \( f \geq f_0 \) requires \( p \geq -57.5 \).
+    So the feasible set is \( \set{f_0} \): \( f_1 = f_0 \), the policy stays \( \pi_0 \). \textbf{Stagnation}, not degradation.
+\end{example}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+            st/.style={draw, circle, minimum size=8mm, fill=green!10},
+            arr/.style={-{Stealth[length=2mm]}},
+        ]
+        \node[st] (s1) at (0, 0) {1};
+        \node[st] (s2) at (4, 0) {2};
+        \node[st] (s3) at (2, -2.2) {3};
+        \draw[arr] (s1) edge[loop above] node[font=\small] {stay, \( -1 \)} (s1);
+        \draw[arr] (s2) edge[loop above] node[font=\small] {stay, \( -1 \)} (s2);
+        \draw[arr] (s1) -- node[left, font=\small] {jump, \( -2 \)} (s3);
+        \draw[arr] (s2) -- node[right, font=\small] {jump, \( -2 \)} (s3);
+        \draw[arr] (s3) edge[loop below] node[font=\small] {absorb, \( -10 \)} (s3);
+    \end{tikzpicture}
+    \caption{The MDP of Example~\ref{ex:stagnation}.}
+    \label{fig:stagnation-mdp}
+\end{figure}
+
+\begin{remark}[Takeaway]
+    When \( \cF \) represents critical pairs poorly, unconstrained projection can be arbitrarily optimistic and degrade the policy.
+    RPI enforces certified lower bounds and may stagnate when no improving direction exists; this is a consequence of reliability, and it prevents harmful updates.
+    Intermediate RPI policies may still degrade in true value, but \( f_k \leq Q_{\mu_k} \) always, so the estimates never over-promise.
+\end{remark}
+
+\section{Conservative RPI (CRPI)}
+
+CRPI keeps RPI's PE and replaces the greedy PU with a CPI-style mixture:
+\begin{equation}
+    \bar\mu_k \in \greedy(f_{k+1}),
+    \qquad
+    \mu_{k+1} = \alpha_k \bar\mu_k + (1 - \alpha_k)\mu_k,
+    \qquad
+    \alpha_k = \min\set{1, \alpha^\ast(f_{k+1}; \mu_k, \bar\mu_k)}.
+\end{equation}
+\paragraph{Notation} (state--action form).
+\( P_\mu \in \R^{SA \times SA} \), \( P_\mu((s,a),(s',a')) = P(s' \mid s, a)\mu(a' \mid s') \); \( \nu \) an initial distribution on \( \cS \times \cA \); \( d_\mu^\top = (1-\gamma)\nu^\top(I - \gamma P_\mu)^{-1} \); and
+\[
+    a_\mu^{\mu'}(f) = [P_{\mu'} - P_\mu] f,
+    \qquad
+    A_\mu^{\mu'}(f) = d_\mu^\top a_\mu^{\mu'}(f),
+\]
+so \( a_\mu^{\mu'}(f)(s, a) = \sum_{s'} P(s' \mid s, a)\big[\sum_{a'} \mu'(a' \mid s') f(s', a') - \langle \mu(\cdot \mid s'), f(s', \cdot) \rangle\big] \) approximates the advantage of \( \mu' \) over \( \mu \) when \( f \approx Q_\mu \).
+
+\begin{lemma}{Approximate performance-difference lemma}{apdl}
+    For stationary \( \mu, \mu' \) and any \( f \) with \( \Bell_\mu f \geq f \), and any \( H \geq 0 \),
+    \[
+        \nu^\top Q_{\mu'} - \nu^\top f \geq \frac{\gamma}{1-\gamma} d_{\mu'}^\top a_\mu^{\mu'}(f) + \sum_{h=0}^{H} \gamma^h \nu^\top P_{\mu'}^h [\Bell_\mu f - f].
+    \]
+\end{lemma}
+\begin{proof}
+    \( Q_{\mu'} - f = (\Bell_{\mu'} Q_{\mu'} - \Bell_\mu f) + (\Bell_\mu f - f) = \gamma P_{\mu'}[Q_{\mu'} - f] + \gamma a_\mu^{\mu'}(f) + (\Bell_\mu f - f) \),
+    so \( Q_{\mu'} - f = \gamma(I - \gamma P_{\mu'})^{-1} a_\mu^{\mu'}(f) + (I - \gamma P_{\mu'})^{-1}[\Bell_\mu f - f] \).
+    Multiply by \( \nu^\top \); expand \( (I - \gamma P_{\mu'})^{-1} = \sum_h \gamma^h P_{\mu'}^h \) in the second term and drop the tail \( h > H \), which is \( \geq 0 \) because \( \Bell_\mu f - f \geq 0 \) and all matrices are non-negative.
+\end{proof}
+
+In the tabular case \( f = Q_\mu \), \( \Bell_\mu f = f \), and this is exactly the (\( Q \)-version of the) PDL: \( \nu^\top Q_{\mu'} - \nu^\top Q_\mu = \frac{\gamma}{1-\gamma} d_{\mu'}^\top a_\mu^{\mu'}(Q_\mu) \).
+The extra terms involving \( \Bell_\mu f - f \) are purely due to FA, and they are \emph{computable}.
+
+\begin{proposition}{Quadratic lower bound for mixtures}{psi0}
+    For \( \mu' = \alpha\bar\mu + (1-\alpha)\mu \), \( \alpha \in [0, 1] \), and \( \Bell_\mu f \geq f \),
+    \[
+        \nu^\top Q_{\mu'} - \nu^\top f \geq \Psi_0(\alpha)
+        \coloneqq
+        -\frac{\alpha^2\gamma^2}{2(1-\gamma)^2} \norm{\bar\mu - \mu}_{1, \delta_\mu} \spn\big(a_\mu^{\bar\mu}(f)\big)
+        + \frac{\alpha\gamma}{1-\gamma} A_\mu^{\bar\mu}(f)
+        + \nu^\top[\Bell_\mu f - f],
+    \]
+    with \( \delta_\mu = d_\mu^\top P \), \( \norm{\mu_1 - \mu_2}_{1, \delta_\mu} = \sum_s \delta_\mu(s)\norm{\mu_1(\cdot \mid s) - \mu_2(\cdot \mid s)}_1 \), \( \spn(x) = \max x - \min x \).
+    (A sharper \( \Psi_1 \geq \Psi_0 \) follows from \( H = 1 \).)
+    Maximising the concave quadratic: \( \alpha_0^\ast = \eta_1/\partial_1 \), \( \eta_1 = (1-\gamma)A_\mu^{\bar\mu}(f) \), \( \partial_1 = \gamma\norm{\bar\mu - \mu}_{1,\delta_\mu}\spn(a_\mu^{\bar\mu}(f)) \).
+\end{proposition}
+This generalises Safe PI's bound (Metelli \emph{et al.}): it uses \( A_\mu^{\bar\mu}(f) \) instead of true advantages, and adds the FA term \( \nu^\top[\Bell_\mu f - f] \geq 0 \).
+Compare with CPI (Theorem~\ref{thm:kakade}): the same ``linear gain minus quadratic penalty'' shape, now with computable FA-aware coefficients.
+
+\begin{theorem}{CRPI guarantees}{crpi}
+    Let \( \cF \) be closed and \( \Bell_{\mu_0} f_0 \geq f_0 \).
+    \begin{enumerate}
+        \item The conclusions (1)--(3) of Theorem~\ref{thm:rpi-main} hold for CRPI; in particular \( \Bell_{\mu_k} f_{k+1} \geq f_{k+1} \) for all \( k \).
+        \item Hence (per-step improvement) \( \nu^\top Q_{\mu_{k+1}} - \nu^\top f_{k+1} \geq \Psi_1(\alpha_k) \) or \( \Psi_0(\alpha_k) \) (case analysis on \( \alpha_1^\ast, \alpha_0^\ast \)), for every \( k \) and every \( \nu \): the first per-step guarantees under FA, coinciding with Safe PI in the tabular case.
+        \item Under a visitation lower bound and an approximation assumption (\( Q_\mu - \epsilon\one \leq f^{\max} \leq Q_\mu \)), the suboptimality \( g_k = \nu^\top(Q_\ast - Q_{\mu_k}) \) satisfies \( g_k \leq \max\set{2C_1/k, \delta} \) with \( \delta = \bigoh{\sqrt\epsilon + \epsilon^2} \): an \( \bigoh{1/k} \) rate to an \( \epsilon \)-neighbourhood, which is then invariant.
+    \end{enumerate}
+\end{theorem}
+\begin{proof}[Proof of the key invariant]
+    Suppose \( \Bell_{\mu_k} f_{k+1} \geq f_{k+1} \) (true by the PE constraint).
+    As in \eqref{eq:rpi-feas}, \( \Bell_{\bar\mu_k} f_{k+1} = \Bell f_{k+1} \geq f_{k+1} \).
+    \( \Bell_\mu f \) is affine in \( \mu \) (\( P_{\mu_{k+1}} = \alpha P_{\bar\mu_k} + (1-\alpha)P_{\mu_k} \)), so
+    \( \Bell_{\mu_{k+1}} f_{k+1} = \alpha\Bell_{\bar\mu_k} f_{k+1} + (1-\alpha)\Bell_{\mu_k} f_{k+1} \geq f_{k+1} \).
+    So \( f_{k+1} \) is feasible for the next PE, and Lemma~\ref{lem:apdl} applies with \( (\mu, f) = (\mu_k, f_{k+1}) \).
+\end{proof}
+
+Ideally one wants improvement of \( \nu^\top Q_{\mu_{k+1}} - \nu^\top Q_{\mu_k} \); with FA, \( Q_{\mu_k} \) is only known approximately, so the guarantee is relative to \( f_{k+1} \), the certified under-estimate of \( Q_{\mu_k} \).
+
+\section{Model-free (deep) RPI}
+
+The exact PE needs the model and a constrained optimisation over all of \( \cS \times \cA \).
+In deep RL, fold the constraints into the critic loss via penalties and replace \( \Bell_\mu f \) by sampled targets \( y_i = r_i + \gamma Q_{\mathrm{target}}(s_i', a_i') \):
+\begin{align}
+    \mathcal{L}^{\mathrm{RPI}}(f) &= \frac{1}{\abs{B}} \sum_{i \in B} \Big( -c\, f(s_i, a_i) + \lambda_1 \big[f(s_i, a_i) - y_i\big]_+ + \lambda_2 \big[q_{\min} - f(s_i, a_i)\big]_+ \Big)
+    && \text{\cite{eshwar2025rpi}},
+    \\
+    \mathcal{L}^{\mathrm{RPI}}_{\mathrm{critic}} &= \frac{1}{\abs{B}} \sum_{i \in B} \Big( \big(Q(s_i, a_i) - y_i\big)^2 + \lambda_1 \big[Q(s_i, a_i) - y_i\big]_+ \Big)
+    && \text{\cite{eshwar2026monotone}}.
+\end{align}
+The first term pushes values up (the ``farthest from \( f_k \)'' objective), \( [f - y]_+ \) penalises violating \( f \leq \Bell_\mu f \), and \( q_{\min} \) is a fixed baseline lower bound.
+The second version uses a convex surrogate (minimise Bellman residual subject to the same constraints) with an adaptive shared multiplier (\( \lambda_1 \leftarrow 2\lambda_1 \) if the recent constraint-satisfaction rate is below target, else \( \lambda_1 \leftarrow \lambda_1/2 \), clipped).
+These drop in for the MSBE loss: RPI\(_{\mathrm{DQN}}\), RPI\(_{\mathrm{DDPG}}\).
+
+\paragraph{Empirical picture.}
+\begin{itemize}
+    \item Model-based, linear FA: inventory control (dense reward) and chain walk (sparse reward): RPI has the best average terminal performance and AUC; CRPI is competitive (higher variance on inventory); CPI and USPI track true values closely yet learn slower; AMPI-Q over-estimates (can exceed the optimal value).
+    \item MuJoCo (Swimmer, Hopper, HalfCheetah, Walker2d, Ant): RPI\(_{\mathrm{DDPG}}\) matches DDPG on easy tasks and beats it on harder ones; its critic mostly stays \emph{below} Monte Carlo returns, whereas DDPG over-estimates.
+    \item CartPole and InvertedPendulum: across network sizes and perturbed physics (pole mass, cart mass, gravity), RPI reaches near-optimal performance early and \emph{sustains} it, unlike DQN, Double DQN, DDPG, TD3 and PPO.
+\end{itemize}
+
+\section{Summary: what each method guarantees}
+
+\begin{center}
+    \renewcommand{\arraystretch}{1.2}
+    \small
+    \begin{tabular}{@{}>{\raggedright}p{1.8cm}>{\raggedright}p{5.0cm}>{\raggedright}p{2.8cm}>{\raggedright\arraybackslash}p{7.0cm}@{}}
+        \toprule
+        Method & Policy evaluation & Policy update & Guarantee \\
+        \midrule
+        PI & exact \( Q_\mu \) & greedy & monotone, converges to optimum (tabular) \\
+        API & \( f \approx Q_\mu \) (projection / PBE) & greedy & \( \limsup \norm{V_\ast - V_{\mu_k}} \leq \frac{2\gamma\epsilon}{(1-\gamma)^2} \); can oscillate \\
+        CPI / TRPO & accurate \( Q_\mu \) assumed & mixture / trust region & per-step improvement if advantages accurate everywhere \\
+        RPI & \( \argmax_{f \in \cF} \norm{f - f_k} \) s.t.\ \( \Bell_{\mu_k} f \geq f \geq f_k \) & greedy & \( f_k \uparrow \), \( f_k \leq Q_{\mu_k} \), \( \Bell f_\infty \geq_p f_\infty \), any closed \( \cF \) \\
+        CRPI & same as RPI & FA-aware mixture & RPI's guarantees + per-step improvement + \( \bigoh{1/k} \) rate \\
+        \bottomrule
+    \end{tabular}
+\end{center}

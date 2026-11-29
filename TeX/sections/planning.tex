@@ -1,0 +1,153 @@
+%% planning.tex
+
+\chapter{Planning algorithms for the Porteus criterion}
+\chaptermark{Planning algorithms}
+\label{ch:planning}
+
+\emph{Lectures 19--21 (model-based planning).}
+Throughout, \( \lambda \) is fixed and \( \Bell \equiv \Bell^\lambda \), \( \Bell_\mu \equiv \Bell^\lambda_\mu \) act on \( Q \in \R^{\abs{\cS}\abs{\cA}} \).
+Recall the two Bellman equations:
+\begin{itemize}
+    \item optimality: \( \Bell Q = Q \), solved by \( Q_\ast^P(\lambda) \);
+    \item policy-specific: \( \Bell_\mu Q = Q \), solved by \( Q_\mu^P(\lambda) \leq Q_\ast^P(\lambda) \) (and, for \( \lambda > 0 \), \( Q_\mu^P(\lambda) \leq Q_\mu^D(\lambda) \)).
+\end{itemize}
+Three facts are used repeatedly (all hold for every \( \lambda \in \R \)):
+\begin{enumerate}
+    \item[(M)] \emph{Monotonicity}: \( Q \leq Q' \Rightarrow \Bell Q \leq \Bell Q' \) and \( \Bell_\mu Q \leq \Bell_\mu Q' \).
+    \item[(G)] \emph{Greedy dominance}: \( \Bell Q \geq \Bell_\mu Q \) for every \( \mu \), with equality iff \( \mu \in \greedy(Q) \).
+    \item[(C)] \emph{Workhorse claim}: \( \Bell_\mu Q \geq Q \Rightarrow Q_\mu^P \geq Q \) (iterate (M) and use \( \Bell_\mu^n Q \to Q_\mu^P \)).
+\end{enumerate}
+
+\section{Value iteration and policy iteration}
+
+\begin{algo}{Value iteration (VI)}{vi}
+    \( Q_t = \Bell Q_{t-1} \).
+    Then \( \norm{Q_\ast^P - Q_t}_\infty = \norm{\Bell Q_\ast^P - \Bell Q_{t-1}}_\infty \leq \gamma \norm{Q_\ast^P - Q_{t-1}}_\infty \leq \dots \leq \gamma^t \norm{Q_\ast^P - Q_0}_\infty \to 0 \).
+    Implicitly there is a policy at every iteration: the greedy \( \greedy(Q_t) \).
+\end{algo}
+
+\begin{algo}{Policy iteration (PI)}{pi}
+    Given \( \mu_{t-1} \): \textbf{PE} compute \( Q^P_{\mu_{t-1}} \) (fixed point of \( \Bell_{\mu_{t-1}} \)); \textbf{PU} \( \mu_t \in \greedy(Q^P_{\mu_{t-1}}) \).
+\end{algo}
+
+\begin{theorem}{Convergence of PI}{pi-conv}
+    \( Q^P_{\mu_t} \geq \Bell Q^P_{\mu_{t-1}} \geq Q^P_{\mu_{t-1}} \) and \( \norm{Q_\ast^P - Q^P_{\mu_t}}_\infty \leq \gamma^t \norm{Q_\ast^P - Q^P_{\mu_0}}_\infty \).
+\end{theorem}
+\begin{proof}
+    \( \Bell_{\mu_t} Q^P_{\mu_{t-1}} \overset{(G)}{=} \Bell Q^P_{\mu_{t-1}} \overset{(G)}{\geq} \Bell_{\mu_{t-1}} Q^P_{\mu_{t-1}} = Q^P_{\mu_{t-1}} \).
+    Applying \( \Bell_{\mu_t} \) repeatedly (M), \( Q^P_{\mu_t} = \lim_n \Bell_{\mu_t}^n Q^P_{\mu_{t-1}} \geq \Bell_{\mu_t} Q^P_{\mu_{t-1}} = \Bell Q^P_{\mu_{t-1}} \).
+    Then \( 0 \leq Q_\ast^P - Q^P_{\mu_t} \leq \Bell Q_\ast^P - \Bell Q^P_{\mu_{t-1}} \leq \gamma \norm{Q_\ast^P - Q^P_{\mu_{t-1}}}_\infty \one \); iterate.
+\end{proof}
+
+\paragraph{Which one to recommend?}
+Both converge at the same \( \gamma^t \) rate.
+One VI step \( \Bell Q(s, a) = r(s, a) - \frac1\lambda \ln \sum_{s'} P(s' \mid s, a) e^{-\gamma\lambda \max_{a'} Q(s', a')} \) costs \( \bigoh{\abs{\cS}^2\abs{\cA}} \); PI's evaluation is itself a fixed-point computation (many applications of \( \Bell_\mu \)), so VI's effort per iteration is smaller.
+But PI guarantees \emph{monotonically improving policies}; VI does not.
+\emph{Neither; use MPI}:
+
+\begin{algo}{Modified policy iteration (Puterman, 1970s)}{mpi}
+    \textbf{PE}: \( Q_{t+1} = \Bell_{\mu_t}^m Q_t \); \textbf{PU}: \( \mu_{t+1} \in \greedy(Q_{t+1}) \).
+    \( m = 1 \) is VI and \( m = \infty \) is PI; increasing \( m \) increases accuracy and effort.
+\end{algo}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}
+        \draw[thick, -{Stealth}] (0, 0) -- (11, 0) node[right, font=\small] {\( m \)};
+        \foreach \x/\l/\d in {0.5/VI/{\( m = 1 \)}, 5.5/MPI/{\( 1 < m < \infty \)}, 10.3/PI/{\( m = \infty \)}} {
+            \fill (\x, 0) circle (2pt);
+            \node[above, font=\small\bfseries] at (\x, 0.15) {\l};
+            \node[below, font=\scriptsize] at (\x, -0.1) {\d};
+        }
+        \node[font=\scriptsize, align=center] at (2.6, 0.9) {cheap iterations\\no monotone policies};
+        \node[font=\scriptsize, align=center] at (8.4, 0.9) {exact evaluation\\monotone policy improvement};
+    \end{tikzpicture}
+    \caption{The VI--MPI--PI spectrum. Only the \emph{ordering} of actions matters for the PU step, not exact values; that is why partial evaluation works.}
+    \label{fig:mpi}
+\end{figure}
+
+\section{Asynchronous dynamic programming}
+\index{asynchronous DP}
+
+(Bertsekas 1982--83; \emph{Neuro-Dynamic Programming}.)
+At each \( t = 0, 1, \dots \), with input \( (Q_t, \mu_t) \), do \emph{either}
+\begin{align*}
+    \textbf{PE on } I_t \subseteq \cS \times \cA:
+    &\quad
+    Q_{t+1}(s, a) = \begin{cases} (\Bell_{\mu_t} Q_t)(s, a), & (s, a) \in I_t, \\ Q_t(s, a), & \text{otherwise,} \end{cases}
+    \quad \mu_{t+1} = \mu_t;
+    \\
+    \textbf{PU on } B_t \subseteq \cS:
+    &\quad
+    \mu_{t+1}(s) \in \begin{cases} \argmax_a Q_t(s, a), & s \in B_t, \\ \set{\mu_t(s)}, & \text{otherwise,} \end{cases}
+    \quad Q_{t+1} = Q_t.
+\end{align*}
+Synchronous VI/PI/MPI are special cases.
+Asynchrony is the underlying reason why most of today's algorithms (actor--critic: \emph{actor} \( \leftrightarrow \) PU, \emph{critic} \( \leftrightarrow \) PE; similarly PPO) work: the PE part tries to fix the ordering of actions, the PU part then updates the policy.
+
+\begin{theorem}{Convergence of asynchronous DP}{adp}
+    Assume (i) every \( (s, a) \) is in infinitely many \( I_t \) and every \( s \) in infinitely many \( B_t \), and (ii) \( \Bell_{\mu_0} Q_0 \geq Q_0 \) (equivalently \( Q_0 \) is an under-estimate certified by \( \mu_0 \): \( Q_0 \leq Q^P_{\mu_0} \)).
+    Then \( Q_t \uparrow Q_\ast^P(\lambda) \).
+\end{theorem}
+\begin{proof}
+    \emph{Invariant}: \( \Bell_{\mu_t} Q_t \geq Q_t \) and \( Q_{t+1} \geq Q_t \) for all \( t \) (induction, a bookkeeping exercise).
+    PE step: on \( I_t \), \( Q_{t+1} = \Bell_{\mu_t} Q_t \geq Q_t \); elsewhere \( Q_{t+1} = Q_t \); so \( Q_{t+1} \geq Q_t \).
+    Then \( \Bell_{\mu_{t+1}} Q_{t+1} = \Bell_{\mu_t} Q_{t+1} \geq \Bell_{\mu_t} Q_t \), which equals \( Q_{t+1} \) on \( I_t \) and is \( \geq Q_t = Q_{t+1} \) off \( I_t \).
+    PU step: \( Q_{t+1} = Q_t \), and making \( \mu \) greedy at some states can only increase \( \Bell_\mu Q_t \) (G), so \( \Bell_{\mu_{t+1}} Q_{t+1} \geq \Bell_{\mu_t} Q_t \geq Q_t \).
+
+    \emph{Limit exists}: by (C), \( Q_t \leq Q^P_{\mu_t} \leq Q_\ast^P \); a monotone bounded sequence converges, \( \bar Q = \lim_t Q_t \leq Q_\ast^P \).
+
+    \emph{\( \bar Q \) is a fixed point}: \( \Bell Q_t \geq \Bell_{\mu_t} Q_t \geq Q_t \); by continuity \( \Bell \bar Q \geq \bar Q \).
+    Suppose \( (\Bell \bar Q)(s, a) > \bar Q(s, a) \) for some \( (s, a) \).
+    Since \( \Bell Q_t \to \Bell \bar Q \), there is \( t_0 \) with \( (\Bell Q_{t_0})(s, a) > \bar Q(s, a) \).
+    Let \( t_1 \geq t_0 \) be such that every state has had a PU in \( [t_0, t_1] \).
+    A PU at \( x \) at time \( z \geq t_0 \) sets \( \mu_{z+1}(x) \in \argmax_b Q_z(x, b) \), and \( Q \) only increases, so for all \( t > t_1 \) and all \( x \):
+    \( Q_t(x, \mu_t(x)) \geq \max_b Q_{t_0}(x, b) \).
+    Let \( t_2 > t_1 \) be the next PE at \( (s, a) \). Then, by (M) applied inside the entropic risk,
+    \begin{align*}
+        Q_{t_2 + 1}(s, a) = (\Bell_{\mu_{t_2}} Q_{t_2})(s, a)
+        &= r(s, a) + \gamma \ER{\gamma\lambda}{Q_{t_2}(S', \mu_{t_2}(S'))}
+        \\
+        &\geq r(s, a) + \gamma \ER{\gamma\lambda}{\max_b Q_{t_0}(S', b)}
+        = (\Bell Q_{t_0})(s, a) > \bar Q(s, a),
+    \end{align*}
+    contradicting \( Q_t \leq \bar Q \).
+    Hence \( \Bell \bar Q = \bar Q \), and by uniqueness of the fixed point, \( \bar Q = Q_\ast^P \).
+\end{proof}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[scale=0.9]
+        \draw[-{Stealth}] (0, 0) -- (6.2, 0) node[right, font=\small] {coord.\ 1};
+        \draw[-{Stealth}] (0, 0) -- (0, 4.6) node[above, font=\small] {coord.\ 2};
+        \draw[thick, blue!60!black] (1.0, 1.0) rectangle (5.0, 4.0);
+        \fill[blue!5] (1.0, 1.0) rectangle (5.0, 4.0);
+        \fill (5.0, 4.0) circle (2pt) node[above right, font=\small] {\( Q_\ast^P(\lambda) \)};
+        \fill (1.0, 1.0) circle (2pt) node[below left, font=\small] {\( Q_0 \)};
+        \draw[red, thick, -{Stealth}] (1.0, 1.0) -- (2.2, 1.0) -- (2.2, 2.1) -- (3.4, 2.1) -- (3.4, 2.9) -- (4.2, 2.9) -- (4.2, 3.5) -- (4.7, 3.5) -- (4.7, 3.8);
+        \node[font=\small, red, anchor=west] at (2.3, 1.45) {\( Q_t \uparrow \)};
+        \node[font=\small, align=left, anchor=west] at (6.6, 2.5) {
+            Asynchronous updates change one coordinate\\
+            (or a block) at a time; the iterates stay in the\\
+            order interval \( [Q_0, Q_\ast^P] \) and increase\\
+            monotonically.
+            The certified start \( \Bell_{\mu_0}Q_0 \geq Q_0 \)\\
+            is what makes this possible.
+        };
+    \end{tikzpicture}
+    \caption{Monotone convergence of asynchronous DP (tabular: each coordinate can be updated independently).}
+    \label{fig:adp}
+\end{figure}
+
+\begin{remark}[Looking ahead]
+    The tabular advantage is that we may update coordinate-wise, leaving others unchanged.
+    With function approximation (\( Q \in \cF \subsetneq \R^{\abs{\cS}\abs{\cA}} \)) that is no longer possible: changing one parameter changes many coordinates.
+    Part~IV studies what survives; Reliable PI (Chapter~\ref{ch:rpi}) recovers exactly the invariant ``\( \Bell_{\mu_t} Q_t \geq Q_t \), \( Q_{t+1} \geq Q_t \)'' used above.
+\end{remark}
+
+\section{Summary of Part III}
+
+\begin{itemize}
+    \item Structural properties of optimal policies: \( \lambda = 0 \) exponential (stationary), QH (one-step non-stationary), \( \lambda \neq 0 \) entropic risk (ultimately stationary tail).
+    \item Planning/model-based: VI, PI, MPI, ADP all find the fixed point of \( \Bell^\lambda \), \( Q_t \to Q_\ast^P(\lambda) \), and greedy policies \( \greedy(Q_t) \), \( \greedy(Q_\ast^P(\lambda)) \).
+\end{itemize}

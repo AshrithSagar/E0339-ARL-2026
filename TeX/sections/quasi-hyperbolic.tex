@@ -1,0 +1,198 @@
+%% quasi-hyperbolic.tex
+
+\chapter{Quasi-hyperbolic discounting and Markov perfect equilibria}
+\chaptermark{Quasi-hyperbolic discounting}
+\label{ch:qh}
+
+\emph{Lectures 9--11.}
+MDP \( (\cS, \cA, \rho, P, r, \sigma, \gamma) \) with the QH discount of Definition~\ref{def:qh}.
+For \( \pi \in \Hist \),
+\[
+    V_{\mathrm{QH}}^\pi(s) = \E^{\pi}{\sum_{t \geq 0} D(t)\, r(S_t, A_t) \given S_0 = s},
+    \qquad
+    \text{goal: } \sup_{\pi \in \Hist} V_{\mathrm{QH}}^\pi(s) \ \ \forall s.
+\]
+Does an optimum even exist, and what does it look like?
+
+\section{The optimal policy is one-step non-stationary}
+
+\begin{theorem}{Optimal QH policy (Eshwar \emph{et al.})}{qh-opt}
+    Let \( V_\gamma^\ast \) be the optimal value of the \emph{exponentially} discounted MDP \( (\cS, \cA, P, r, \gamma) \), and
+    \begin{align*}
+        \mu_\gamma^\ast(s) &\in \argmax_a \bbrac{r(s, a) + \gamma \sum_{s'} P(s' \mid s, a) V_\gamma^\ast(s')},
+        \\
+        \mu^\ast(s) &\in \argmax_a \bbrac{r(s, a) + \sigma\gamma \sum_{s'} P(s' \mid s, a) V_\gamma^\ast(s')}.
+    \end{align*}
+    Then \( \pi^\ast = (\mu^\ast, \mu_\gamma^\ast, \mu_\gamma^\ast, \dots) \) satisfies \( V_{\mathrm{QH}}^{\pi^\ast}(s) \geq V_{\mathrm{QH}}^\pi(s) \) for every \( s \in \cS \) and every \( \pi \in \Hist \).
+\end{theorem}
+\begin{proof}
+    Let \( \pi \in \Hist \) be arbitrary.
+    Using \eqref{eq:qh-decomp} and conditioning on \( H_1 = (S_0, A_0, S_1) \),
+    \[
+        V_{\mathrm{QH}}^\pi(s)
+        = \E{r(S_0, A_0) + \sigma\gamma\, \E^{\pi}{\sum_{t \geq 1} \gamma^{t-1} r(S_t, A_t) \given H_1} \given S_0 = s}.
+    \]
+    The inner conditional expectation is the exponentially discounted value of the continuation of \( \pi \), hence \( \leq V_\gamma^\ast(S_1) \) (Theorem~\ref{thm:stationary-opt}).
+    By monotonicity of expectation,
+    \[
+        V_{\mathrm{QH}}^\pi(s)
+        \leq \sum_a \pi_0(a \mid s) \bbrac{r(s, a) + \sigma\gamma \sum_{s'} P(s' \mid s, a) V_\gamma^\ast(s')}
+        \leq \max_a \bbrac{r(s, a) + \sigma\gamma \sum_{s'} P(s' \mid s, a) V_\gamma^\ast(s')}.
+    \]
+    For \( \pi^\ast \), the continuation from time 1 is the stationary policy \( \mu_\gamma^\ast \), whose exponentially discounted value \emph{equals} \( V_\gamma^\ast(S_1) \); so both inequalities are equalities, the last because \( \mu^\ast \) is the maximiser.
+\end{proof}
+
+\paragraph{Observations.}
+\begin{enumerate}
+    \item \( \mu_\gamma^\ast \) does not depend on \( \sigma \); \( \mu^\ast \) does.
+    A very small \( \sigma \) makes the agent focus on immediate reward.
+    \item \( \mu^\ast \neq \mu_\gamma^\ast \) in general (they coincide if, e.g., a single action is the maximiser in both).
+    \item Optimal policies need not be unique; the claim is that \emph{no} policy outperforms \( \pi^\ast \).
+    \item Generalises: with a \( k \)-step ``sharp'' discount, the optimal policy is \( k \)-step non-stationary. Stationary policies can be strictly sub-optimal.
+\end{enumerate}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+            box/.style={draw, minimum width=1.4cm, minimum height=7mm, font=\small},
+        ]
+        \node[box, fill=red!15] (b0) at (0, 0) {\( \mu^\ast \)};
+        \foreach \i in {1,...,5} {
+            \node[box, fill=blue!10] (b\i) at (1.5*\i, 0) {\( \mu_\gamma^\ast \)};
+        }
+        \node at (9.0, 0) {\( \cdots \)};
+        \foreach \i in {0,...,5} {
+            \node[below=1mm of b\i, font=\scriptsize] {\( t = \i \)};
+        }
+        \draw[decorate, decoration={brace, amplitude=5pt}] ([yshift=2mm]b1.north west) -- node[above=5pt, font=\small] {stationary tail: exponential-discount optimal} ([yshift=2mm]b5.north east);
+        \node[above=4mm of b0, font=\small, red!60!black] {uses \( \sigma\gamma \)};
+    \end{tikzpicture}
+    \caption{Structure of the optimal (pre-committed) QH policy: one non-stationary step, then a stationary tail.}
+    \label{fig:qh-structure}
+\end{figure}
+
+\section{Time inconsistency}
+\index{time inconsistency}
+
+The agent is a \emph{sequence of selves}.
+The self at time \( t \) wants to solve
+\[
+    \sup_{\pi_{t : \infty}} \E{\sum_{k \geq t} D(k - t) r(S_k, A_k) \given S_t = s}
+    = \sup \E{r(S_t, A_t) + \sigma\gamma \sum_{k \geq t+1} \gamma^{k-t-1} r(S_k, A_k) \given S_t = s},
+\]
+whose solution uses \( \mu^\ast \) \emph{now}; but the plan made at time 0 prescribes \( \mu_\gamma^\ast \) at time \( t \geq 1 \).
+Formally, for some \( t \geq 1 \) and some \( s \),
+\[
+    \pi_{t : \infty}^\ast \notin \argmax_{\pi_{t : \infty}} \E^{\pi_{t:\infty}}{\sum_{k \geq t} D(k - t)\, r(S_k, A_k) \given S_t = s}:
+\]
+solving at time 0 the problem for time \( t \) differs from solving at time \( t \) the problem from time \( t \).
+Exponential discounting is time-consistent (memorylessness).
+(Finite-horizon optimal policies are non-stationary in general but still time-consistent.)
+
+\paragraph{Three kinds of agents.}
+\begin{enumerate}
+    \item \textbf{Pre-committed} (strong-willed): optimises at time 0 and sticks to \( \pi^\ast = (\mu^\ast, \mu_\gamma^\ast, \dots) \) forever.
+    (``Ek baar jo maine commitment kar di, uske baad toh main khud ki bhi nahi sunta.'' --- \emph{Wanted})
+    \item \textbf{Naive} (weak-willed and unaware of it): plans \( \pi^\ast \) at every \( t \) but re-solves each day and executes the first step, realising \( (\mu^\ast, \mu^\ast, \mu^\ast, \dots) \): good intent, substantially sub-optimal.
+    \item \textbf{Sophisticated} (weak-willed and aware of it): rationally anticipates what future selves will do, and has no incentive to deviate.
+    This leads to an equilibrium notion.
+\end{enumerate}
+
+\section{Markov perfect equilibrium}
+\index{Markov perfect equilibrium}
+
+\begin{definition}{Markov perfect equilibrium (MPE)}{mpe}
+    A stationary policy \( \pi = (\mu, \mu, \dots) \) with \( \mu : \cS \to \Delta(\cA) \) is an MPE if, for every \( s \),
+    \[
+        \supp(\mu(\cdot \mid s)) \subseteq \argmax_a \Big\{ \underbrace{r(s, a) + \sigma\gamma \sum_{s'} P(s' \mid s, a) V_\gamma^\pi(s')}_{\eqqcolon Q_{\sigma, \gamma}^\pi(s, a)} \Big\},
+    \]
+    where \( V_\gamma^\pi \) is the exponentially discounted value of \( \pi \) and \( \supp(\nu) = \set{a : \nu(a) > 0} \).
+\end{definition}
+
+``I will follow the plan today if it is a best response, given that I will follow the plan tomorrow.''
+Note: this is \emph{not} the exponential problem with \( \sigma\gamma \) in place of \( \gamma \); there is a similar fixed-point relation (\( \Bell^\pi V_\gamma^\pi = V_\gamma^\pi \)) but the implications differ.
+
+\subsection{Existence via Kakutani}
+
+Let \( X = \Delta(\cA)^{\abs{\cS}} \) (a product of simplices: non-empty, convex, compact in \( \R^{\abs{\cS}\abs{\cA}} \)).
+For \( \mu \in X \) and \( \pi = (\mu, \mu, \dots) \), let
+\[
+    \cA_\ast^\mu(s) = \argmax_a Q_{\sigma, \gamma}^\pi(s, a),
+    \qquad
+    \mathrm{BR}(\mu)(s) = \set{\nu \in \Delta(\cA) : \supp(\nu) \subseteq \cA_\ast^\mu(s)},
+\]
+and \( \mathrm{BR}(\mu) = \prod_s \mathrm{BR}(\mu)(s) \).
+So \( \mathrm{BR} : X \to 2^X \) is \emph{set-valued}, and
+\[
+    \mu \text{ is an MPE} \iff \mu \in \mathrm{BR}(\mu)
+    \quad\text{(a fixed point of the best-response map).}
+\]
+Banach does not apply (it needs point-to-point maps).
+Kakutani does (Theorem~\ref{thm:kakutani}); Brouwer is its single-valued special case.
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+                width=5.5cm, height=5.5cm,
+                xmin=0, xmax=1, ymin=0, ymax=1,
+                xtick={0,1}, ytick={0,1},
+                axis lines=box,
+            ]
+            \addplot[gray, dashed, domain=0:1] {x};
+            \addplot[blue, thick, smooth, domain=0:1, samples=50] {0.15 + 0.5*x + 0.3*sin(deg(6*x))*x};
+            \addplot[only marks, mark=*, mark size=1.8pt, red] coordinates {(0.4337, 0.4337)};
+        \end{axis}
+        \node[font=\small, align=left, anchor=west] at (5.0, 2.2) {
+            \textbf{Brouwer:} a continuous\\
+            \( f : [0, 1] \to [0, 1] \) must cross\\
+            the diagonal; the crossing\\
+            is a fixed point.\\[3pt]
+            \textbf{Kakutani:} set-valued \( f : X \to 2^X \),\\
+            \( X \subseteq \R^n \) non-empty compact convex,\\
+            \( f(x) \neq \emptyset \) and convex, closed graph\\
+            \( \Rightarrow \exists x \in f(x) \).
+        };
+    \end{tikzpicture}
+    \caption{Fixed-point theorems for existence (not uniqueness) of equilibria; Nash used the same tool.}
+    \label{fig:brouwer}
+\end{figure}
+
+\begin{theorem}{Existence of an MPE}{mpe-exists}
+    Every finite QH-discounted MDP has an MPE.
+\end{theorem}
+\begin{proof}
+    Check Kakutani's conditions for \( \mathrm{BR} \).
+    \begin{enumerate}
+        \item \emph{Non-empty}: \( \cA_\ast^\mu(s) \neq \emptyset \) (finite \( \cA \)), so a point mass on any of its elements lies in \( \mathrm{BR}(\mu)(s) \).
+        \item \emph{Convex}: distributions supported in a fixed set form a convex set (a face of the simplex), and products of convex sets are convex.
+        \item \emph{Closed graph}: let \( \mu_n \to \mu \), \( \nu_n \to \nu \), \( \nu_n \in \mathrm{BR}(\mu_n) \); show \( \nu \in \mathrm{BR}(\mu) \).
+        Note \( \nu' \in \mathrm{BR}(\mu)(s) \iff \sum_a \nu'(a) Q^{\pi}_{\sigma,\gamma}(s, a) \geq \sum_a \eta(a) Q^{\pi}_{\sigma,\gamma}(s, a) \) for all \( \eta \in \Delta(\cA) \).
+        With \( \pi_n = (\mu_n, \mu_n, \dots) \), \( V_\gamma^{\pi_n} = (I - \gamma P_{\mu_n})^{-1} r_{\mu_n} \) is continuous in \( \mu_n \), so \( Q^{\pi_n}_{\sigma,\gamma} \to Q^{\pi}_{\sigma,\gamma} \).
+        Passing to the limit in \( \sum_a \nu_n(a \mid s) Q^{\pi_n}_{\sigma,\gamma}(s, a) \geq \sum_a \eta(a) Q^{\pi_n}_{\sigma,\gamma}(s, a) \) gives the same inequality for \( (\nu, \mu) \), i.e.\ \( \nu \in \mathrm{BR}(\mu) \).
+    \end{enumerate}
+    Kakutani gives \( \mu \in \mathrm{BR}(\mu) \).
+\end{proof}
+
+\begin{remark}
+    Kakutani guarantees existence, \emph{not} uniqueness (contrast Banach for the Bellman equation, where the optimal \emph{value} is unique even if optimal policies are not).
+    Multiple MPEs can exist, and finding the \emph{best} MPE is open.
+    Naively restricting to stationary policies and optimising does not give an MPE.
+    In general one expects \( \text{naive} \lesssim \text{MPE} \lesssim \text{pre-committed} \), but no general ordering is known.
+\end{remark}
+
+\section{Example: inventory control under QH discounting}
+
+\begin{example}{Inventory control (Lecture 11)}{inventory-qh}
+    Infinite horizon, capacity \( M = 2 \): \( \cS = \set{0, 1, 2} \), state-dependent actions \( \cA(0) = \set{0, 1, 2} \), \( \cA(1) = \set{0, 1} \), \( \cA(2) = \set{0} \).
+    \( Y_n = S_n + A_n \) is the stock for sale on day \( n \); demand \( D_n \) is i.i.d.; units sold \( \min\set{Y_n, D_n} \); unmet demand is lost:
+    \[
+        S_{n+1} = (S_n + A_n - D_n)^+,
+        \qquad
+        R_n = 900 \min\set{S_n + A_n, D_n} - 500 A_n - 50 S_{n+1}.
+    \]
+    The trade-off is between procuring and holding stock for too long.
+    \( \gamma \) captures long-term impatience, \( \sigma\gamma \) short-term impatience.
+    \( Q^{\sigma,\gamma}_{\pi}(s, a) \) is the QH value of taking \( a \) in \( s \) and following \( \pi \) from tomorrow on.
+    In class: the pre-committed \( \pi^\ast \) beats all MPEs \( \pi_1^\ast, \pi_2^\ast, \pi_3^\ast \), which in turn are not as bad as the naive \( \pi_n \); MPEs give no incentive to deviate.
+\end{example}

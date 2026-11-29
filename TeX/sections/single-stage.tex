@@ -1,0 +1,169 @@
+%% single-stage.tex
+
+\chapter{Decision making under uncertainty}
+\label{ch:single-stage}
+
+\emph{Lectures 1--2.} From static optimisation to sequential decision making.
+The key challenge throughout the course: we must \emph{decide under uncertainty}.
+(The instructor followed Aditya Mahajan's lecture notes for this part.)
+
+\section{From deterministic to stochastic optimisation}
+
+\paragraph{Deterministic optimisation.}
+A decision maker picks \( a \in \cA \) and incurs cost \( c(a) \):
+\begin{equation}
+    \min_{a \in \cA} c(a).
+    \tag{P-Det}
+\end{equation}
+If \( \cA \) is finite we can enumerate; if \( \cA = \R \), the problem is tractable only under regularity (e.g.\ convexity of \( c \)).
+
+\paragraph{Optimisation under uncertainty.}
+Now the cost also depends on a random variable \( W \in \cW \) with known law, and \textbf{\( a \) must be chosen before \( W \) is realised}:
+\begin{equation}
+    \min_{a \in \cA} \E{c(a, W)}
+    =
+    \min_{a \in \cA} Q(a),
+    \qquad
+    Q(a) \coloneqq \E{c(a, W)}.
+    \tag{P-Stoc}
+\end{equation}
+Conceptually (P-Stoc) is (P-Det) with \( c \leftarrow Q \); the only new difficulty is computational: evaluating \( Q(a) \) needs an expectation.
+
+\section{The newsvendor problem}
+\index{newsvendor}
+
+\begin{example}{Newsvendor}{newsvendor}
+    Each morning a newsvendor buys \( a \) newspapers at price \( p \) each, before seeing the demand \( W \); each is sold at \( q > p \); unsold copies are worthless.
+    The reward is
+    \[
+        r(a, W) = q \min\set{a, W} - p a
+        =
+        \begin{cases}
+            q W - p a, & W < a, \\
+            q a - p a, & W \geq a.
+        \end{cases}
+    \]
+    Take \( p = 1 \), \( q = 2 \), \( \cA = \set{10, 20} \), \( \cW = \set{5, 20} \) with \( \PP(W = 5) = \tfrac14 \), \( \PP(W = 20) = \tfrac34 \).
+    Then \( r(10, 5) = 0 \), \( r(10, 20) = 10 \), \( r(20, 5) = -10 \), \( r(20, 20) = 20 \), and
+    \[
+        Q(10) = \tfrac14 \cdot 0 + \tfrac34 \cdot 10 = 7.5,
+        \qquad
+        Q(20) = \tfrac14 \cdot (-10) + \tfrac34 \cdot 20 = 12.5 .
+    \]
+    Hence \( a^\ast = 20 \).
+\end{example}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+            dec/.style={draw, rectangle, minimum size=5mm, fill=blue!10},
+            chance/.style={draw, circle, minimum size=5mm, fill=orange!15},
+            leaf/.style={circle, fill, inner sep=1.5pt},
+            lbl/.style={font=\small, midway, sloped, above},
+            x=1cm, y=1cm,
+        ]
+        \node[dec] (d) at (0, 0) {};
+        \node[chance] (c1) at (3, 1.3) {};
+        \node[chance] (c2) at (3, -1.3) {};
+        \node[leaf, label=right:{\( r = 0 \)}] (l1) at (6, 2) {};
+        \node[leaf, label=right:{\( r = 10 \)}] (l2) at (6, 0.6) {};
+        \node[leaf, label=right:{\( r = -10 \)}] (l3) at (6, -0.6) {};
+        \node[leaf, label=right:{\( r = 20 \)}] (l4) at (6, -2) {};
+        \draw (d) -- node[lbl] {\( a = 10 \)} (c1);
+        \draw (d) -- node[lbl, below] {\( a = 20 \)} (c2);
+        \draw (c1) -- node[lbl] {\( W{=}5 \)} (l1);
+        \draw (c1) -- node[lbl, below] {\( W{=}20 \)} (l2);
+        \draw (c2) -- node[lbl] {\( W{=}5 \)} (l3);
+        \draw (c2) -- node[lbl, below] {\( W{=}20 \)} (l4);
+        \node[font=\small, blue!60!black] at (2.2, 1.95) {\( Q(10) = 7.5 \)};
+        \node[font=\small, blue!60!black] at (2.2, -1.95) {\( Q(20) = 12.5 \)};
+        \begin{scope}[xshift=9.5cm]
+            \node[dec] at (0, 0.8) {};
+            \node[anchor=west] at (0.4, 0.8) {\small decision node (we act)};
+            \node[chance] at (0, 0) {};
+            \node[anchor=west] at (0.4, 0) {\small chance node (nature acts)};
+            \node[leaf] at (0, -0.8) {};
+            \node[anchor=west] at (0.4, -0.8) {\small leaf (realised reward)};
+        \end{scope}
+    \end{tikzpicture}
+    \caption{Decision tree for the newsvendor. Averaging at chance nodes and then maximising at the decision node solves the problem.}
+    \label{fig:newsvendor}
+\end{figure}
+
+Mahajan's notes also treat (i) finite but arbitrary \( \cW \), (ii) continuous \( \cW \), and (iii) the data-driven case where only samples \( \mathcal{D}_K = \set{w^{(1)}, \dots, w^{(K)}} \) of past demand are available (replace the true law by the empirical one).
+
+\section{Stochastic optimisation with observations}
+
+Often the decision maker observes data informative about \( W \) before acting.
+
+\begin{example}{Weather-aware newsvendor}{weather}
+    The weather \( S \in \set{\text{sunny}, \text{rainy}} \), each w.p.\ \( \tfrac12 \), is observed before ordering.
+    \( \PP(W = 5 \mid \text{sunny}) = \tfrac14 \), \( \PP(W = 20 \mid \text{sunny}) = \tfrac34 \), \( \PP(W = 5 \mid \text{rainy}) = \tfrac34 \), \( \PP(W = 20 \mid \text{rainy}) = \tfrac14 \).
+    A policy is a map \( \pi : \cS \to \cA \), and we maximise \( J(\pi) = \E{r(S, \pi(S), W)} \).
+    There are \( \abs{\cA}^{\abs{\cS}} = 4 \) deterministic policies:
+    \begin{center}
+        \begin{tabular}{@{}lccc@{}}
+            \toprule
+            & \( \pi(\text{sunny}) \) & \( \pi(\text{rainy}) \) & \( J(\pi) \) \\
+            \midrule
+            \( \pi_1 \) & 10 & 10 & 5 \\
+            \( \pi_2 \) & 10 & 20 & 2.5 \\
+            \( \pi_3 \) & 20 & 10 & \textbf{7.5} \\
+            \( \pi_4 \) & 20 & 20 & 5 \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+    With \( Q(s, a) \coloneqq \E{r(s, a, W) \given S = s} \):
+    \( Q(\text{sunny}, 10) = 7.5 \), \( Q(\text{sunny}, 20) = 12.5 \), \( Q(\text{rainy}, 10) = 2.5 \), \( Q(\text{rainy}, 20) = -2.5 \).
+    So \( \pi^\ast = \pi_3 \): order 20 on sunny days and 10 on rainy days.
+\end{example}
+
+Brute force needs \( \abs{\cA}^{\abs{\cS}} \) evaluations of \( J \).
+The structured approach decouples across states.
+
+\begin{theorem}{State-wise optimisation}{statewise}
+    For every policy \( \pi \),
+    \( J(\pi) = \sum_{s} \PP(S = s)\, Q(s, \pi(s)) \).
+    Consequently
+    \[
+        \max_{\pi} J(\pi) = \sum_{s \in \cS} \PP(S = s) \max_{a \in \cA} Q(s, a),
+    \]
+    and any \( \pi^\ast \) with \( \pi^\ast(s) \in \argmax_a Q(s, a) \) is optimal.
+\end{theorem}
+\begin{proof}
+    By the tower property, \( J(\pi) = \E{\E{r(S, \pi(S), W) \given S}} = \sum_s \PP(S = s) Q(s, \pi(s)) \).
+    Since \( Q(s, \pi(s)) \leq \max_a Q(s, a) \) and \( \PP(S = s) \geq 0 \), \( J(\pi) \leq \sum_s \PP(S = s) \max_a Q(s, a) \) for every \( \pi \).
+    For the reverse, \( \cA \) is finite so a maximiser \( \pi^\ast(s) \) exists for each \( s \); \( \pi^\ast \) is a valid policy and attains the bound.
+\end{proof}
+
+\begin{remark}[Key observation]
+    Although a policy must specify an action at \emph{every} state, the choices at different states are \emph{decoupled}.
+    This is the seed of dynamic programming.
+\end{remark}
+
+\paragraph{Computational effort.}
+Computing \( Q(s, a) = \sum_{w} r(s, a, w) \PP(W = w \mid S = s) \) costs \( \bigoh{\abs{\cW}} \).
+\begin{itemize}
+    \item Brute force: \( \abs{\cA}^{\abs{\cS}} \) policies, each costing \( \bigoh{\abs{\cS} \abs{\cW}} \): total \( \bigoh{\abs{\cS} \abs{\cW} \abs{\cA}^{\abs{\cS}}} \).
+    \item State-wise: \( \max_a Q(s, a) \) costs \( \bigoh{\abs{\cA} \abs{\cW}} \) per state: total \( \bigoh{\abs{\cS} \abs{\cA} \abs{\cW}} \), \emph{polynomial} in \( \abs{\cS} \abs{\cA} \).
+\end{itemize}
+
+\section{The Bellman backup}
+\index{Bellman backup}
+
+At each decision node we compute
+\begin{equation}
+    V^\ast(s)
+    \coloneqq
+    \max_{a \in \cA} Q(s, a)
+    =
+    \max_{a \in \cA} \sum_{w \in \cW} \PP(W = w \mid S = s)\, r(s, a, w),
+    \label{eq:one-stage-bellman}
+\end{equation}
+the \emph{one-stage Bellman optimality equation}; the right-hand side is the \emph{Bellman backup}: information further down the tree is propagated backwards.
+It consists of two operations:
+\begin{enumerate}
+    \item \textbf{Expectation}: average out the uncertainty that occurs \emph{after} the action (chance nodes);
+    \item \textbf{Maximisation}: choose the best action (decision nodes).
+\end{enumerate}
+Summary: \( J^\ast = \max_\pi J(\pi) = \sum_s \PP(S = s) V^\ast(s) \), where \( J^\ast \) is the optimal expected reward \emph{before} observing the state and \( V^\ast(s) \) the optimal conditional expected reward \emph{after} observing \( S = s \).

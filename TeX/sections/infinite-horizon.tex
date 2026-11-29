@@ -1,0 +1,188 @@
+%% infinite-horizon.tex
+
+\chapter{Infinite-horizon discounted MDPs}
+\label{ch:infinite}
+
+\emph{Lectures 6--8, Tutorial 1.} From here on we use rewards and maximise.
+
+\section{Setup}
+\index{MDP!discounted}
+
+The infinite-horizon discounted MDP is the tuple \( (\cS, \cA, \rho, P, r, \gamma) \): time-homogeneous (\( P_t \equiv P \), \( r_t \equiv r \)), no terminal reward, initial distribution \( \rho \), and discount factor \( \gamma \in [0, 1) \).
+A policy \( \pi = (\pi_0, \pi_1, \dots) \in \Hist \) generates \( S_0 \sim \rho \), \( A_t \sim \pi_t(\cdot \mid H_t) \), \( S_{t+1} \sim P(\cdot \mid S_t, A_t) \).
+\begin{equation}
+    J(\pi) = \E^{\rho, \pi}{\sum_{t=0}^{\infty} \gamma^t r(S_t, A_t)},
+    \qquad
+    V^\pi(s) = \E^{\pi}{\sum_{t=0}^{\infty} \gamma^t r(S_t, A_t) \given S_0 = s}.
+\end{equation}
+Maximising \( V^\pi(s) \) for every \( s \) simultaneously also maximises \( J(\pi) = \sum_s \rho(s) V^\pi(s) \).
+
+\paragraph{Why discount?}
+\begin{itemize}
+    \item \emph{Boundedness}: if \( \abs{r(s, a)} \leq r_{\max} \), then \( \abs{\sum_t \gamma^t r(S_t, A_t)} \leq r_{\max}/(1-\gamma) \); the undiscounted sum can blow up.
+    \item \emph{Economics} (Samuelson): one unit today is worth \( \gamma^t \) units if received \( t \) steps later.
+    \item Discounting inherently prefers \emph{earlier} rewards.
+    Using it where only the final outcome matters (win/lose, irrespective of how fast) makes little sense.
+\end{itemize}
+Time homogeneity is assumed for simplicity; otherwise we would need to store infinitely many decision rules.
+
+\section{From finite to infinite horizon}
+
+Consider the \( n \)-stage truncation, with optimal reward-to-go from time \( t \),
+\begin{align*}
+    V_t^{(n)\ast}(s) &= \sup_{\pi_{t : n-1}} \E{\sum_{k=t}^{n-1} \gamma^{k-t} r(S_k, A_k) \given S_t = s},
+    &
+    J_t^{(n)\ast}(s) &= \sup_{\pi_{t : n-1}} \E{\sum_{k=t}^{n-1} \gamma^{k} r(S_k, A_k) \given S_t = s}.
+\end{align*}
+The factor \( \gamma^t \) comes out of the \( \sup \) (same \( \arg\sup \)), and relabelling time gives
+\begin{equation}
+    J_t^{(n)\ast} = \gamma^t V_t^{(n)\ast} = \gamma^t V_0^{(n-t)\ast}.
+\end{equation}
+\begin{remark}
+    This is where \emph{exponential} discounting is special: the problem from time \( t \) onwards is the same problem with a shorter horizon.
+    Chapter~\ref{ch:discounting} shows this property \emph{characterises} exponential discounting.
+\end{remark}
+The finite-horizon recursion \( J_0^{(n)\ast} = \Bell_0 J_1^{(n)\ast} \) becomes, writing \( V_{(n)}^\ast \coloneqq V_0^{(n)\ast} \),
+\begin{equation}
+    V_{(n)}^\ast(s) = \max_{a} \bbrac{r(s, a) + \gamma \sum_{s'} P(s' \mid s, a) V_{(n-1)}^\ast(s')},
+    \qquad
+    V_{(0)}^\ast = 0.
+\end{equation}
+
+\begin{definition}{Bellman operators}{bellman-ops}
+    For \( V \in \R^{\abs{\cS}} \) and a stationary decision rule \( \mu : \cS \to \Delta(\cA) \),
+    \begin{align*}
+        (\Bell V)(s) &= \max_{a \in \cA} \bbrac{r(s, a) + \gamma \sum_{s'} P(s' \mid s, a) V(s')},
+        \\
+        (\Bell_\mu V)(s) &= \sum_a \mu(a \mid s) \bbrac{r(s, a) + \gamma \sum_{s'} P(s' \mid s, a) V(s')}
+        = r_\mu(s) + \gamma (P_\mu V)(s).
+    \end{align*}
+    On \( Q \in \R^{\abs{\cS}\abs{\cA}} \): \( (\Bell Q)(s, a) = r(s, a) + \gamma \sum_{s'} P(s' \mid s, a) \max_{a'} Q(s', a') \) and \( (\Bell_\mu Q)(s, a) = r(s, a) + \gamma \sum_{s', a'} P(s' \mid s, a) \mu(a' \mid s') Q(s', a') \).
+\end{definition}
+
+So \( V_{(n)}^\ast = \Bell V_{(n-1)}^\ast = \Bell^n 0 \).
+Is \( \lim_n V_{(n)}^\ast \) the right object, and is \( \Bell \) ``nice''?
+
+\section{Contraction and the Bellman optimality equation}
+
+\begin{theorem}{\( \Bell \) is a \( \gamma \)-contraction}{contraction}
+    For all \( V, W \in \R^{\abs{\cS}} \): \( \norm{\Bell V - \Bell W}_\infty \leq \gamma \norm{V - W}_\infty \).
+    The same holds for \( \Bell_\mu \), for every \( \mu \).
+\end{theorem}
+\begin{proof}
+    Use \( \abs{\max_a f(a) - \max_a g(a)} \leq \max_a \abs{f(a) - g(a)} \):
+    \[
+        \abs{\Bell V(s) - \Bell W(s)}
+        \leq \gamma \max_a \sum_{s'} P(s' \mid s, a) \abs{V(s') - W(s')}
+        \leq \gamma \norm{V - W}_\infty.
+    \]
+    For \( \Bell_\mu \): \( \abs{\Bell_\mu V(s) - \Bell_\mu W(s)} = \gamma \abs{(P_\mu (V - W))(s)} \leq \gamma \norm{V - W}_\infty \) since \( P_\mu \) is row-stochastic.
+\end{proof}
+
+\begin{examtip}[Monotone + translation \( \Rightarrow \) contraction]
+    An equivalent route, which generalises to the risk-sensitive operators of Chapter~\ref{ch:porteus}:
+    (i) \emph{monotonicity} \( V \leq W \Rightarrow \Bell V \leq \Bell W \), and
+    (ii) \emph{translation} \( \Bell(V + c\one) = \Bell V + \gamma c \one \).
+    With \( \delta = \norm{V - W}_\infty \), \( W - \delta \one \leq V \leq W + \delta \one \) gives \( \Bell W - \gamma \delta \one \leq \Bell V \leq \Bell W + \gamma \delta \one \).
+\end{examtip}
+
+Since \( (\R^{\abs{\cS}}, \norm{\cdot}_\infty) \) is complete, Banach's fixed-point theorem (Theorem~\ref{thm:banach}) gives a unique \( V^\ast \) with
+\begin{equation}
+    \Bell V^\ast = V^\ast,
+    \qquad
+    \norm{\Bell^n V - V^\ast}_\infty \leq \gamma^n \norm{V - V^\ast}_\infty \to 0
+    \quad \forall V.
+\end{equation}
+In particular \( V_{(n)}^\ast = \Bell^n 0 \to V^\ast \), and \( \Bell_\mu \) has a unique fixed point \( V_\mu = (I - \gamma P_\mu)^{-1} r_\mu \), the value of the stationary policy \( (\mu, \mu, \dots) \).
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+                width=7cm, height=6cm,
+                axis lines=middle, xmin=0, xmax=5, ymin=0, ymax=5,
+                xtick=\empty, ytick=\empty,
+                xlabel={\( v \)}, ylabel={\( \Bell v \)},
+                every axis x label/.style={at={(ticklabel* cs:1.0)}, anchor=west},
+                every axis y label/.style={at={(ticklabel* cs:1.0)}, anchor=south},
+            ]
+            \addplot[gray, dashed, domain=0:5] {x};
+            \addplot[blue, thick, domain=0:5] {0.5*x + 1.4};
+            \addplot[red, -{Stealth[length=1.5mm]}] coordinates {
+                (0.3, 0.3) (0.3, 1.55) (1.55, 1.55) (1.55, 2.175) (2.175, 2.175) (2.175, 2.4875) (2.4875, 2.4875) (2.4875, 2.64)
+            };
+            \addplot[only marks, mark=*, mark size=1.5pt] coordinates {(2.8, 2.8)};
+            \node[anchor=north west, font=\small] at (axis cs:2.8, 2.8) {\( V^\ast \)};
+            \node[font=\small, blue, anchor=north west] at (axis cs:3.6, 3.1) {slope \( \gamma < 1 \)};
+            \node[font=\small, gray, anchor=south east] at (axis cs:4.2, 4.3) {\( y = x \)};
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Fixed-point iteration \( V_{n+1} = \Bell V_n \) for a contraction (1-D cartoon): the iterates staircase into the unique fixed point.}
+    \label{fig:cobweb}
+\end{figure}
+
+\begin{theorem}{Optimality of a stationary deterministic Markov policy}{stationary-opt}
+    Let \( V^\ast = \Bell V^\ast \) and let \( \mu^\ast : \cS \to \cA \) satisfy
+    \( \mu^\ast(s) \in \argmax_a \bbrac{r(s, a) + \gamma \sum_{s'} P(s' \mid s, a) V^\ast(s')} \).
+    Then for every \( s \),
+    \[
+        V^\ast(s) = \sup_{\pi \in \Hist} V^\pi(s) = V^{(\mu^\ast, \mu^\ast, \dots)}(s).
+    \]
+\end{theorem}
+\begin{proof}
+    (\( \leq \) direction for every \( \pi \).)
+    By finite-horizon DP, for every \( \pi \in \Hist \),
+    \( \E^{\pi}{\sum_{t=0}^{n-1} \gamma^t r(S_t, A_t) \given S_0 = s} \leq V_{(n)}^\ast(s) \).
+    Since \( \abs{\sum_{t=0}^{n-1} \gamma^t r} \leq r_{\max}/(1-\gamma) \), dominated convergence lets us take \( n \to \infty \) inside the expectation: \( V^\pi(s) \leq \lim_n V_{(n)}^\ast(s) = V^\ast(s) \).
+    (Attainment.)
+    \( \Bell_{\mu^\ast} V^\ast = \Bell V^\ast = V^\ast \), so \( V^\ast \) is the unique fixed point of \( \Bell_{\mu^\ast} \), i.e.\ \( V^\ast = V_{\mu^\ast} \).
+\end{proof}
+
+\begin{remark}
+    The optimal policy is \textbf{Markov}, \textbf{deterministic} and \textbf{stationary}.
+    That such a solution exists makes the general problem ``easy'': we may search in a tiny restricted space.
+    Optimal policies need not be unique, but the optimal \emph{value} is.
+\end{remark}
+
+\section{Policy improvement and policy iteration}
+\index{policy iteration}
+
+\begin{lemma}{Policy improvement}{pi-improve}
+    Let \( \pi \) be stationary and \( \mu \) greedy w.r.t.\ \( V_\pi \), i.e.\ \( \Bell_\mu V_\pi = \Bell V_\pi \).
+    Then \( V_\mu \geq V_\pi \).
+    If moreover \( \Bell V_\pi = \Bell_\pi V_\pi \) (i.e.\ \( \pi \) is greedy w.r.t.\ its own values) then \( V_\pi = V^\ast \).
+\end{lemma}
+\begin{proof}
+    \( \Bell_\mu V_\pi = \Bell V_\pi \geq \Bell_\pi V_\pi = V_\pi \) (a max dominates any average).
+    \( \Bell_\mu \) is monotone, so applying it repeatedly, \( \Bell_\mu^n V_\pi \geq \dots \geq \Bell_\mu V_\pi \geq V_\pi \); letting \( n \to \infty \), \( V_\mu = \lim_n \Bell_\mu^n V_\pi \geq V_\pi \).
+    If \( \Bell V_\pi = \Bell_\pi V_\pi = V_\pi \), \( V_\pi \) is the fixed point of \( \Bell \), so \( V_\pi = V^\ast \).
+\end{proof}
+
+\begin{examtip}[The workhorse claim]
+    \( \Bell_\mu V \geq V \;\Longrightarrow\; V_\mu \geq V \) (monotone iteration converges to the fixed point).
+    It reappears in policy iteration, asynchronous DP, approximate PI and Reliable PI.
+\end{examtip}
+
+\begin{algo}{Value iteration and policy iteration}{vi-pi}
+    \textbf{VI}: \( V_{t+1} = \Bell V_t \); converges at rate \( \gamma^t \).
+    \\
+    \textbf{PI}: given \( \mu_t \), \emph{evaluate} \( V_{\mu_t} \) (solve \( V = \Bell_{\mu_t} V \)), then \emph{improve} \( \mu_{t+1} \in \greedy(V_{\mu_t}) \).
+    Values increase monotonically, and since there are finitely many deterministic policies, PI terminates at an optimal policy.
+\end{algo}
+
+PI goes ``full greedy'', which is possible only because evaluation is exact.
+TRPO and PPO instead take \emph{conservative} steps towards the greedy policy, because with estimated values full greediness can hurt (Part~IV).
+
+\section{Tutorial: a recursion that is not Bellman}
+
+\begin{example}{QH-type evaluation (Tutorial 1, Q2)}{tut-q2}
+    Let \( D(0) = 1 \), \( D(t) = \beta \gamma^t \) for \( t \geq 1 \), and for a stationary \( \pi \),
+    \( U^\pi(s) = \E^{\pi}{R(S_0, A_0) + \beta \sum_{t \geq 1} \gamma^t R(S_t, A_t) \given S_0 = s} \).
+    The \( \beta \) breaks the self-similar form: \( U^\pi(s) = R_\pi(s) + \beta \gamma (P_\pi V_\pi)(s) \).
+    Adding and subtracting \( \gamma P_\pi R_\pi \) gives the fixed-point equation
+    \[
+        U^\pi = R_\pi - \gamma(1-\beta) P_\pi R_\pi + \gamma P_\pi U^\pi \eqqcolon H_\pi U^\pi,
+    \]
+    and \( H_\pi \) is a \( \gamma \)-contraction in \( \norm{\cdot}_\infty \) (affine with linear part \( \gamma P_\pi \)), so \( U^\pi \) is its unique fixed point.
+    \emph{Check}: \( R_\pi + \gamma P_\pi(R_\pi + \beta\gamma P_\pi V_\pi) - \gamma(1 - \beta) P_\pi R_\pi = R_\pi + \beta\gamma P_\pi (R_\pi + \gamma P_\pi V_\pi) = R_\pi + \beta\gamma P_\pi V_\pi \).
+\end{example}

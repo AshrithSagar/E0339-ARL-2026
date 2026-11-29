@@ -1,0 +1,126 @@
+%% linear-fa.tex
+
+\chapter{Function approximation and the projected Bellman equation}
+\chaptermark{Projected Bellman equation}
+\label{ch:linear-fa}
+
+\emph{Lectures 21--22 (classical, risk-neutral setting).}
+With large \( \cS \times \cA \), exact policy evaluation is too expensive and we cannot store \( Q_\mu \in \R^{\abs{\cS}\abs{\cA}} \).
+
+\section{Approximate policy iteration: the template}
+
+Restrict value estimates to a class \( \cF = \set{f : \cS \times \cA \to \R} \subsetneq \R^{\abs{\cS}\abs{\cA}} \) (linear features, neural networks, \dots).
+\begin{itemize}
+    \item \textbf{PE (critic)}: given \( \mu \), find \( f_\mu \in \cF \) with \( f_\mu \approx Q_\mu \).
+    \item \textbf{PU (actor)}: from \( f_\mu \), produce \( \mu' \) (greedy, or a conservative step).
+\end{itemize}
+Many ideas exist for the actor (CPI, TRPO, PPO); far fewer for the critic, where the usual fix is to enlarge \( \cF \).
+Natural PE objective, with \( D_\mu = \diag{d_\mu} \) a weighting (e.g.\ on-policy visitation):
+\begin{equation}
+    \min_{f \in \cF} \tfrac12 \norm{Q_\mu - f}_{D_\mu}^2
+    = \min_{f \in \cF} \tfrac12 \sum_{s, a} d_\mu(s, a) \big[Q_\mu(s, a) - f(s, a)\big]^2,
+    \qquad
+    \norm{x}_D^2 = \sum_i d_i x_i^2 = x^\top D x.
+\end{equation}
+Weighted, because some coordinates matter more than others.
+
+\section{Linear function approximation and TD(0)}
+
+Let \( \Phi \in \R^{\abs{\cS}\abs{\cA} \times d} \) (row \( \phi(s, a)^\top \) for each pair), and \( \cF = \col(\Phi) = \set{\Phi\theta : \theta \in \R^d} \).
+\[
+    L(\theta) = \tfrac12 \sum_{s, a} d_\mu(s, a) \big[Q_\mu(s, a) - \phi(s, a)^\top\theta\big]^2,
+    \qquad
+    \nabla L(\theta) = -\Phi^\top D_\mu Q_\mu + \Phi^\top D_\mu \Phi \theta.
+\]
+Gradient descent: \( \theta_{n+1} = \theta_n + \alpha_n \Phi^\top D_\mu [Q_\mu - \Phi\theta_n] \).
+The problem: we do not know \( Q_\mu \) (plugging in \( Q_\mu \approx \Phi\theta_n \) gives nothing).
+Sutton's idea (1987/88): use \( \Bell_\mu Q_\mu = Q_\mu \) and replace \( Q_\mu \) by \( \Bell_\mu \Phi\theta_n \):
+\begin{equation}
+    \theta_{n+1} = \theta_n + \alpha_n \Phi^\top D_\mu \big[r + \gamma P_\mu \Phi\theta_n - \Phi\theta_n\big]
+    \qquad \text{(expected TD(0)).}
+\end{equation}
+With sampling this is a stochastic-approximation scheme \( \theta_{n+1} = \theta_n + \alpha_n(b - A\theta_n + M_{n+1}) \), where
+\begin{equation}
+    A = \Phi^\top D (I - \gamma P_\mu) \Phi,
+    \qquad
+    b = \Phi^\top D r,
+    \qquad M_{n+1} \text{ martingale noise};
+\end{equation}
+TD(\( \lambda \)), TD(\( m \)) are variants.
+A sufficient condition for convergence is \( A \succ 0 \) (i.e.\ \( x^\top A x > 0 \) for \( x \neq 0 \)).
+If \( D_\mu > 0 \) (the chain is ergodic) and \( \Phi \) has full column rank, the limit \( \theta^\ast \) solves
+\begin{equation}
+    \Phi^\top D [r + \gamma P_\mu \Phi\theta] = \Phi^\top D \Phi \theta
+    \quad\Longleftrightarrow\quad
+    \Pi_D \Bell_\mu \Phi\theta = \Phi\theta
+    \qquad \text{(projected Bellman equation, PBE).}
+\end{equation}
+
+\section{The projected Bellman equation (Midterm-type question)}
+
+Setting: stationary \( \pi \) with state values \( V_\pi \); \( \Phi \in \R^{\abs{\cS} \times d} \) with full column rank; \( D = \diag{d_\pi} \), \( d_\pi > 0 \) the stationary distribution of \( P_\pi \) (\( d_\pi^\top P_\pi = d_\pi^\top \)); \( \Pi_D \) the \( D \)-orthogonal projection onto \( \col(\Phi) \).
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[scale=1.1]
+        \fill[blue!6] (-0.5, -0.6) -- (5.5, -0.6) -- (6.5, 0.9) -- (0.5, 0.9) -- cycle;
+        \node[blue!60!black, font=\small] at (5.6, 0.62) {\( \col(\Phi) \)};
+        \coordinate (O) at (0.5, 0);
+        \coordinate (V) at (3.2, 2.6);
+        \coordinate (PV) at (3.2, 0.15);
+        \coordinate (TD) at (4.3, 0.25);
+        \fill (O) circle (1.5pt) node[below, font=\small] {\( 0 \)};
+        \fill (V) circle (1.8pt) node[above, font=\small] {\( V_\pi \)};
+        \fill (PV) circle (1.8pt) node[below, font=\small] {\( \Pi_D V_\pi \)};
+        \fill[red] (TD) circle (1.8pt) node[below right=1pt, font=\small, red] {\( \Phi\theta^\ast \)};
+        \draw[dashed] (V) -- (PV);
+        \draw (PV) ++(0, 0.25) -- ++(0.25, 0) -- ++(0, -0.25);
+        \draw[-{Stealth}] (O) -- (V);
+        \draw[-{Stealth}] (O) -- (PV);
+        \node[font=\small, align=left, anchor=west] at (7, 1.2) {
+            \( D \)-orthogonal projection:\\
+            \( \theta^\ast_{\mathrm{proj}} = \argmin_\theta \norm{V_\pi - \Phi\theta}_D^2 \)\\
+            \( \Pi_D V_\pi = \Phi(\Phi^\top D\Phi)^{-1}\Phi^\top D V_\pi \).\\[3pt]
+            TD solves the PBE instead:\\
+            close to, but not equal to, \( \Pi_D V_\pi \).
+        };
+    \end{tikzpicture}
+    \caption{Projection versus the projected Bellman fixed point.}
+    \label{fig:projection}
+\end{figure}
+
+\begin{proposition}{Projection, PBE and contraction}{pbe}
+    \begin{enumerate}
+        \item[(a)] \( \Pi_D = \Phi(\Phi^\top D\Phi)^{-1}\Phi^\top D \).
+        \item[(b)] \( \hat V = \Phi\theta \) solves \( \Pi_D \Bell^\pi \hat V = \hat V \) iff \( \Phi^\top D (I - \gamma P_\pi) \Phi\theta = \Phi^\top D r_\pi \) (a linear system).
+        \item[(c)] \( \norm{P_\pi z}_D \leq \norm{z}_D \) for all \( z \).
+        \item[(d)] \( \Pi_D \Bell^\pi \) is a \( \gamma \)-contraction in \( \norm{\cdot}_D \); so the PBE has a unique solution.
+        \item[(e)] \( A = \Phi^\top D (I - \gamma P_\pi) \Phi \succ 0 \).
+    \end{enumerate}
+\end{proposition}
+\begin{proof}
+    (a) Minimise \( (V - \Phi\theta)^\top D (V - \Phi\theta) \): the gradient \( -2\Phi^\top D(V - \Phi\theta) = 0 \) gives \( \theta^\ast = (\Phi^\top D\Phi)^{-1}\Phi^\top D V \) (invertible by full column rank and \( D > 0 \)).
+
+    (b) \( \Phi(\Phi^\top D\Phi)^{-1}\Phi^\top D(r_\pi + \gamma P_\pi\Phi\theta) = \Phi\theta \).
+    Since \( \Phi \) has full column rank, \( \Phi\theta_1 = \Phi\theta_2 \Rightarrow \theta_1 = \theta_2 \), so this is equivalent to \( (\Phi^\top D\Phi)^{-1}\Phi^\top D(r_\pi + \gamma P_\pi\Phi\theta) = \theta \), i.e.\ \( \Phi^\top D r_\pi = \Phi^\top D (I - \gamma P_\pi)\Phi\theta \).
+
+    (c) By Jensen (\( (\sum_j p_j z_j)^2 \leq \sum_j p_j z_j^2 \)) and stationarity,
+    \[
+        \norm{P_\pi z}_D^2 = \sum_i d(i) \Big(\sum_j P_\pi(i, j) z(j)\Big)^2
+        \leq \sum_i d(i) \sum_j P_\pi(i, j) z(j)^2
+        = \sum_j \underbrace{(d^\top P_\pi)(j)}_{= d(j)} z(j)^2 = \norm{z}_D^2.
+    \]
+    (For \( \norm{\cdot}_\infty \) this is obvious; for \( \norm{\cdot}_D \) we need \( d \) to be stationary.)
+
+    (d) \( \Pi_D \) is non-expansive: \( \norm{z}_D^2 = \norm{\Pi_D z}_D^2 + \norm{(I - \Pi_D) z}_D^2 \) (the cross term \( z^\top \Pi_D^\top D (I - \Pi_D) z = 0 \) by \( D \)-orthogonality), so \( \norm{\Pi_D z}_D \leq \norm{z}_D \).
+    And \( \norm{\Bell^\pi V_1 - \Bell^\pi V_2}_D = \gamma \norm{P_\pi(V_1 - V_2)}_D \leq \gamma \norm{V_1 - V_2}_D \) by (c).
+
+    (e) With \( y = \Phi x \neq 0 \) and Cauchy--Schwarz in \( \langle u, v \rangle_D = u^\top D v \):
+    \( x^\top A x = \norm{y}_D^2 - \gamma \langle y, P_\pi y \rangle_D \geq \norm{y}_D^2 - \gamma \norm{y}_D \norm{P_\pi y}_D \geq (1 - \gamma)\norm{y}_D^2 > 0 \).
+\end{proof}
+
+\begin{remark}
+    The PBE solution is \emph{not} \( \Pi_D V_\pi \), but it is close: Tsitsiklis \& Van Roy (1997) show \( \norm{V_\pi - \Phi\theta^\ast}_D \leq \frac{1}{\sqrt{1 - \gamma^2}} \norm{V_\pi - \Pi_D V_\pi}_D \).
+    The same programme extends to neural networks and to risk-sensitive operators.
+    Is it ``learning''? And, crucially: \emph{does solving the PBE lead to policy improvement?} (Next chapter: not necessarily.)
+\end{remark}

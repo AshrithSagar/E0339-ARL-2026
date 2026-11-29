@@ -1,0 +1,267 @@
+%% entropic-risk.tex
+
+\chapter{Entropic risk and exponential utility}
+\chaptermark{Entropic risk}
+\label{ch:entropic}
+
+\emph{Lectures 11--13, Tutorial 1.}
+Classical RL looks only at the \emph{mean} of the return
+\( G_s^\pi = \sum_{t \geq 0} \gamma^t r(S_t, A_t) \) (with \( S_0 = s \)), a random variable; and there the optimum is attained by a stationary policy.
+Risk-sensitive RL cares about the whole distribution.
+
+\section{Why the mean is not enough}
+
+\begin{example}{Same mean, different risk}{same-mean}
+    \( X = 0 \) or \( 100 \) w.p.\ \( \tfrac12 \) each, and \( Y = 50 \) w.p.\ 1.
+    \( \E{X} = \E{Y} = 50 \) but \( \Var(X) = 2500 \), \( \Var(Y) = 0 \).
+    Many people prefer \( Y \) (scared of getting zero), and some still prefer \( Y \) when \( X \in \set{0, 150} \) with \( \E{X} = 75 \): humans often prefer low-but-sure over high-but-uncertain rewards.
+\end{example}
+
+A first idea is the \emph{mean--variance} criterion
+\( \sup_\pi \E{G_s^\pi} - \frac{\lambda}{2} \Var(G_s^\pi) \) (\( \lambda > 0 \): risk-aware; \( \lambda = 0 \): risk-neutral).
+It has no Bellman equation (variance does not decompose over time), and the problem is open.
+
+\section{Entropic risk}
+\index{entropic risk}
+
+\begin{definition}{Entropic risk}{entropic}
+    (Howard \& Matheson 1972; Jaquette 1973, 1976.)
+    For a bounded random variable \( X \) and \( \lambda \in \R \),
+    \[
+        \ER{\lambda}{X} = \begin{cases}
+            -\dfrac{1}{\lambda} \ln \E{e^{-\lambda X}}, & \lambda \neq 0, \\[6pt]
+            \E{X}, & \lambda = 0.
+        \end{cases}
+    \]
+    \( \lambda > 0 \): risk-averse; \( \lambda < 0 \): risk-seeking; \( \lambda = 0 \): risk-neutral.
+\end{definition}
+
+\( \E{e^{-\lambda X}} \) is a Laplace transform (moment generating function at \( -\lambda \)), so \( \ER{\lambda}{\cdot} \) is a scaled \emph{log-Laplace} transform: it sees all moments.
+
+\begin{lemma}{Properties of entropic risk}{er-props}
+    Let \( X, Y \) be bounded, \( c \in \R \), \( \gamma > 0 \).
+    \begin{enumerate}
+        \item \emph{Small-\( \lambda \) expansion}: \( \ER{\lambda}{X} = \E{X} - \frac{\lambda}{2} \Var(X) + \bigoh{\lambda^2} \).
+        \item \emph{Translation}: \( \ER{\lambda}{c + X} = c + \ER{\lambda}{X} \).
+        \item \emph{Scaling}: \( \ER{\lambda}{\gamma X} = \gamma\, \ER{\gamma\lambda}{X} \).
+        \item \emph{Monotonicity}: \( X \leq Y \) a.s.\ \( \Rightarrow \) \( \ER{\lambda}{X} \leq \ER{\lambda}{Y} \).
+        \item \emph{Additivity under independence}: \( X \perp Y \Rightarrow \ER{\lambda}{X + Y} = \ER{\lambda}{X} + \ER{\lambda}{Y} \).
+        \item \emph{Monotone in \( \lambda \)}: \( \lambda \mapsto \ER{\lambda}{X} \) is non-increasing; if \( a \leq X \leq b \) and \( \lambda_1 \leq \lambda_2 \),
+        \[
+            0 \leq \ER{\lambda_1}{X} - \ER{\lambda_2}{X} \leq \frac{(\lambda_2 - \lambda_1)(b - a)^2}{8}.
+        \]
+    \end{enumerate}
+\end{lemma}
+\begin{proof}
+    Let \( \psi(\lambda) = \ln \E{e^{-\lambda X}} \) (cumulant generating function of \( -X \)), so \( \ER{\lambda}{X} = -\psi(\lambda)/\lambda \).
+    \( \psi(0) = 0 \), \( \psi'(0) = -\E{X} \), \( \psi''(\lambda) = \Var_{\lambda}(X) \) is the variance of \( X \) under the tilted law \( \propto e^{-\lambda X} d\PP \).
+    (1) \( \psi(\lambda) = -\lambda \E{X} + \frac{\lambda^2}{2} \Var(X) + \bigoh{\lambda^3} \); divide by \( -\lambda \).
+    (2)--(3) are direct: \( -\frac1\lambda \ln \E{e^{-\lambda\gamma X}} = \gamma \cdot \big(-\frac{1}{\gamma\lambda} \ln \E{e^{-(\gamma\lambda) X}}\big) \).
+    (4) \( e^{-\lambda x} \) and \( -\frac1\lambda \ln(\cdot) \) are both decreasing (\( \lambda > 0 \)) or both increasing (\( \lambda < 0 \)).
+    (5) \( \E{e^{-\lambda(X+Y)}} = \E{e^{-\lambda X}} \E{e^{-\lambda Y}} \).
+    (6) Let \( f(\lambda) = -\psi(\lambda)/\lambda \). Then \( f'(\lambda) = \frac{\lambda \psi'(\lambda) - \psi(\lambda)}{\lambda^2} \).
+    Taylor-expanding \( \psi(0) \) around \( \lambda \): \( 0 = \psi(\lambda) - \lambda \psi'(\lambda) + \frac{\lambda^2}{2} \psi''(\xi) \), so
+    \( f'(\lambda) = -\tfrac12 \psi''(\xi) \in \big[-\tfrac{(b-a)^2}{8}, 0\big] \),
+    since a variance of a variable in \( [a, b] \) is at most \( (b-a)^2/4 \).
+    Integrate from \( \lambda_1 \) to \( \lambda_2 \).
+\end{proof}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+                width=10cm, height=5.5cm,
+                xlabel={\( \lambda \)}, ylabel={\( \ER{\lambda}{X} \)},
+                xmin=-0.1, xmax=0.1, ymin=0, ymax=100,
+                grid=major, grid style={gray!20},
+                xtick={-0.1,-0.05,0,0.05,0.1},
+                scaled x ticks=false,
+                xticklabel style={/pgf/number format/fixed},
+            ]
+            \addplot[blue, thick, domain=-0.1:0.1, samples=120] {-1/x*ln((1 + exp(-100*x))/2)};
+            \addplot[red, dashed, thick, domain=-0.1:0.1] {50};
+            \node[font=\small, anchor=south west] at (axis cs:-0.095, 8) {\( \lambda < 0 \) risk-seeking: \( \to \max X = 100 \)};
+            \node[font=\small, anchor=north east] at (axis cs:0.095, 92) {\( \lambda > 0 \) risk-averse: \( \to \min X = 0 \)};
+            \node[font=\small, red, anchor=south west] at (axis cs:0.03, 51) {\( \ER{\lambda}{Y} = 50 \)};
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Entropic risk of \( X \in \set{0, 100} \) (w.p.\ \( \tfrac12 \) each) versus the sure \( Y = 50 \). For any \( \lambda > 0 \) the risk-averse agent prefers \( Y \).}
+    \label{fig:er-curve}
+\end{figure}
+
+\section{Entropic-risk MDPs}
+
+The problem is
+\begin{equation}
+    V_\ast^{D}(s; \lambda) = \sup_{\pi \in \Hist} \ER{\lambda}{G_s^\pi}
+    \qquad \text{for all } s \text{ simultaneously.}
+\end{equation}
+(\( D \) for the \emph{direct} criterion, as opposed to Porteus' in Chapter~\ref{ch:porteus}.)
+Since \( \ln \) is monotone and \( -\frac1\lambda \) flips the sign,
+\begin{equation}
+    \sup_{\pi} \ER{\lambda}{G_s^\pi} \iff
+    \begin{cases}
+        \inf_{\pi} \E^{\pi}_{s}{e^{-\lambda G_s^\pi}}, & \lambda > 0, \\
+        \sup_{\pi} \E^{\pi}_{s}{e^{-\lambda G_s^\pi}}, & \lambda < 0:
+    \end{cases}
+\end{equation}
+the entropic-risk and \emph{exponential-utility} problems are equivalent (\( U(x) = -e^{-\lambda x} \): constant absolute risk aversion \( \lambda \)).
+Take \( \lambda > 0 \) and let \( Z_\ast(s, \lambda) = \inf_{\pi \in \Hist} \E^{\pi}_{s}{e^{-\lambda G_s^\pi}} \).
+
+\paragraph{The key decomposition.}
+\( G_s^\pi = r(s, A_0) + \gamma \sum_{t \geq 1} \gamma^{t-1} r(S_t, A_t) \), so
+\begin{equation}
+    e^{-\lambda G_s^\pi} = e^{-\lambda r(s, A_0)} \cdot \exp\Big(-(\gamma\lambda) \sum_{t \geq 1} \gamma^{t-1} r(S_t, A_t)\Big).
+\end{equation}
+The continuation is the same problem but with risk-sensitivity \( \gamma\lambda \), \emph{not} \( \lambda \).
+
+\begin{proposition}{Finite-horizon recursion}{zn}
+    Let \( G_s^{\pi, N} = \sum_{t=0}^{N-1} \gamma^t r(S_t, A_t) \) and \( Z_N^\ast(s, \lambda) = \inf_{\pi} \E^{\pi}_{s}{e^{-\lambda G_s^{\pi, N}}} \), \( Z_0^\ast \equiv 1 \).
+    Then
+    \[
+        Z_N^\ast(s, \lambda) = \min_{a \in \cA} \Big\{ e^{-\lambda r(s, a)} \sum_{s'} P(s' \mid s, a)\, Z_{N-1}^\ast(s', \gamma\lambda) \Big\}.
+    \]
+    (For \( \lambda = 0 \) the analogue is the usual \( V_N^\ast(s) = \max_a \set{r(s, a) + \gamma \sum_{s'} P(s' \mid s, a) V_{N-1}^\ast(s')} \).)
+\end{proposition}
+\begin{proof}
+    Condition on \( (A_0, S_1) \):
+    \[
+        \E^{\pi}{e^{-\lambda G_s^{\pi, N}} \given S_0 = s}
+        = \sum_a \pi_0(a \mid s) e^{-\lambda r(s, a)} \sum_{s'} P(s' \mid s, a)
+    \]
+    \[
+        \times \E^{\pi}{e^{-\gamma\lambda \sum_{t=1}^{N-1} \gamma^{t-1} r(S_t, A_t)} \given S_0 = s, A_0 = a, S_1 = s'}.
+    \]
+    The inner expectation is an \( (N-1) \)-stage exponential utility at sensitivity \( \gamma\lambda \) from \( s' \), whose infimum over the continuation policy is \( Z_{N-1}^\ast(s', \gamma\lambda) \); the continuation may depend on \( (s, a, s') \), so the infimum moves inside by Lemma~\ref{lem:interchange}.
+    The outer minimisation over \( \pi_0(\cdot \mid s) \in \Delta(\cA) \) of a linear function is attained at a vertex, i.e.\ a deterministic action.
+\end{proof}
+
+Letting \( N \to \infty \) (dominated convergence; \( \abs{G} \leq \frac{r_{\max}}{1-\gamma} \)), \( Z_\ast(s, \lambda) = \lim_N Z_N^\ast(s, \lambda) \) satisfies
+\begin{equation}
+    \boxed{
+        Z_\ast(s, \lambda) = \min_{a \in \cA} \Big\{ e^{-\lambda r(s, a)} \sum_{s'} P(s' \mid s, a)\, Z_\ast(s', \gamma\lambda) \Big\}
+    }
+    \label{eq:z-bellman}
+\end{equation}
+Even with finite \( \cS, \cA \), computing the finite vector \( Z_\ast(\cdot, \lambda) \) needs the infinitely many vectors \( Z_\ast(\cdot, \gamma^t\lambda) \), \( t \geq 1 \): not practical.
+
+\paragraph{In entropic form.}
+With \( V_\ast^D(s; \lambda) = -\frac1\lambda \ln Z_\ast(s; \lambda) \), i.e.\ \( Z_\ast(s'; \gamma\lambda) = e^{-\gamma\lambda V_\ast^D(s'; \gamma\lambda)} \), take \( -\frac1\lambda \ln \) of \eqref{eq:z-bellman} (the \( \min \) becomes \( \max \)):
+\begin{equation}
+    V_\ast^D(s; \lambda)
+    = \max_a \Big\{ r(s, a) - \frac1\lambda \ln \sum_{s'} P(s' \mid s, a)\, e^{-\gamma\lambda V_\ast^D(s'; \gamma\lambda)} \Big\}
+    = \max_a \Big\{ r(s, a) + \gamma\, \ER{\gamma\lambda}{V_\ast^D(S'; \gamma\lambda)} \Big\},
+    \label{eq:direct-bellman}
+\end{equation}
+with \( S' \sim P(\cdot \mid s, a) \) (last step: scaling property).
+In operator form, \( V_\ast^D(\lambda) = \Bell^\lambda V_\ast^D(\gamma\lambda) \): a \emph{time-inhomogeneous} Bellman relation, not a fixed-point equation.
+(\( \Bell^\lambda \) is defined in Chapter~\ref{ch:porteus}.)
+
+\section{Structure of optimal policies}
+
+\begin{theorem}{A Markov, non-stationary optimal policy}{markov-opt}
+    For \( \eta > 0 \) let \( \mu_\eta(s) \in \argmin_a \big[ e^{-\eta r(s, a)} \sum_{s'} P(s' \mid s, a)\, Z_\ast(s', \gamma\eta) \big] \) (well defined since \( \abs{r} \leq r_{\max} \)).
+    Then \( \pi^\ast = (\mu_\lambda, \mu_{\gamma\lambda}, \mu_{\gamma^2\lambda}, \dots) \), i.e.\ \( A_t = \mu_{\gamma^t\lambda}(S_t) \), is optimal: \( Z_\ast(s, \lambda) = \E^{\pi^\ast}_s{e^{-\lambda G_s^{\pi^\ast}}} \).
+    It is Markov (good) but non-stationary (bad).
+\end{theorem}
+\begin{proof}
+    Since \( \mu_\eta \) attains the minimum,
+    \( Z_\ast(s, \eta) = e^{-\eta r(s, \mu_\eta(s))} \sum_{s'} P(s' \mid s, \mu_\eta(s)) Z_\ast(s', \gamma\eta) \).
+    Unrolling \( N \) times along \( \pi^\ast \),
+    \( Z_\ast(s, \lambda) = \E^{\pi^\ast}_s{e^{-\lambda G_s^{\pi^\ast, N}} Z_\ast(S_N, \gamma^N\lambda)} \) for all \( N \).
+    As \( N \to \infty \), \( G^{\pi^\ast, N} \to G^{\pi^\ast} \) and \( Z_\ast(\cdot, \gamma^N\lambda) \to 1 \) (since \( \abs{\gamma^N \lambda G} \to 0 \)), all bounded; dominated convergence gives the claim.
+\end{proof}
+
+Classical RL has an \emph{additive} Bellman form; here it is \emph{multiplicative}.
+
+\paragraph{Known structural results.}
+\begin{itemize}
+    \item \textbf{Chung \& Sobel (1987)}: Markov policies suffice for entropic risk / exponential utility, but they need not be stationary.
+    \item \textbf{Jaquette (1973)}: there is \( \bar\lambda > 0 \) such that a \emph{common stationary} Markov policy is optimal for all \( 0 \leq \lambda \leq \bar\lambda \).
+    \item \textbf{B\"auerle \emph{et al.} (2026)}: simplified proof, and the same for \( 0 \leq \abs{\lambda} \leq \bar\lambda \) (risk-seeking too).
+\end{itemize}
+
+\begin{remark}[Why Jaquette's result is plausible]
+    Suppose the risk-neutral problem has a unique optimal stationary policy \( \mu_\ast \) with a strictly positive \emph{action gap}:
+    \( Q_\ast(s, \mu_\ast(s)) > \max_{a \neq \mu_\ast(s)} Q_\ast(s, a) \) for all \( s \).
+    The entropic \( Q^{\mathrm{ER}}_\ast(\lambda) \to Q_\ast \) continuously as \( \lambda \to 0 \), so the gaps survive for small \( \lambda \neq 0 \) and the same greedy policy stays optimal.
+    Since \( \lambda \leq \bar\lambda \Rightarrow \gamma\lambda \leq \bar\lambda \), the story repeats down the recursion.
+\end{remark}
+
+\begin{definition}{Ultimately stationary policy}{ultimately-stationary}
+    \( \pi = (\mu_0, \mu_1, \dots, \mu_{k-1}, \mu_\infty, \mu_\infty, \dots) \): \( k \) time-dependent decision rules followed by a stationary \emph{tail}.
+    \( k \) is the \emph{stationarity horizon}.
+\end{definition}
+
+At \( t = 0 \), planning for time \( t = k \), the effective risk-sensitivity is \( \gamma^k\lambda \to 0 \).
+Once \( \gamma^{k^\ast}\abs{\lambda} \leq \bar\lambda \), Jaquette/B\"auerle apply from \( k^\ast \) on:
+\begin{equation}
+    \pi^\ast = (\mu_0^\ast, \mu_1^\ast, \dots, \mu_{k^\ast - 1}^\ast, \mu_\infty^\ast, \mu_\infty^\ast, \dots)
+    \quad \text{is optimal and ultimately stationary.}
+\end{equation}
+(This is \emph{not} re-planning at \( t = k \), where the sensitivity would be \( \lambda \) again.)
+But \( k^\ast \) and \( \bar\lambda \) are unknown.
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+                width=11cm, height=5cm,
+                xlabel={time \( k \)}, ylabel={effective sensitivity \( \gamma^k\lambda \)},
+                xmin=-0.5, xmax=15.5, ymin=0, ymax=1.1,
+                ytick={0, 0.3, 1}, yticklabels={\( 0 \), \( \bar\lambda \), \( \lambda \)},
+                xtick={0, 5, 10, 15},
+                clip=false,
+            ]
+            \fill[green!10] (axis cs:-0.5, 0) rectangle (axis cs:15.5, 0.3);
+            \addplot[ycomb, blue, thick, mark=*, mark size=1.3pt, samples at={0,...,15}] {0.85^x};
+            \draw[dashed, green!50!black] (axis cs:-0.5, 0.3) -- (axis cs:15.5, 0.3);
+            \draw[red, thick, dashed] (axis cs:7.5, 0) -- (axis cs:7.5, 1.05);
+            \node[font=\small, red, anchor=west] at (axis cs:7.7, 0.85) {stationarity horizon \( k^\ast = 8 \)};
+            \node[font=\small, green!40!black, anchor=west, fill=green!10, inner sep=1pt] at (axis cs:8.2, 0.42) {tail: \( \mu_\infty^\ast \) optimal};
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Effective risk-sensitivity decays geometrically (here \( \gamma = 0.85 \), \( \bar\lambda = 0.3\lambda \)); from the stationarity horizon \( k^\ast \) on, the optimal decision rule is constant.}
+    \label{fig:effective-lambda}
+\end{figure}
+
+\section{A worked example: safe versus risky}
+
+\begin{example}{Tutorial 1, Q3}{safe-risky}
+    A single state; two actions with i.i.d.\ rewards: \emph{safe} \( R(a) = 1 \) surely, \emph{risky} \( R(t) \in \set{0, 4} \) w.p.\ \( \tfrac12 \) each.
+    Risk-neutral: \( \E{R(t)} = 2 > 1 \), so always pick risky (\( \frac{2}{1-\gamma} > \frac{1}{1-\gamma} \)).
+
+    Risk-sensitive with \( \gamma = \tfrac12 \), \( \lambda = \ln 2 \).
+    Rewards are independent across time, so by additivity and scaling,
+    \( \ER{\lambda}{\sum_t \gamma^t R_t} = \sum_t \gamma^t \ER{\gamma^t\lambda}{R_t} \), i.e.\
+    \[
+        V_\ast(\lambda) = \max_b \ER{\lambda}{R(b)} + \gamma V_\ast(\gamma\lambda),
+    \]
+    and at time \( t \) we pick \( \argmax_b \ER{\gamma^t\lambda}{R(b)} \).
+    (Equivalently, for stochastic rewards, \( Z_\ast(\lambda) = \min_b \sum_x \PP(R(b) = x) e^{-\lambda x} Z_\ast(\gamma\lambda) \).)
+    \begin{center}
+        \begin{tabular}{@{}cccc@{}}
+            \toprule
+            \( t \) & \( \gamma^t\lambda \) & \( \ER{\gamma^t\lambda}{R(t)} = -\frac{1}{\gamma^t\lambda} \ln \frac{1 + e^{-4\gamma^t\lambda}}{2} \) & best action \\
+            \midrule
+            0 & \( \ln 2 \approx 0.693 \) & \( \frac{1}{\ln 2} \ln \frac{32}{17} \approx 0.913 \) & safe \( (1 > 0.913) \) \\
+            1 & \( \tfrac12 \ln 2 \approx 0.347 \) & \( \frac{2}{\ln 2} \ln \frac{8}{5} \approx 1.356 \) & risky \\
+            2 & \( \approx 0.173 \) & \( \approx 1.660 \) & risky \\
+            3 & \( \approx 0.087 \) & \( \approx 1.828 \) & risky \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+    Hence \( \pi^\ast = (\text{safe}, \text{risky}, \text{risky}, \dots) \): ultimately stationary with \( k^\ast = 1 \).
+    This is \emph{planning today}, not replanning tomorrow.
+\end{example}
+
+\section{Approximations: guess the horizon, bootstrap the prefix}
+
+Since \( \ER{\gamma^k\lambda}{X} \to \ER{0}{X} = \E{X} \), from some time on the problem is ``close to'' risk-neutral.
+Kumar, Bhat, Kavitha \& Hemachandra (2019) \cite{kumar2019ultimately} and Hau, Petrik \& Ghavamzadeh (2023) proposed:
+\begin{enumerate}
+    \item guess a horizon \( k \);
+    \item use the optimal \emph{risk-neutral} stationary policy \( \mu_\ast^N \) as the tail, and its value \( V_\ast^N \) as a surrogate for \( V_\ast^D(\gamma^k\lambda) \);
+    \item bootstrap backwards: \( V(\gamma^{t}\lambda) = \Bell^{\gamma^{t}\lambda} V(\gamma^{t+1}\lambda) \) for \( t = k-1, \dots, 0 \), with greedy \( \mu_{t} \).
+\end{enumerate}
+Solving the time-inhomogeneous problem exactly is hard; Chapter~\ref{ch:porteus} studies how good this is and proposes a better tail.
