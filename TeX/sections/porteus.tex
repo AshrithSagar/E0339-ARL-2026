@@ -1,0 +1,226 @@
+%% porteus.tex
+
+\chapter{The Porteus formulation and ultimately stationary approximations}
+\chaptermark{Porteus formulation}
+\label{ch:porteus}
+
+\emph{Lectures 14--18.} References: \cite{porteus1975,thoppe2026porteus,thoppe2026exponential}.
+
+\section{Risk-sensitive Bellman operators}
+
+\begin{definition}{Porteus operators}{porteus-ops}
+    For \( \lambda \in \R \), \( Q \in \R^{\abs{\cS}\abs{\cA}} \) and a decision rule \( \mu \), with \( S' \sim P(\cdot \mid s, a) \),
+    \begin{align*}
+        (\Bell^\lambda Q)(s, a)
+        &= r(s, a) - \frac1\lambda \ln \sum_{s'} P(s' \mid s, a) \exp\Big(-\gamma\lambda \max_{a'} Q(s', a')\Big)
+        \\
+        &= r(s, a) + \gamma\, \ER{\gamma\lambda}{\max_{a'} Q(S', a')},
+        \\
+        (\Bell_\mu^\lambda Q)(s, a)
+        &= r(s, a) - \frac1\lambda \ln \sum_{s', a'} P(s' \mid s, a)\, \mu(a' \mid s') \exp\big(-\gamma\lambda Q(s', a')\big),
+    \end{align*}
+    and \( \Bell^0, \Bell^0_\mu \) are the risk-neutral operators.
+    On state values (deterministic \( \mu \)):
+    \( (\Bell^\lambda V)(s) = \max_a \big\{ r(s, a) - \frac1\lambda \ln \sum_{s'} P(s' \mid s, a) e^{-\gamma\lambda V(s')} \big\} \).
+\end{definition}
+
+In the exponential-utility variables, \( F_\lambda(Z)(s) = \min_a \set{e^{-\lambda r(s, a)} \sum_{s'} P(s' \mid s, a) Z(s')} \), and
+\begin{equation}
+    Z_\ast(\lambda) = F_\lambda\big(Z_\ast(\gamma\lambda)\big)
+    \qquad\Longleftrightarrow\qquad
+    V_\ast^D(\lambda) = \Bell^\lambda\big(V_\ast^D(\gamma\lambda)\big).
+\end{equation}
+In classical RL, \( V_\ast = \Bell^0 V_\ast \) was a fixed-point equation; here it is \emph{not}.
+
+\section{Porteus' fix: keep \( \lambda \) fixed}
+\index{Porteus formulation}
+
+Porteus (1975, Stanford thesis) proposed the \emph{inter-stage consistent} formulation: solve the time-homogeneous equation
+\begin{equation}
+    \boxed{ V = \Bell^\lambda V }
+    \qquad (\text{constant risk-aversion } \lambda \text{ at every stage}).
+\end{equation}
+
+\begin{theorem}{\( \Bell^\lambda \) is a \( \gamma \)-contraction}{porteus-contraction}
+    For every \( \lambda \in \R \) and every \( \mu \), \( \Bell^\lambda \) and \( \Bell^\lambda_\mu \) are monotone \( \gamma \)-contractions in \( \norm{\cdot}_\infty \).
+    Hence they have unique fixed points \( V_\ast^P(\lambda) \) (Porteus-optimal value) and \( V_\mu^P(\lambda) \).
+\end{theorem}
+\begin{proof}
+    \emph{Monotone}: if \( V \leq W \) then \( \ER{\gamma\lambda}{V(S')} \leq \ER{\gamma\lambda}{W(S')} \) (Lemma~\ref{lem:er-props}(4)), so \( \Bell^\lambda V \leq \Bell^\lambda W \).
+    (Directly: \( e^{-\gamma\lambda W(s')} \lessgtr e^{-\gamma\lambda V(s')} \) and \( -\frac1\lambda\ln \) reverses the order exactly when it needs to.)
+    \emph{Translation}: \( \ER{\gamma\lambda}{V(S') + c} = \ER{\gamma\lambda}{V(S')} + c \), so \( \Bell^\lambda(V + c\one) = \Bell^\lambda V + \gamma c\one \).
+    With \( \delta = \norm{V - W}_\infty \), \( W - \delta\one \leq V \leq W + \delta\one \) gives \( \Bell^\lambda W - \gamma\delta\one \leq \Bell^\lambda V \leq \Bell^\lambda W + \gamma\delta\one \).
+\end{proof}
+
+So every classical tool (VI, PI, ADP, Bertsekas' theory; even TRPO and PPO in principle) carries over rigorously to the Porteus setting.
+The greedy policy \( \mu_\ast^P(\lambda) \in \greedy(V_\ast^P(\lambda)) \) attains it: \( V^P_{\mu_\ast^P} = V_\ast^P \), and \( V_\mu^P \leq V_\ast^P \) for every stationary \( \mu \) (because \( \Bell^\lambda V_\mu^P \geq \Bell_\mu^\lambda V_\mu^P = V_\mu^P \)).
+The Porteus optimum is optimal among stationary policies for its own (inter-stage consistent) criterion \cite{thoppe2026exponential}.
+
+\begin{lemma}{Porteus lower-bounds the direct criterion}{porteus-lower}
+    For \( \lambda > 0 \) and every stationary policy \( \mu \): \( V_\mu^P(\lambda) \leq V_\mu^D(\lambda) \).
+    Hence the Porteus problem maximises, over stationary policies, a \emph{lower bound} on the direct entropic risk.
+\end{lemma}
+\begin{proof}
+    The direct value of a stationary policy satisfies \( V_\mu^D(\lambda) = \Bell_\mu^\lambda V_\mu^D(\gamma\lambda) \).
+    Since entropic risk is non-increasing in \( \lambda \) and \( \gamma\lambda \leq \lambda \), \( V_\mu^D(\gamma\lambda) \geq V_\mu^D(\lambda) \).
+    By monotonicity, \( V_\mu^D(\lambda) \geq \Bell_\mu^\lambda V_\mu^D(\lambda) \).
+    Iterating, \( V_\mu^D(\lambda) \geq (\Bell_\mu^\lambda)^n V_\mu^D(\lambda) \to V_\mu^P(\lambda) \).
+\end{proof}
+
+\section{Three ``values''; compare apples with apples}
+
+\begin{center}
+    \begin{tabular}{@{}lll@{}}
+        \toprule
+        Criterion & Equation & Policy \\
+        \midrule
+        Direct (the true objective) & \( V_\ast^D(\lambda) = \Bell^\lambda V_\ast^D(\gamma\lambda) \) & time-inhomogeneous, hard \\
+        Risk-neutral (forget risk) & \( V_\ast^N = \Bell^0 V_\ast^N \) & \( \pi_\ast^N \) \\
+        Porteus (force time-homogeneity) & \( V_\ast^P(\lambda) = \Bell^\lambda V_\ast^P(\lambda) \) & \( \pi_\ast^P(\lambda) \) \\
+        \bottomrule
+    \end{tabular}
+\end{center}
+Comparing \( V_\ast^D(\lambda) \) with \( V_\ast^N \) or \( V_\ast^P(\lambda) \) compares different criteria (apples to oranges).
+The meaningful comparison is the \emph{direct} value of the policies they produce:
+\[
+    V_\ast^D(\lambda) \quad\text{vs}\quad V^D_{\pi_\ast^N}(\lambda) \quad\text{vs}\quad V^D_{\pi_\ast^P}(\lambda),
+\]
+as vectors in \( \R^{\abs{\cS}} \) (\( \R^n \) is only partially ordered, so we compare via \( \norm{\cdot}_\infty \)).
+By Chung \& Sobel, \( V_\ast^D(s; \lambda) = \sup_{\pi \in \Pi_{\mathrm{DM}}} \ER{\lambda}{G_s^\pi} \) (deterministic Markov suffices), and \( V_\ast^N = \sup_{\Hist} \E{G} = \sup_{\Pi_{\mathrm{SM}}} \E{G} = \sup_{\Pi_{\mathrm{DM}}} \E{G} \).
+
+\begin{examtip}[Return span with the first action fixed]
+    For a deterministic \( \pi \), \( G_s^\pi = r(s, \pi_0(s)) + \gamma \sum_{t \geq 1} \gamma^{t-1} r(S_t, A_t) \), so
+    \[
+        r(s, \pi_0(s)) + \frac{\gamma r_{\min}}{1-\gamma} \leq G_s^\pi \leq r(s, \pi_0(s)) + \frac{\gamma r_{\max}}{1-\gamma}:
+        \qquad \text{span } \frac{\gamma \Delta_r}{1-\gamma}, \ \Delta_r = r_{\max} - r_{\min}.
+    \]
+    Combined with Lemma~\ref{lem:er-props}(6):
+    \( 0 \leq \ER{\lambda_1}{G_s^\pi} - \ER{\lambda_2}{G_s^\pi} \leq \frac{(\lambda_2 - \lambda_1)\gamma^2\Delta_r^2}{8(1-\gamma)^2} \) for \( \lambda_1 \leq \lambda_2 \).
+    (Without fixing the first action one only gets span \( \Delta_r/(1-\gamma) \): that is the older, weaker bound.)
+\end{examtip}
+
+\subsection{Stationary from time 0 (\( k = 0 \))}
+
+\begin{theorem}{Risk-neutral tail, \( k = 0 \)}{rn-k0}
+    For \( \lambda > 0 \):
+    \( \norm{V_\ast^D(\lambda) - V_\ast^N}_\infty \leq \dfrac{\lambda\gamma^2\Delta_r^2}{8(1-\gamma)^2} \) and
+    \[
+        0 \leq V_\ast^D(\lambda) - V^D_{\pi_\ast^N}(\lambda) \leq \frac{\lambda\gamma^2\Delta_r^2}{8(1-\gamma)^2}.
+    \]
+\end{theorem}
+\begin{proof}
+    Using \( \abs{\sup f - \sup g} \leq \sup \abs{f - g} \),
+    \( \norm{V_\ast^D(\lambda) - V_\ast^N}_\infty \leq \sup_{\pi \in \Pi_{\mathrm{DM}}} \norm{\ER{\lambda}{G_\pi} - \ER{0}{G_\pi}}_\infty \), and apply the span bound.
+    For the second claim: \( \ER{\lambda}{\cdot} \leq \ER{0}{\cdot} \) gives \( V_\ast^D(\lambda) \leq V_\ast^D(0) = V_\ast^N = V^D_{\pi_\ast^N}(0) \), so
+    \[
+        0 \leq V_\ast^D(\lambda) - V^D_{\pi_\ast^N}(\lambda) \leq V^D_{\pi_\ast^N}(0) - V^D_{\pi_\ast^N}(\lambda) \leq \frac{\lambda\gamma^2\Delta_r^2}{8(1-\gamma)^2}.
+        \qedhere
+    \]
+\end{proof}
+
+The bound is agnostic to the MDP, and blows up as \( \gamma \to 1 \) (cf.\ the average-reward setting; Borkar).
+
+\begin{theorem}{Porteus tail, \( k = 0 \)}{porteus-k0}
+    For \( \lambda > 0 \):
+    \( \norm{V_\ast^D(\lambda) - V_\ast^P(\lambda)}_\infty \leq \dfrac{\lambda\gamma^3\Delta_r^2}{8(1-\gamma)^2} \) and
+    \[
+        0 \leq V_\ast^D(\lambda) - V^D_{\pi_\ast^P}(\lambda) \leq \frac{\lambda\gamma^3\Delta_r^2}{8(1-\gamma)^2}.
+    \]
+    This improves the risk-neutral bound by a factor \( \gamma \) (better, since \( \gamma \in [0, 1) \)).
+\end{theorem}
+\begin{proof}
+    Using the two Bellman relations and the contraction of \( \Bell^\lambda \),
+    \begin{align*}
+        \norm{V_\ast^D(\lambda) - V_\ast^P(\lambda)}_\infty
+        &= \norm{\Bell^\lambda V_\ast^D(\gamma\lambda) - \Bell^\lambda V_\ast^P(\lambda)}_\infty
+        \leq \gamma \norm{V_\ast^D(\gamma\lambda) - V_\ast^P(\lambda)}_\infty
+        \\
+        &\leq \gamma \norm{V_\ast^D(\lambda) - V_\ast^P(\lambda)}_\infty + \gamma \norm{V_\ast^D(\gamma\lambda) - V_\ast^D(\lambda)}_\infty,
+    \end{align*}
+    so \( \norm{V_\ast^D(\lambda) - V_\ast^P(\lambda)}_\infty \leq \frac{\gamma}{1-\gamma} \norm{V_\ast^D(\gamma\lambda) - V_\ast^D(\lambda)}_\infty \).
+    The right side does not involve Porteus at all.
+    By the span bound with \( \lambda_1 = \gamma\lambda \), \( \lambda_2 = \lambda \):
+    \( \norm{V_\ast^D(\gamma\lambda) - V_\ast^D(\lambda)}_\infty \leq \frac{(1-\gamma)\lambda\gamma^2\Delta_r^2}{8(1-\gamma)^2} \).
+    Multiply by \( \frac{\gamma}{1-\gamma} \).
+    For the policy: \( V^P_{\pi_\ast^P}(\lambda) = V^P_\ast(\lambda) \) and Lemma~\ref{lem:porteus-lower} give
+    \[
+        0 \leq V_\ast^D(\lambda) - V^D_{\pi_\ast^P}(\lambda) \leq V_\ast^D(\lambda) - V^P_{\pi_\ast^P}(\lambda) = V_\ast^D(\lambda) - V_\ast^P(\lambda) \leq \frac{\lambda\gamma^3\Delta_r^2}{8(1-\gamma)^2}.
+        \qedhere
+    \]
+\end{proof}
+
+\begin{remark}
+    In the risk-neutral bound the error is \( \norm{V_\ast^D(\lambda) - V_\ast^D(0)} \): risk-sensitivity is ignored entirely.
+    In the Porteus bound it is \( \norm{V_\ast^D(\lambda) - V_\ast^D(\gamma\lambda)} \): only the \emph{drift} of risk-sensitivity is ignored.
+    Porteus, in this sense, optimises a lower bound rather than throwing risk away.
+\end{remark}
+
+\subsection{Ultimately stationary policies with \( k \geq 1 \)}
+
+Fix a candidate stationarity horizon \( k \).
+Solve the tail \emph{first}, at effective sensitivity \( \gamma^k\lambda \), then bootstrap the prefix by backward induction:
+\begin{align}
+    \textbf{RN tail:}\quad
+    & Q_k^N = Q_\ast^D(0) = Q_\ast^N, &
+    & Q_t^N = \Bell^{\gamma^t\lambda} Q_{t+1}^N, \ \pi_t^N \in \greedy(Q_t^N), \ t = k-1, \dots, 0;
+    \\
+    \textbf{Porteus tail:}\quad
+    & Q_k^P = Q_\ast^P(\gamma^k\lambda), &
+    & Q_t^P = \Bell^{\gamma^t\lambda} Q_{t+1}^P, \ \pi_t^P \in \greedy(Q_t^P), \ t = k-1, \dots, 0.
+\end{align}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+            box/.style={draw, minimum width=1.25cm, minimum height=7mm, font=\small},
+        ]
+        \foreach \i/\l in {0/\pi_0^P, 1/\pi_1^P, 2/\cdots, 3/\pi_{k-1}^P} {
+            \node[box, fill=red!10] (p\i) at (1.4*\i, 0) {\( \l \)};
+        }
+        \foreach \i in {4,...,7} {
+            \node[box, fill=blue!10] (p\i) at (1.4*\i, 0) {\( \pi_\ast^P \)};
+        }
+        \node at (11.1, 0) {\( \cdots \)};
+        \draw[decorate, decoration={brace, amplitude=5pt}] ([yshift=2mm]p0.north west) -- node[above=5pt, font=\small, align=center] {prefix: \( Q_t^P = \Bell^{\gamma^t\lambda} Q_{t+1}^P \)} ([yshift=2mm]p3.north east);
+        \draw[decorate, decoration={brace, amplitude=5pt}] ([yshift=2mm]p4.north west) -- node[above=5pt, font=\small, align=center] {tail: Porteus-optimal at \( \gamma^k\lambda \)} ([yshift=2mm]p7.north east);
+        \draw[-{Stealth}, thick, gray] (p4.south) to[bend left=25] node[below, font=\scriptsize] {bootstrap \( Q_k^P \)} (p3.south);
+        \node[below=9mm of p0, font=\scriptsize] {\( t = 0 \)};
+        \node[below=9mm of p4, font=\scriptsize] {\( t = k \)};
+    \end{tikzpicture}
+    \caption{An ultimately stationary policy with a Porteus tail.}
+    \label{fig:us-policy}
+\end{figure}
+
+\begin{theorem}{Risk-neutral vs Porteus tails, general \( k \)}{tails}
+    (Thoppe, Prashanth, Khullar \& Bhat \cite{thoppe2026porteus}.)
+    For every \( \lambda \in \R \), \( k \geq 0 \) and \( (s, a) \),
+    \begin{align*}
+        0 &\leq J_\ast^D(s, a; \lambda) - J_{\pi^N}^D(s, a; \lambda) \leq \frac{\abs{\lambda}\gamma^{2k+2}\Delta_r^2}{8(1-\gamma)^2}
+        && \text{(sharpens Hau \emph{et al.}'s } \gamma^{2k}\text{)},
+        \\
+        0 &\leq J_\ast^D(s, a; \lambda) - J_{\pi^P}^D(s, a; \lambda) \leq \frac{\abs{\lambda}\gamma^{2k+3}\Delta_r^2}{8(1-\gamma)^2}
+        && \text{(Porteus tail: one more } \gamma\text{)},
+    \end{align*}
+    and the same for state values.
+    A matching lower bound \( \Omega\big(\gamma^{2k+3}\abs{\lambda}/(1-\gamma)^2\big) \) over all policies stationary after \( k \) steps holds in the small-\( \gamma \) regime, so the Porteus rate is worst-case optimal up to constants there.
+\end{theorem}
+
+Intuition for the exponent \( 2k \): over the prefix the error is discounted by \( \gamma^k \), and the residual sensitivity \( \gamma^k\lambda \) contributes another \( \gamma^k \).
+
+\begin{remark}[Summary of structure]
+    \begin{center}
+        \begin{tabular}{@{}ll@{}}
+            \toprule
+            Criterion & Search space that suffices \\
+            \midrule
+            Risk-neutral (exponential discount) & deterministic stationary policies \\
+            Quasi-hyperbolic & 1-stationary (one non-stationary step) \\
+            Entropic risk & \( k \)-stationary (ultimately stationary); optimal \( k \)? \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+    Practitioners blindly applying PPO to the QH or entropic-risk criteria may lose optimality: PPO searches over stationary policies.
+\end{remark}
+
+\paragraph{Learning.}
+Model-free algorithms exist for the Porteus problem: \cite{thoppe2026exponential} work with the multiplicative operator \( F(x)(s, a) = e^{-\theta r(s, a)} \sum_{s'} P(s' \mid s, a) [\min_{a'} x(s', a')]^{\gamma} \) on \( \R^{SA}_{++} \), a \( \gamma \)-contraction in the sup-log (Thompson) metric \( d(x, y) = \norm{\ln x - \ln y}_\infty \), and give two-timescale (Q-learning-style) and one-timescale stochastic-approximation schemes; \cite{thoppe2026porteus} learn the Porteus tail and the prefix fully model-free.

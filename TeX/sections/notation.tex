@@ -1,0 +1,44 @@
+%% notation.tex
+
+\chapter*{How to read these notes}
+\addcontentsline{toc}{chapter}{How to read these notes}
+
+These notes consolidate the lectures of E0339 (Aug--Nov 2026), the instructor's lecture notes for Lectures 1--14, and the papers discussed in class \cite{eshwar2026monotone,eshwar2025rpi,thoppe2026porteus,thoppe2026exponential,kumar2019ultimately}.
+The material for the two classes on \emph{Reliable Policy Iteration} (Chapter~\ref{ch:rpi}) is reconstructed from \cite{eshwar2026monotone,eshwar2025rpi}, and it is tied back to the policy-iteration exercise from Lecture~21.
+
+Boxes are colour-coded.
+\begin{itemize}
+    \item \textcolor{cyan!60!black}{\textbf{Definition}}, \textcolor{green!50!black}{\textbf{Theorem / Lemma / Proposition}}: the results you must be able to state and prove.
+    \item \textcolor{orange!60!black}{\textbf{Example}}: worked numerical examples (all numbers re-checked).
+    \item \textcolor{violet!60!black}{\textbf{Remark}}: intuition and context from the lectures.
+    \item \textcolor{red!55!black}{\textbf{Exam tip}}: standard proof tricks that recur across chapters.
+\end{itemize}
+
+\section*{Notation}
+
+\begin{center}
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabular}{@{}ll@{}}
+        \toprule
+        Symbol & Meaning \\
+        \midrule
+        \( \cS, \cA \) & finite state and action spaces, \( S = \abs{\cS} \), \( A = \abs{\cA} \) \\
+        \( \Delta(U) \) & probability distributions on a finite set \( U \) \\
+        \( P(s' \mid s, a) \), \( r(s, a) \), \( \gamma \) & transition kernel, reward, discount factor \( \gamma \in [0, 1) \) \\
+        \( \mu : \cS \to \Delta(\cA) \) & a (stationary) decision rule; \( \pi = (\mu_0, \mu_1, \dots) \) a policy \\
+        \( \Hist \supseteq \Pi_{\mathrm{M}} \supseteq \Pi_{\mathrm{SM}} \) & history-dependent \( \supseteq \) Markov \( \supseteq \) stationary Markov policies \\
+        \( P_\mu \), \( r_\mu \) & \( P_\mu(s, s') = \sum_a \mu(a \mid s) P(s' \mid s, a) \), \( r_\mu(s) = \sum_a \mu(a \mid s) r(s, a) \) \\
+        \( \Bell, \Bell_\mu \) & Bellman optimality and policy-evaluation operators \\
+        \( \Bell^\lambda, \Bell^\lambda_\mu \) & Porteus (risk-sensitive) operators, \( \lambda \in \R \) \\
+        \( V_\mu, Q_\mu, V_\ast, Q_\ast \) & value functions of \( \mu \), and the optimal ones \\
+        \( \greedy(Q) \) & set of policies greedy w.r.t.\ \( Q \): \( \mu(s) \in \argmax_a Q(s, a) \) \\
+        \( \ER{\lambda}{X} \) & entropic risk of \( X \) at risk-sensitivity \( \lambda \) \\
+        \( \Delta_r = r_{\max} - r_{\min} \) & reward span \\
+        \( d_{\mu, \rho} \) & discounted state-visitation distribution of \( \mu \) from \( \rho \) \\
+        \( \one \) & all-ones vector; vector inequalities are coordinate-wise \\
+        \bottomrule
+    \end{tabular}
+\end{center}
+
+Early chapters (following the instructor's notes) are written with \emph{costs} and \( \min \); from Chapter~\ref{ch:infinite} onward we use \emph{rewards} and \( \max \).
+Everything transfers by \( c = -r \).

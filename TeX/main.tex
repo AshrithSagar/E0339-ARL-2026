@@ -5,12 +5,15 @@
 \usepackage{lmodern}
 \usepackage{amsfonts, amsmath, amssymb, amsthm, cancel, dsfont, interval, latexsym, mathcommand, mathtools}
 \usepackage{booktabs, enumitem, geometry, graphicx, hyperref, makeidx, microtype, titlesec, tocloft, xparse}
+\usepackage{array, multirow}
 \usepackage[linesnumbered,ruled,vlined]{algorithm2e}
 \usepackage[most]{tcolorbox}
 \usepackage[numbers,sort]{natbib}
 \usepackage[dvipsnames]{xcolor}
 \usepackage[notion,quotation]{knowledge}
 \usepackage[scr=rsfs]{mathalfa}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
 
 \geometry{
     a4paper,
@@ -28,8 +31,13 @@
 
 \usetikzlibrary{
     arrows.meta,
+    calc,
+    decorations.pathreplacing,
+    fit,
     graphs,
+    patterns,
     positioning,
+    shapes.geometric,
 }
 
 \raggedbottom{}
@@ -57,10 +65,10 @@
 \titlespacing*{\subsection}{0pt}{0.5em}{0.2em}
 \titlespacing*{\subsubsection}{0pt}{0.3em}{0.2em}
 
-\setlength{\parskip}{0pt}
+\setlength{\parskip}{0.3em}
 \setlength{\parindent}{0pt}
 \setlist{noitemsep, topsep=0pt}
-\setcounter{tocdepth}{2}
+\setcounter{tocdepth}{1}
 
 \NewTcbTheorem[number within=section]{definition}{Definition}{
     colback=cyan!5!white,
@@ -80,12 +88,56 @@
     fonttitle=\bfseries,
     enhanced,
 }{lem}
+\NewTcbTheorem[number within=section]{proposition}{Proposition}{
+    colback=green!5!white,
+    boxrule=0.8pt,
+    fonttitle=\bfseries,
+    enhanced,
+}{prop}
 \NewTcbTheorem[number within=section]{corollary}{Corollary}{
     colback=yellow!5!white,
     boxrule=0.8pt,
     fonttitle=\bfseries,
     enhanced,
 }{cor}
+\NewTcbTheorem[number within=section]{example}{Example}{
+    colback=orange!4!white,
+    colframe=orange!60!black,
+    boxrule=0.6pt,
+    fonttitle=\bfseries,
+    enhanced,
+    breakable,
+}{ex}
+\NewTcbTheorem[number within=section]{algo}{Algorithm}{
+    colback=gray!4!white,
+    colframe=gray!60!black,
+    boxrule=0.6pt,
+    fonttitle=\bfseries,
+    enhanced,
+}{alg}
+
+\newtcolorbox{remark}[1][Remark]{
+    colback=white,
+    colframe=violet!60!black,
+    boxrule=0.5pt,
+    leftrule=2.5pt,
+    sharp corners,
+    fonttitle=\bfseries,
+    title={#1},
+    enhanced,
+    breakable,
+}
+\newtcolorbox{examtip}[1][Exam tip]{
+    colback=red!3!white,
+    colframe=red!55!black,
+    boxrule=0.5pt,
+    leftrule=2.5pt,
+    sharp corners,
+    fonttitle=\bfseries,
+    title={#1},
+    enhanced,
+    breakable,
+}
 
 \intervalconfig{soft open fences}
 
@@ -96,6 +148,7 @@
 \newcommand{\plemref}[1]{(\hyperref[#1]{Lem.~\ref*{#1}})}
 \newcommand{\pcorref}[1]{(\hyperref[#1]{Cor.~\ref*{#1}})}
 \newcommand{\palgref}[1]{(\hyperref[#1]{Alg.~\ref*{#1}})}
+\newcommand{\ppropref}[1]{(\hyperref[#1]{Prop.~\ref*{#1}})}
 
 \input{macros.tex}
 \input{knowledge.tex}
@@ -107,6 +160,33 @@
     {\let\clearpage\relax \tableofcontents}
 }
 \mainmatter{
+    \input{sections/notation.tex}
+
+    \part{Sequential decision making}
+    \input{sections/single-stage.tex}
+    \input{sections/multi-stage.tex}
+    \input{sections/mdp.tex}
+    \input{sections/infinite-horizon.tex}
+
+    \part{Beyond exponential discounting}
+    \input{sections/discounting.tex}
+    \input{sections/quasi-hyperbolic.tex}
+
+    \part{Risk-sensitive reinforcement learning}
+    \input{sections/entropic-risk.tex}
+    \input{sections/porteus.tex}
+    \input{sections/planning.tex}
+
+    \part{Function approximation}
+    \input{sections/linear-fa.tex}
+    \input{sections/approximate-pi.tex}
+    \input{sections/conservative-pi.tex}
+    \input{sections/reliable-pi.tex}
+
+    \part{Revision}
+    \input{sections/summary.tex}
+
+    \appendix
     \input{sections/preliminaries.tex}
 }
 \backmatter{

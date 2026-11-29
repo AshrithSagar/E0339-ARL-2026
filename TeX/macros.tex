@@ -42,10 +42,32 @@
 \LoopCommands{{argmin}{argmax}}[#1]{\newmathcommand#2{\mathop{\mathrm{#1}}}}
 \LoopCommands{{minimize}{maximize}}[#1]{\DeclareMathOperator*{#2}{#1}}
 \DeclareMathOperator{\subjectto}{subject~to}
+\providecommand{\calO}{\mathcal{O}}
 \newcommand{\smalloh}[1]{\func{{\scriptstyle\calO}}{#1}}
 \newcommand{\bigoh}[1]{\func{\calO}{#1}}
 
 \NewDocumentCommand{\E}{e{^_}m}{\mathbb{E}\IfValueT{#1}{^{#1}}\IfValueT{#2}{_{#2}}\bbrac{#3}}
+
+%% Reinforcement learning
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cW}{\mathcal{W}}
+\newcommand{\cY}{\mathcal{Y}}
+\newcommand{\cO}{\mathcal{O}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\Bell}{\mathcal{T}}
+\newcommand{\greedy}{\mathcal{G}}
+\newcommand{\Hist}{\Pi_{\mathrm{hist}}}
+\newcommand{\dTV}{d_{\mathrm{TV}}}
+\newcommand{\dKL}{d_{\mathrm{KL}}}
+\newcommand{\ER}[2]{\mathcal{E}_{#1}\!\bbrac{#2}}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\spn}{sp}
+\DeclareMathOperator{\col}{col}
 
 \newcommand{\half}{{\frac{1}{2}}}
 \newcommand{\zero}{{\mathbf{0}}}

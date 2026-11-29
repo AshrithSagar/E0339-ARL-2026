@@ -1,0 +1,63 @@
+%% summary.tex
+
+\chapter{End-term revision sheet}
+\label{ch:summary}
+
+\section{Operators and their properties}
+
+\begin{center}
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{@{}p{3.2cm}p{8.4cm}p{5.2cm}@{}}
+        \toprule
+        Operator & Definition & Properties \\
+        \midrule
+        \( \Bell \), \( \Bell_\mu \) & \( \max_a / \sum_a \mu(a \mid s) \) of \( r(s, a) + \gamma \sum_{s'} P(s' \mid s, a) V(s') \) & monotone, \( \gamma \)-contraction in \( \norm{\cdot}_\infty \) \\
+        \( \Bell^\lambda \), \( \Bell^\lambda_\mu \) (Porteus) & \( r(s, a) + \gamma\,\ER{\gamma\lambda}{V(S')} = r - \frac1\lambda\ln\sum_{s'} P e^{-\gamma\lambda V(s')} \) & monotone, translation \( +\gamma c \), \( \gamma \)-contraction, \( \forall \lambda \in \R \) \\
+        \( F_\lambda \) (exp.\ utility) & \( \min_a e^{-\lambda r(s,a)} \sum_{s'} P(s' \mid s, a) Z(s') \) & \( Z_\ast(\lambda) = F_\lambda Z_\ast(\gamma\lambda) \) \\
+        \( H_\pi \) (QH eval.) & \( R_\pi - \gamma(1-\beta)P_\pi R_\pi + \gamma P_\pi U \) & \( \gamma \)-contraction \\
+        \( \Pi_D \Bell^\pi \) & \( \Phi(\Phi^\top D\Phi)^{-1}\Phi^\top D(r_\pi + \gamma P_\pi V) \) & \( \gamma \)-contraction in \( \norm{\cdot}_D \) if \( d^\top P_\pi = d^\top \) \\
+        \bottomrule
+    \end{tabular}
+\end{center}
+
+\section{Recurring proof tricks}
+
+\begin{enumerate}
+    \item \textbf{Monotone + translation \( \Rightarrow \) contraction.} \( W - \delta\one \leq V \leq W + \delta\one \Rightarrow \Bell W - \gamma\delta\one \leq \Bell V \leq \Bell W + \gamma\delta\one \).
+    \item \textbf{Workhorse claim.} \( \Bell_\mu f \geq f \Rightarrow Q_\mu \geq f \). (PI, ADP, API, RPI, Porteus \( \leq \) direct.)
+    \item \textbf{Greedy dominance.} \( \Bell f \geq \Bell_\mu f \), with equality iff \( \mu \in \greedy(f) \).
+    \item \textbf{Resolvent.} \( (I - \gamma P)^{-1} = \sum_t \gamma^t P^t \geq 0 \) entrywise, row sums \( \frac{1}{1-\gamma} \); so \( (I - \gamma P)x \geq c\one \Rightarrow x \geq \frac{c}{1-\gamma}\one \).
+    \item \textbf{\( \abs{\sup f - \sup g} \leq \sup\abs{f - g} \)} and \( \abs{\max f - \max g} \leq \max\abs{f - g} \).
+    \item \textbf{H\"older:} \( \abs{x^\top y} \leq \norm{x}_1\norm{y}_\infty \); \( \norm{x^\top P}_1 \leq \norm{x}_1 \) for stochastic \( P \); two distributions differ by at most 2 in \( \ell_1 \).
+    \item \textbf{Pinsker:} \( \dTV(p, q)^2 \leq \frac12 \dKL(p \| q) \).
+    \item \textbf{Jensen + stationarity:} \( \norm{P_\pi z}_D \leq \norm{z}_D \).
+    \item \textbf{Entropic risk:} \( \ER{\lambda}{c + \gamma X} = c + \gamma\ER{\gamma\lambda}{X} \); \( 0 \leq \ER{\lambda_1}{X} - \ER{\lambda_2}{X} \leq \frac{(\lambda_2 - \lambda_1)(b-a)^2}{8} \) for \( \lambda_1 \leq \lambda_2 \), \( X \in [a, b] \).
+    \item \textbf{Return span with first action fixed:} \( \frac{\gamma\Delta_r}{1-\gamma} \) (gives the extra \( \gamma^2 \)).
+    \item \textbf{Interchange:} \( \inf_g \E{f(X, g(X))} = \E{\inf_y f(X, y)} \), but \( \inf_a \E{f(a, X)} \neq \E{\inf_a f(a, X)} \).
+    \item \textbf{Fixed points for existence:} Banach (unique, point-valued) vs Kakutani (existence, set-valued: non-empty, convex, closed graph).
+\end{enumerate}
+
+\section{Key results at a glance}
+
+\begin{center}
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{@{}p{4.2cm}p{12.6cm}@{}}
+        \toprule
+        Topic & Result \\
+        \midrule
+        Discounted MDP & \( V^\ast = \Bell V^\ast \); greedy \( \mu^\ast \) is Markov, deterministic, stationary, optimal over \( \Hist \). \\
+        QH discounting & \( \pi^\ast = (\mu^\ast, \mu_\gamma^\ast, \mu_\gamma^\ast, \dots) \), \( \mu^\ast \) greedy with \( \sigma\gamma \) on \( V_\gamma^\ast \); time-inconsistent; MPE \( \mu \in \mathrm{BR}(\mu) \) exists (Kakutani). \\
+        Entropic risk & \( Z_\ast(s, \lambda) = \min_a e^{-\lambda r} \sum P Z_\ast(s', \gamma\lambda) \); \( V_\ast^D(\lambda) = \Bell^\lambda V_\ast^D(\gamma\lambda) \); Markov non-stationary optimal; ultimately stationary (Jaquette, B\"auerle). \\
+        Tails, \( k = 0 \) & RN: \( \frac{\abs\lambda\gamma^2\Delta_r^2}{8(1-\gamma)^2} \); Porteus: \( \frac{\abs\lambda\gamma^3\Delta_r^2}{8(1-\gamma)^2} \); general \( k \): \( \gamma^{2k+2} \) vs \( \gamma^{2k+3} \). \\
+        Porteus vs direct & \( \lambda > 0 \): \( V_\mu^P(\lambda) \leq V_\mu^D(\lambda) \); \( \norm{V_\ast^D - V_\ast^P} \leq \frac{\gamma}{1-\gamma}\norm{V_\ast^D(\gamma\lambda) - V_\ast^D(\lambda)} \). \\
+        ADP & \( \Bell_{\mu_0}Q_0 \geq Q_0 \), every PE/PU infinitely often \( \Rightarrow Q_t \uparrow Q_\ast^P \). \\
+        Linear FA & \( \Pi_D = \Phi(\Phi^\top D\Phi)^{-1}\Phi^\top D \); PBE \( \iff \Phi^\top D(I - \gamma P_\pi)\Phi\theta = \Phi^\top D r_\pi \); \( A \succ 0 \). \\
+        API & One step: \( V_{\mu'} \geq V_\mu - \frac{2\gamma\epsilon}{1-\gamma}\one \); overall \( \gamma^k\norm{\cdot} + \frac{2\gamma\epsilon}{(1-\gamma)^2} \); oscillation possible. \\
+        PDL & \( J_\rho(\mu') - J_\rho(\mu) = \frac{1}{1-\gamma}d_{\mu',\rho}^\top[\Bell_{\mu'}V_\mu - V_\mu] \). \\
+        CPI & \( \geq \frac{\alpha\mathbb{A}}{1-\gamma} - \frac{2\alpha^2\gamma\mathbb{B}}{(1-\gamma)^2} \), \( \alpha^\ast = \min\set{1, \frac{\mathbb{A}(1-\gamma)}{4\gamma\mathbb{B}}} \). \\
+        TRPO & \( J(\nu) \geq \mathcal{L}^\mu(\nu) - \frac{4\gamma\epsilon}{(1-\gamma)^2}(\dTV^{\max})^2 \geq \mathcal{L}^\mu(\nu) - \frac{2\gamma\epsilon}{(1-\gamma)^2}\dKL^{\max} \). \\
+        RPI & PE: \( \argmax_{f \in \cF}\norm{f - f_k} \) s.t.\ \( \Bell_{\mu_k}f \geq f \geq f_k \); \( f_k \uparrow \), \( f_k \leq Q_{\mu_k} \); \( \norm{Q_{\mu_\infty} - Q_\ast} \leq \frac{\norm{\Bell f_\infty - f_\infty}}{1-\gamma} \); tabular = PI; weighted-\( \ell_1 \) = constrained projection; linear FA = LP. \\
+        CRPI & approximate PDL with \( +\sum_h\gamma^h\nu^\top P_{\mu'}^h[\Bell_\mu f - f] \); quadratic \( \Psi_0(\alpha) \); per-step improvement; \( \bigoh{1/k} \). \\
+        \bottomrule
+    \end{tabular}
+\end{center}

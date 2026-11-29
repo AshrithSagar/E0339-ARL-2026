@@ -1,0 +1,133 @@
+%% mdp.tex
+
+\chapter{Markov decision processes}
+\label{ch:mdp}
+
+\emph{Lectures 5--6.} Two structural assumptions let us forget the history: a controlled Markov property and an additive cost.
+
+\section{Finite-horizon, finite state--action MDP}
+\index{MDP!finite-horizon}
+
+\begin{definition}{Finite-horizon MDP}{fh-mdp}
+    A finite-horizon finite state--action MDP is the tuple
+    \( \big( \cS, \cA, \mathscr{S}, (P_t)_{t=0}^{T}, (C_t)_{t=0}^{T}, C_{T+1} \big) \):
+    \begin{enumerate}
+        \item state space \( \cS \) and action space \( \cA \) (finite);
+        \item initial distribution \( \mathscr{S}(s) = \PP(S_0 = s) \);
+        \item transition kernels \( P_t : \cS \times \cA \to \Delta(\cS) \);
+        \item single-stage costs \( C_t : \cS \times \cA \to \R \);
+        \item terminal cost \( C_{T+1} : \cS \to \R \) (no action at the end: a modelling constraint).
+    \end{enumerate}
+    The horizon \( T \) is finite and deterministic.
+\end{definition}
+
+The two structural assumptions are:
+\begin{itemize}
+    \item \textbf{Controlled Markov property.} With \( S_t = \phi_t(H_t) \) and \( H_t = (S_0, A_0, \dots, S_t) \),
+    \begin{equation}
+        \PP(S_{t+1} = s' \mid H_t = h_t, A_t = a_t) = \PP(S_{t+1} = s' \mid S_t = s_t, A_t = a_t) = P_t(s' \mid s_t, a_t).
+    \end{equation}
+    The future is independent of the past given the present (and the action).
+    \item \textbf{Cost decomposition.}
+    \begin{equation}
+        C(O_T) = \sum_{t=0}^{T} C_t(S_t, A_t) + C_{T+1}(S_{T+1}).
+    \end{equation}
+\end{itemize}
+A good state is easily observable and (approximately) Markovian.
+
+\begin{remark}[Cost-to-go]
+    Neither assumption alone suffices: the past costs \( \sum_{k < t} C_k \) depend on the history.
+    The trick is to redefine the value as the \emph{cost-to-go},
+    \[
+        V_t^\ast(h_t) \coloneqq \inf_{\pi_{t:T}} \E{\sum_{k=t}^{T} C_k(S_k, A_k) + C_{T+1}(S_{T+1}) \given H_t = h_t},
+    \]
+    which differs from the history-based value by the already-incurred cost \( \sum_{k<t} C_k \), a constant given \( h_t \).
+    So the infima differ, but the \emph{arg}-infima, hence the optimal policies, are unchanged.
+\end{remark}
+
+\begin{proposition}{Optimal values depend only on the state}{markov-value}
+    In a finite-horizon MDP, \( V_t^\ast(h_t) \), \( Q_t^\ast(h_t, a_t) \) and \( \pi_t^\ast(h_t) \) depend on \( h_t \) only through \( s_t = \phi_t(h_t) \).
+    Writing \( v_t^\ast(s) \), \( q_t^\ast(s, a) \) for these functions,
+    \begin{align}
+        v_{T+1}^\ast(s) &= C_{T+1}(s),
+        \\
+        q_t^\ast(s, a) &= C_t(s, a) + \sum_{s'} P_t(s' \mid s, a)\, v_{t+1}^\ast(s'),
+        \label{eq:fh-q}
+        \\
+        v_t^\ast(s) &= \min_{a} q_t^\ast(s, a),
+        \qquad
+        \pi_t^\ast(s) \in \argmin_a q_t^\ast(s, a).
+    \end{align}
+\end{proposition}
+\begin{proof}
+    Backward induction.
+    \emph{Base}: \( V_{T+1}^\ast(h_{T+1}) = C_{T+1}(\phi_{T+1}(h_{T+1})) = C_{T+1}(s_{T+1}) \), no action to take.
+    \emph{Step}: assume \( V_{t+1}^\ast(h_{t+1}) = v_{t+1}^\ast(s_{t+1}) \).
+    Since \( (s_t, a_t) \) is known given \( (h_t, a_t) \), linearity of expectation gives
+    \[
+        Q_t^\ast(h_t, a_t) = C_t(s_t, a_t) + \inf_{\pi_{t+1:T}} \E{\sum_{k=t+1}^{T} C_k(S_k, A_k) + C_{T+1}(S_{T+1}) \given H_t = h_t, A_t = a_t}.
+    \]
+    By iterated expectations (conditioning on \( S_{t+1} = s' \)) and the controlled Markov property,
+    \[
+        \E^{\pi_{t+1:T}}{\cdots \given h_t, a_t}
+        = \sum_{s'} P_t(s' \mid s_t, a_t)\, \E^{\pi_{t+1:T}}{\cdots \given H_{t+1} = (h_t, a_t, s')}.
+    \]
+    The infimum passes inside the sum by Lemma~\ref{lem:interchange} (each \( \pi_{t+1:T} \) may depend on \( s' \)), giving
+    \( Q_t^\ast(h_t, a_t) = C_t(s_t, a_t) + \sum_{s'} P_t(s' \mid s_t, a_t)\, v_{t+1}^\ast(s') = q_t^\ast(s_t, a_t) \).
+    Minimising over \( a_t \) gives the claim for \( V_t^\ast \) and \( \pi_t^\ast \).
+\end{proof}
+
+So we can redefine \( V_t^\ast : \cS \to \R \), \( Q_t^\ast : \cS \times \cA \to \R \), \( \pi_t^\ast : \cS \to \cA \): the domain drops from \( \cH_t \) (exponential in \( t \)) to \( \cS \).
+Backward DP now costs \( \bigoh{\abs{\cS}^2 \abs{\cA} T} \), linear in \( T \).
+
+\section{Bellman operator and backup diagram}
+\index{Bellman operator}
+
+\begin{definition}{Finite-horizon Bellman operator}{fh-bellman}
+    \( \Bell_t : \R^{\abs{\cS}} \to \R^{\abs{\cS}} \),
+    \[
+        (\Bell_t V)(s) = \min_{a \in \cA} \bbrac{C_t(s, a) + \sum_{s'} P_t(s' \mid s, a) V(s')}.
+    \]
+    The Bellman equation reads \( V_t^\ast = \Bell_t V_{t+1}^\ast \), \( V_{T+1}^\ast = C_{T+1} \).
+\end{definition}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+            st/.style={draw, circle, fill=green!10, minimum size=7mm, inner sep=0pt},
+            ac/.style={draw, rectangle, fill=blue!10, minimum size=5mm, inner sep=0pt},
+            arr/.style={-{Stealth[length=2mm]}},
+        ]
+        \node[st] (s) at (0, 0) {\( s \)};
+        \node[ac] (a1) at (2.5, 1.2) {};
+        \node[ac] (a2) at (2.5, 0) {};
+        \node[ac] (a3) at (2.5, -1.2) {};
+        \draw[arr] (s) -- node[above, sloped, font=\small] {\( a \)} (a1);
+        \draw[arr] (s) -- (a2);
+        \draw[arr] (s) -- (a3);
+        \foreach \y/\l in {2/1, 1.2/2, 0.4/3} {
+            \node[st, minimum size=5mm] (n\l) at (5.5, \y) {};
+            \draw[arr] (a1) -- (n\l);
+        }
+        \node[right=1mm of n1, font=\small] {\( V_{t+1}(s') \)};
+        \node[font=\small] at (4.0, 2.0) {\( P_t(s' \mid s, a) \)};
+        \node[below=1mm of a3, font=\small, align=center] {\( \abs{\cA} \) actions};
+        \node[font=\small, anchor=west] at (6.6, -0.4) {
+            \begin{tabular}{@{}ll@{}}
+                \( Q_t(s, a) = C_t(s, a) + \sum_{s'} P_t(s' \mid s, a) V_{t+1}(s') \) & (chance node: \( \mathbb{E} \)) \\[2pt]
+                \( V_t(s) = \min_a Q_t(s, a) \) & (decision node: \( \min \))
+            \end{tabular}
+        };
+    \end{tikzpicture}
+    \caption{One Bellman backup: \( \abs{\cS} \) states \( \times \) \( \abs{\cA} \) actions \( \times \) \( \abs{\cS} \) successors.}
+    \label{fig:backup}
+\end{figure}
+
+Multi-stage decision making has been reduced to a sequence of single-stage problems solved backwards from the terminal cost.
+It was also possible for the history-based problem, but there the stages were indexed by histories.
+
+\begin{remark}
+    Markov policies suffice: no history-dependent policy can outperform the best Markov policy (\( \pi_t(\cdot \mid H_t) \) can be replaced by \( \pi_t(\cdot \mid S_t) \)).
+    The search can therefore be restricted to Markov policies.
+    The converse question, whether \emph{stationary} policies suffice, is what Part~II and Part~III are about.
+\end{remark}
