@@ -42,3 +42,81 @@ Define the operator $\mathcal{B} : \mathbb{R}^{|\mathcal{S}|} \to \mathbb{R}^{|\
 \end{itemize}
 
 \subsection*{Solution}
+
+\subsubsection*{(a)}
+
+For any \( V, W \in \mathbb{R}^{\vert \mathcal{S} \vert} \), we have
+\begin{align*}
+    V
+    \leq
+    W
+    &
+    \implies
+    V(s')
+    \leq
+    W(s'),
+    \quad
+    \forall s' \in \mathcal{S}
+    \\
+    \implies
+    \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+    V(s')
+    \;\;
+    & \leq
+    \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+    W(s'),
+    \quad
+    \forall s \in \mathcal{S},
+    \forall a \in \mathcal{A}
+    \\
+    \implies
+    r(s, a)
+    +
+    \gamma
+    \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+    V(s')
+    \;\;
+    & \leq
+    \;\;
+    r(s, a)
+    +
+    \gamma
+    \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+    W(s'),
+    \quad
+    \forall s \in \mathcal{S},
+    \forall a \in \mathcal{A}
+    \\
+    \implies
+    \max_{a \in \mathcal{A}(s)}
+    \left[
+        r(s, a)
+        +
+        \gamma
+        \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+        V(s')
+    \right]
+    & \leq
+    \max_{a \in \mathcal{A}(s)}
+    \left[
+        r(s, a)
+        +
+        \gamma
+        \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+        W(s')
+    \right],
+    \quad
+    \forall s \in \mathcal{S}
+    \\
+    \implies
+    (\mathcal{B} V)(s)
+    & \leq
+    (\mathcal{B} W)(s),
+    \quad
+    \forall s \in \mathcal{S}
+    \\
+    \implies
+    \mathcal{B} V
+    & \leq
+    \mathcal{B} W
+\end{align*}
