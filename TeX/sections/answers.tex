@@ -1,0 +1,76 @@
+%% answers.tex
+
+\par
+\chapter{Answers to check-yourself questions}
+\label{ch:answers}
+
+\section*{Chapter~\ref{ch:single-stage}: Decision making under uncertainty}
+\cya{ss-1} \( J(\pi_2) = \tfrac12 Q(\text{sunny}, 10) + \tfrac12 Q(\text{rainy}, 20) = \tfrac12(7.5) + \tfrac12(-2.5) = 2.5 \).
+\cya{ss-2} \( Q(10) = \tfrac12 \cdot 0 + \tfrac12 \cdot 10 = 5 \) and \( Q(20) = \tfrac12(-10) + \tfrac12(20) = 5 \): a tie, so both orders are optimal.
+\cya{ss-3} Pointwise, \( \max_a Q(S, a) \geq Q(S, a') \) for every fixed \( a' \). Taking expectations, \( \E{\max_a Q(S, a)} \geq \E{Q(S, a')} \) for every \( a' \); now maximise the right-hand side over \( a' \).
+
+\section*{Chapter~\ref{ch:multi-stage}: Multi-stage decision making}
+\cya{ms-1} After \( (a_1, w_1) = (10, 5) \): \( S_2 = 5 \), day-1 cost \( 10 + 2 \cdot 5 = 20 \). With \( a_2 = 10 \), \( S_3 = 15 - W_2 \in \set{10, 5} \), holding costs \( 20, 10 \), so day 2 costs \( 10 + 15 = 25 \). Total \( 45 \).
+\cya{ms-2} Averaging the leaves over \( w_1 \) for fixed \( (a_1, a_2) \): \( (5,5) \mapsto 47.5 \), \( (5,10) \mapsto 36.25 \), \( (10,5) \mapsto 28.75 \), \( (10,10) \mapsto 35 \). The best open-loop plan \( (10, 5) \) costs \( 28.75 > 27.5 \); the difference \( 1.25 \) is the value of reacting to \( w_1 \).
+\cya{ms-3} In defining \( \pi_t^\ast(h_t) \in \argmin_a Q_t^\ast(h_t, a) \) separately for every \( h_t \), and in \( Q_t^\ast = \E{V_{t+1}^\ast(H_{t+1}) \given h_t, a_t} \), where the stage-\( (t+1) \) minimum is taken inside the expectation (Lemma~\ref{lem:interchange}). Both require the decision rule to be a function of the realised history.
+
+\section*{Chapter~\ref{ch:mdp}: Markov decision processes}
+\cya{mdp-1} The remaining horizon \( T + 1 - t \) shrinks. Near the end the agent should, e.g., stop ordering stock it cannot sell, so the cost-to-go \( v_{t+1}^\ast \) (and with it the greedy action) changes with \( t \).
+\cya{mdp-2} If \( V \leq W \), then for every \( a \), \( C_t(s, a) + \sum_{s'} P_t(s' \mid s, a) V(s') \leq C_t(s, a) + \sum_{s'} P_t(s' \mid s, a) W(s') \) since the weights are non-negative; taking \( \min_a \) on both sides preserves the inequality.
+\cya{mdp-3} \( (S_t, W_{t-1}) \): stock and last demand. Given both, the law of \( W_t \) and hence of \( S_{t+1} \) is determined.
+
+\section*{Chapter~\ref{ch:infinite}: Infinite-horizon discounted MDPs}
+\cya{ih-1} \( \Bell(V + c\one)(s) = \max_a [r(s, a) + \gamma \sum_{s'} P(s' \mid s, a)(V(s') + c)] = \max_a [r(s, a) + \gamma \sum_{s'} P(s' \mid s, a) V(s')] + \gamma c \), since the transition probabilities sum to one.
+\cya{ih-2} \( \norm{V^\ast}_\infty \leq \frac{r_{\max}}{1-\gamma} \), so \( \norm{V_t - V^\ast}_\infty \leq \gamma^t \frac{r_{\max}}{1-\gamma} \leq \epsilon \) once \( t \geq \ln\!\big(\frac{r_{\max}}{\epsilon(1-\gamma)}\big) / \ln(1/\gamma) \), roughly \( \frac{1}{1-\gamma}\ln\frac{r_{\max}}{\epsilon(1-\gamma)} \).
+\cya{ih-3} No: the bound becomes \( \norm{\Bell V - \Bell W}_\infty \leq \norm{V - W}_\infty \) (only non-expansive), values can be infinite, and fixed points need not exist or be unique (\( V + c\one \) is a fixed point whenever \( V \) is, if rewards are zero). One moves to average-reward criteria and the span semi-norm.
+\cya{ih-4} One state, two actions with the same reward and a self-loop: both stationary policies have value \( r/(1-\gamma) \).
+
+\section*{Chapter~\ref{ch:discounting}: Beyond exponential discounting}
+\cya{disc-1} Near: \( D(1)/D(0) = 0.9\sigma < \tfrac12 \iff \sigma < 0.\overline{5} \). Far: \( D(k+1)/D(k) = 0.9 > \tfrac12 \) for all \( k \geq 1 \). So any \( \sigma < 5/9 \).
+\cya{disc-2} Need \( \frac{1 + 2k}{3 + 2k} > \frac12 \iff 2 + 4k > 3 + 2k \iff k > \tfrac12 \); the smallest integer is \( k = 1 \). (At \( k = 0 \): \( \tfrac13 < \tfrac12 \), so 1 now is preferred.)
+\cya{disc-3} Multiplying every weight by the positive constant \( 1/\sigma \) multiplies every policy's value by \( 1/\sigma \), which does not change the ranking (or the \( \argmax \)).
+
+\section*{Chapter~\ref{ch:qh}: Quasi-hyperbolic discounting}
+\cya{qh-1} Exponential discounting: \( \mu^\ast = \mu_\gamma^\ast \) (both greedy for \( Q_\ast^\gamma \)), the optimal policy is stationary, an MPE is exactly an optimal stationary policy (\( Q^{1,\gamma}_\pi = Q^\gamma_\pi \), and a policy greedy w.r.t.\ its own \( Q \)-values is optimal by Lemma~\ref{lem:pi-improve}), and there is no time inconsistency.
+\cya{qh-2} An MPE is a fixed point of the \emph{set-valued} map \( \mathrm{BR} \); there is no natural point-valued contraction whose fixed points are exactly the MPEs, and MPEs need not be unique, while a contraction has a unique fixed point.
+\cya{qh-3} Ordering a unit costs 5 \emph{today}, but most of what it earns (sales tomorrow and later, avoided stock-outs) is weighted by \( \sigma\gamma = 0.27 \) instead of \( \gamma = 0.9 \). The impatient first self therefore orders less than the patient long-run policy.
+\cya{qh-4} With \( \alpha_n / \beta_n \to 0 \), the actor equilibrates for each (quasi-)frozen critic \( W \): \( \pi_\theta \) moves into the greedy set of \( W \). The critic then evolves as \( \dot W \in \mathcal{T}(W) - W \), where the actor is already a best response to \( W \). Rest points of this inclusion are pairs \( (W, \pi) \) with \( W = Q^{\sigma,\gamma}_\pi \) and \( \pi \) greedy w.r.t.\ \( W \): exactly MPEs. With the usual (actor-slow) ordering the actor would instead follow a QH policy gradient, whose limits need not be MPEs.
+
+\section*{Chapter~\ref{ch:entropic}: Entropic risk}
+\cya{er-1} \( \E{e^{-\lambda X}} = e^{-\lambda m + \lambda^2 v/2} \), so \( \ER{\lambda}{X} = m - \frac{\lambda}{2} v \): for Gaussians the small-\( \lambda \) expansion is exact (mean--variance).
+\cya{er-2} Let \( x_{\min} = \min X \) with probability \( p > 0 \). Then \( p e^{-\lambda x_{\min}} \leq \E{e^{-\lambda X}} \leq e^{-\lambda x_{\min}} \), so \( x_{\min} \leq \ER{\lambda}{X} \leq x_{\min} - \frac{\ln p}{\lambda} \to x_{\min} \).
+\cya{er-3} With \( \lambda = 2\ln 2 \) and \( \gamma = \tfrac12 \): \( \ER{\lambda}{R(\text{risky})} \approx 0.497 \), \( \ER{\gamma\lambda}{\cdot} \approx 0.913 \) (both \( < 1 \): safe), \( \ER{\gamma^2\lambda}{\cdot} \approx 1.356 > 1 \). So \( \pi^\ast = (\text{safe}, \text{safe}, \text{risky}, \text{risky}, \dots) \), \( k^\ast = 2 \): more risk aversion pushes the stationarity horizon out.
+\cya{er-4} The quantity being minimised over \( \pi_0(\cdot \mid s) \) is \( \sum_a \pi_0(a \mid s)\, c(a) \), linear in the distribution; the minimum of a linear function over the simplex is attained at a vertex, i.e.\ a point mass on \( \argmin_a c(a) \).
+
+\section*{Chapter~\ref{ch:porteus}: The Porteus formulation}
+\cya{por-1} \( F(e^{-\lambda Q})(s, a) = e^{-\lambda r(s, a)} \sum_{s'} P(s' \mid s, a) [\min_{a'} e^{-\lambda Q(s', a')}]^\gamma = e^{-\lambda r(s, a)} \sum_{s'} P(s' \mid s, a) e^{-\gamma\lambda \max_{a'} Q(s', a')} \) (for \( \lambda > 0 \), \( \min e^{-\lambda Q} = e^{-\lambda \max Q} \)). Taking \( -\frac1\lambda \ln \) gives \( r(s, a) - \frac1\lambda \ln \sum_{s'} P(s' \mid s, a) e^{-\gamma\lambda \max_{a'} Q(s', a')} = \Bell^\lambda Q(s, a) \).
+\cya{por-2} With \( \max_{a'} Q(s, a') = Q(s, \text{safe}) = 0 \): \( \Bell^\lambda Q(s, \text{safe}) = 0 - \frac1\lambda \ln e^{-\gamma\lambda \cdot 0} = 0 \), consistent. (And \( 0 > -47.59 \), so safe is indeed the max.)
+\cya{por-3} Twice: \( \ER{\lambda}{\cdot} \leq \ER{0}{\cdot} \) and \( \ER{\lambda}{\cdot} \leq \ER{\gamma\lambda}{\cdot} \) (monotonicity in \( \lambda \) with \( \gamma\lambda \leq \lambda \)), which give the one-sided inequalities, and in Lemma~\ref{lem:porteus-lower} (\( V_\mu^D(\gamma\lambda) \geq V_\mu^D(\lambda) \)). For \( \lambda < 0 \) the orderings flip and the same argument runs with \( \abs\lambda \).
+\cya{por-4} It says \( V_\mu^P \leq V_\mu^D \) for each \( \mu \). Maximising a lower bound need not maximise the function itself: another stationary \( \mu \) may have a smaller Porteus value but a larger direct value. Theorem~\ref{thm:porteus-k0} quantifies how much can be lost.
+
+\section*{Chapter~\ref{ch:planning}: Planning algorithms}
+\cya{pl-1} The constant \( Q_0 \equiv \frac{r_{\min}}{1-\gamma} \). Since \( Q_0 \) is constant, \( \Bell_{\mu_0} Q_0 = r + \gamma \frac{r_{\min}}{1-\gamma} \geq r_{\min} + \frac{\gamma r_{\min}}{1-\gamma} = \frac{r_{\min}}{1-\gamma} \) (entropic risk of a constant is the constant).
+\cya{pl-2} Off \( I_t \), \( Q_{t+1} = Q_t \), and by monotonicity \( \Bell_{\mu_t} Q_{t+1} \geq \Bell_{\mu_t} Q_t \geq Q_t = Q_{t+1} \) there, using \( Q_{t+1} \geq Q_t \) and the induction hypothesis.
+\cya{pl-3} \( m \) applications of \( \Bell_\mu \) at \( \bigoh{\abs{\cS}^2\abs{\cA}} \) each (on \( Q \)-tables), plus one greedy step \( \bigoh{\abs{\cS}\abs{\cA}} \): \( \bigoh{m\abs{\cS}^2\abs{\cA}} \).
+
+\section*{Chapter~\ref{ch:linear-fa}: Function approximation and the PBE}
+\cya{fa-1} \( \Pi_D^2 = \Phi(\Phi^\top D\Phi)^{-1}\Phi^\top D\Phi(\Phi^\top D\Phi)^{-1}\Phi^\top D = \Phi(\Phi^\top D\Phi)^{-1}\Phi^\top D = \Pi_D \).
+\cya{fa-2} \( \Pi_D = I \), so the PBE is \( \Bell^\pi V = V \): the solution is \( V_\pi \) exactly.
+\cya{fa-3} \( x \mapsto x^2 \) is convex, so \( (\sum_j p_j z_j)^2 \leq \sum_j p_j z_j^2 \); equality iff \( z_j \) is constant on the support of \( P_\pi(i, \cdot) \) (for each \( i \) with \( d(i) > 0 \)).
+
+\section*{Chapter~\ref{ch:api}: Approximate policy iteration}
+\cya{api-1} The estimate is used twice: once to replace \( V_\mu \) by \( \hat V_\mu - \epsilon\one \) inside \( \Bell_{\mu'} \), and once to go back from \( \Bell_\mu \hat V_\mu \) to \( \Bell_\mu V_\mu \). Each costs \( \gamma\epsilon \).
+\cya{api-2} No. Each step gives \( V_{\mu_{k+1}} \geq V_{\mu_k} \), strictly at some state unless \( \mu_k \) is already optimal, so no policy can repeat before termination; with finitely many deterministic policies PI stops.
+\cya{api-3} With exact values from \( (a, a, a) \), the greedy policy is \( (a, a, b) \) (it is optimal, so the exact advantage of switching at state 2 is positive). CPI would move towards \( (a, a, b) \) and, unlike API with projected values, never move back, because its improvement guarantee uses true values.
+
+\section*{Chapter~\ref{ch:cpi}: Conservative policy iteration and TRPO}
+\cya{cpi-1} Entries are non-negative (\( P_\mu^t \geq 0 \)), and \( d_{\mu,\rho}^\top \one = (1-\gamma)\sum_t \gamma^t \rho^\top P_\mu^t \one = (1-\gamma)\sum_t \gamma^t = 1 \).
+\cya{cpi-2} \( (\Bell_\nu V_\mu - V_\mu)(s) = \max_a Q_\mu(s, a) - V_\mu(s) \geq 0 \) since \( V_\mu(s) \) is an average of \( Q_\mu(s, \cdot) \); so \( \mathbb{A} \geq 0 \). It is 0 iff \( \mu \) is already greedy w.r.t.\ \( Q_\mu \) on the support of \( d_{\mu,\rho} \), i.e.\ (if \( d_{\mu,\rho} > 0 \)) \( \mu \) is optimal.
+\cya{cpi-3} Substituting \( \alpha^\ast = \frac{\mathbb{A}(1-\gamma)}{4\gamma\mathbb{B}} \) gives \( \frac{\alpha^\ast\mathbb{A}}{1-\gamma} - \frac{2(\alpha^\ast)^2\gamma\mathbb{B}}{(1-\gamma)^2} = \frac{\mathbb{A}^2}{4\gamma\mathbb{B}} - \frac{\mathbb{A}^2}{8\gamma\mathbb{B}} = \frac{\mathbb{A}^2}{8\gamma\mathbb{B}} \). The step \( \alpha^\ast \) is proportional to \( 1-\gamma \): the penalty for distribution shift grows like \( (1-\gamma)^{-2} \) while the gain grows like \( (1-\gamma)^{-1} \), so for long horizons CPI must take very small steps and progress per iteration is slow.
+
+\section*{Chapter~\ref{ch:rpi}: Reliable policy iteration}
+\cya{rpi-1} By Lemma~\ref{lem:certified}, every feasible \( f \) satisfies \( f_k \leq f \leq Q_{\mu_k} \): it lies in a bounded box, whatever \( \cF \) is.
+\cya{rpi-2} The projected critic fits the Bellman equation only on visited pairs, here \( (s, \text{stay}) \) under \( \pi_0 \). The jump values are tied (through the shared parameter) to the stay values and are never checked against their own Bellman equation, so \( \hat Q(s, \text{jump}) = -5 \) is accepted although the truth is \( -92 \). RPI's constraint is imposed at \emph{every} coordinate, including unvisited ones.
+\cya{rpi-3} \( f_{k+1} \geq f_k \) is a constraint of every evaluation step, so the sequence is monotone (and bounded above by \( Q_\ast \)), hence convergent.
+\cya{rpi-4} Each dropped term is \( \gamma^h \nu^\top P_{\mu'}^h [\Bell_\mu f - f] \) with \( \nu \geq 0 \), \( P_{\mu'}^h \geq 0 \) entrywise and \( \Bell_\mu f - f \geq 0 \) by assumption, so each is non-negative.
+

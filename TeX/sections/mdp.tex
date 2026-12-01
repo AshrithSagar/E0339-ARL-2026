@@ -3,13 +3,20 @@
 \chapter{Markov decision processes}
 \label{ch:mdp}
 
-\emph{Lectures 5--6.} Two structural assumptions let us forget the history: a controlled Markov property and an additive cost.
+\begin{objectives}
+    \begin{itemize}
+        \item State the two structural assumptions of a finite-horizon \kl{MDP}.
+        \item Prove that optimal values and policies depend on the history only through the current state.
+        \item Write the finite-horizon \kl{Bellman operator} and draw its backup diagram.
+    \end{itemize}
+\end{objectives}
+
+Two structural assumptions let us forget the history: a controlled Markov property and an additive cost \cite{puterman1994,bertsekas2012dp,mahajan_notes}.
 
 \section{Finite-horizon, finite state--action MDP}
-\index{MDP!finite-horizon}
 
 \begin{definition}{Finite-horizon MDP}{fh-mdp}
-    A finite-horizon finite state--action MDP is the tuple
+    A finite-horizon finite state--action ""Markov decision process"" (MDP) is the tuple
     \( \big( \cS, \cA, \mathscr{S}, (P_t)_{t=0}^{T}, (C_t)_{t=0}^{T}, C_{T+1} \big) \):
     \begin{enumerate}
         \item state space \( \cS \) and action space \( \cA \) (finite);
@@ -21,9 +28,30 @@
     The horizon \( T \) is finite and deterministic.
 \end{definition}
 
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+            blk/.style={draw, rounded corners=4pt, minimum width=3.2cm, minimum height=1.1cm, align=center, font=\small},
+            arr/.style={-{Stealth[length=2.2mm]}, thick},
+        ]
+        \node[blk, fill=blue!8] (agent) at (0, 1.6) {agent\\policy \( \pi_t(\cdot \mid S_t) \)};
+        \node[blk, fill=orange!10] (env) at (0, -1.2) {environment\\\( P_t(\cdot \mid S_t, A_t) \), \( C_t(S_t, A_t) \)};
+        \draw[arr] (agent.east) -- ++(1.2, 0) |- node[pos=0.25, right, font=\small] {action \( A_t \)} (env.east);
+        \draw[arr] (env.west) -- ++(-1.2, 0) |- node[pos=0.25, left, font=\small, align=right] {next state \( S_{t+1} \)\\cost \( C_t \)} (agent.west);
+        \node[font=\small, align=left, anchor=west] at (4.9, 0.2) {
+            \emph{Controlled Markov property:} the next state\\
+            depends on the past only through \( (S_t, A_t) \).\\[3pt]
+            \emph{Additive cost:} the total cost is a sum of\\
+            per-stage costs plus a terminal cost.
+        };
+    \end{tikzpicture}
+    \caption{The agent--environment loop of an MDP.}
+    \label{fig:agent-env}
+\end{figure}
+
 The two structural assumptions are:
 \begin{itemize}
-    \item \textbf{Controlled Markov property.} With \( S_t = \phi_t(H_t) \) and \( H_t = (S_0, A_0, \dots, S_t) \),
+    \item \textbf{\intro[controlled Markov property]{Controlled Markov property}.} With \( S_t = \phi_t(H_t) \) and \( H_t = (S_0, A_0, \dots, S_t) \),
     \begin{equation}
         \PP(S_{t+1} = s' \mid H_t = h_t, A_t = a_t) = \PP(S_{t+1} = s' \mid S_t = s_t, A_t = a_t) = P_t(s' \mid s_t, a_t).
     \end{equation}
@@ -36,8 +64,8 @@ The two structural assumptions are:
 A good state is easily observable and (approximately) Markovian.
 
 \begin{remark}[Cost-to-go]
-    Neither assumption alone suffices: the past costs \( \sum_{k < t} C_k \) depend on the history.
-    The trick is to redefine the value as the \emph{cost-to-go},
+    Neither assumption alone suffices: the past costs \( \sum_{k<t} C_k \) depend on the history.
+    The trick is to redefine the value as the ""cost-to-go"",
     \[
         V_t^\ast(h_t) \coloneqq \inf_{\pi_{t:T}} \E{\sum_{k=t}^{T} C_k(S_k, A_k) + C_{T+1}(S_{T+1}) \given H_t = h_t},
     \]
@@ -81,14 +109,13 @@ So we can redefine \( V_t^\ast : \cS \to \R \), \( Q_t^\ast : \cS \times \cA \to
 Backward DP now costs \( \bigoh{\abs{\cS}^2 \abs{\cA} T} \), linear in \( T \).
 
 \section{Bellman operator and backup diagram}
-\index{Bellman operator}
 
 \begin{definition}{Finite-horizon Bellman operator}{fh-bellman}
     \( \Bell_t : \R^{\abs{\cS}} \to \R^{\abs{\cS}} \),
     \[
         (\Bell_t V)(s) = \min_{a \in \cA} \bbrac{C_t(s, a) + \sum_{s'} P_t(s' \mid s, a) V(s')}.
     \]
-    The Bellman equation reads \( V_t^\ast = \Bell_t V_{t+1}^\ast \), \( V_{T+1}^\ast = C_{T+1} \).
+    This is the (finite-horizon) ""Bellman operator"", and the ""Bellman equation"" reads \( V_t^\ast = \Bell_t V_{t+1}^\ast \), \( V_{T+1}^\ast = C_{T+1} \).
 \end{definition}
 
 \begin{figure}[ht]
@@ -127,7 +154,27 @@ Multi-stage decision making has been reduced to a sequence of single-stage probl
 It was also possible for the history-based problem, but there the stages were indexed by histories.
 
 \begin{remark}
-    Markov policies suffice: no history-dependent policy can outperform the best Markov policy (\( \pi_t(\cdot \mid H_t) \) can be replaced by \( \pi_t(\cdot \mid S_t) \)).
+    ""Markov policies"" (\( \pi_t(\cdot \mid S_t) \)) suffice: no history-dependent policy can outperform the best Markov policy \cite{puterman1994}.
     The search can therefore be restricted to Markov policies.
-    The converse question, whether \emph{stationary} policies suffice, is what Part~II and Part~III are about.
+    The next question, whether \emph{stationary} policies suffice, is what Part~II and Part~III are about.
 \end{remark}
+
+\begin{pitfall}
+    ``Markov'' is a property of the \emph{state you choose}, not of the system.
+    Inventory is Markov in the stock level if demands are independent; if demand is autocorrelated, yesterday's demand must be added to the state.
+    A state that is too small breaks the controlled Markov property; one that is too large brings back the curse of history.
+\end{pitfall}
+
+\begin{takeaways}
+    \begin{itemize}
+        \item Controlled Markov property + additive cost \( \Rightarrow \) optimal decisions depend only on the current state.
+        \item Finite-horizon DP is \( V_t^\ast = \Bell_t V_{t+1}^\ast \): \( T \) backups, each \( \bigoh{\abs{\cS}^2\abs{\cA}} \).
+        \item Optimal finite-horizon policies are Markov and deterministic, but in general non-stationary.
+    \end{itemize}
+\end{takeaways}
+
+\begin{checkyourself}
+    \cyq{mdp-1} Why does the optimal finite-horizon policy usually depend on \( t \), even when \( P_t \) and \( C_t \) do not?
+    \cyq{mdp-2} Show that \( \Bell_t \) is monotone: \( V \leq W \Rightarrow \Bell_t V \leq \Bell_t W \).
+    \cyq{mdp-3} Inventory with autocorrelated demand \( W_{t+1} = W_t \) w.p.\ \( 0.9 \): give a Markov state.
+\end{checkyourself}

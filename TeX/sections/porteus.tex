@@ -4,11 +4,20 @@
 \chaptermark{Porteus formulation}
 \label{ch:porteus}
 
-\emph{Lectures 14--18.} References: \cite{porteus1975,thoppe2026porteus,thoppe2026exponential}.
+\begin{objectives}
+    \begin{itemize}
+        \item Define the \kl{Porteus operators} and prove they are monotone \( \gamma \)-contractions for every \( \lambda \).
+        \item Compare three criteria (direct, risk-neutral, Porteus) correctly: through the \emph{direct} value of the policies they produce.
+        \item Prove the \( k = 0 \) bounds for \kl{risk-neutral tails} (\( \gamma^2 \)) and \kl{Porteus tails} (\( \gamma^3 \)), and state the general-\( k \) bounds and the lower bound.
+        \item Describe model-free algorithms that learn Porteus values and ultimately stationary policies.
+    \end{itemize}
+\end{objectives}
+
+Main references: \cite{porteus1975} for the formulation, \cite{thoppe2026exponential} for its structure and learning algorithms, and \cite{thoppe2026porteus} for Porteus tails.
 
 \section{Risk-sensitive Bellman operators}
 
-\begin{definition}{Porteus operators}{porteus-ops}
+\begin{definition}{Porteus operators \cite{porteus1975,thoppe2026porteus}}{porteus-ops}
     For \( \lambda \in \R \), \( Q \in \R^{\abs{\cS}\abs{\cA}} \) and a decision rule \( \mu \), with \( S' \sim P(\cdot \mid s, a) \),
     \begin{align*}
         (\Bell^\lambda Q)(s, a)
@@ -20,6 +29,7 @@
         &= r(s, a) - \frac1\lambda \ln \sum_{s', a'} P(s' \mid s, a)\, \mu(a' \mid s') \exp\big(-\gamma\lambda Q(s', a')\big),
     \end{align*}
     and \( \Bell^0, \Bell^0_\mu \) are the risk-neutral operators.
+    We call \( \Bell^\lambda, \Bell^\lambda_\mu \) the ""Porteus operators"".
     On state values (deterministic \( \mu \)):
     \( (\Bell^\lambda V)(s) = \max_a \big\{ r(s, a) - \frac1\lambda \ln \sum_{s'} P(s' \mid s, a) e^{-\gamma\lambda V(s')} \big\} \).
 \end{definition}
@@ -33,15 +43,14 @@ In the exponential-utility variables, \( F_\lambda(Z)(s) = \min_a \set{e^{-\lamb
 In classical RL, \( V_\ast = \Bell^0 V_\ast \) was a fixed-point equation; here it is \emph{not}.
 
 \section{Porteus' fix: keep \( \lambda \) fixed}
-\index{Porteus formulation}
 
-Porteus (1975, Stanford thesis) proposed the \emph{inter-stage consistent} formulation: solve the time-homogeneous equation
+Porteus \cite{porteus1975} proposed the \kl{inter-stage consistent} formulation (the ""Porteus formulation""): solve the time-homogeneous equation
 \begin{equation}
     \boxed{ V = \Bell^\lambda V }
     \qquad (\text{constant risk-aversion } \lambda \text{ at every stage}).
 \end{equation}
 
-\begin{theorem}{\( \Bell^\lambda \) is a \( \gamma \)-contraction}{porteus-contraction}
+\begin{theorem}{\( \mathcal{T}^\lambda \) is a \( \gamma \)-contraction \cite{thoppe2026exponential,thoppe2026porteus}}{porteus-contraction}
     For every \( \lambda \in \R \) and every \( \mu \), \( \Bell^\lambda \) and \( \Bell^\lambda_\mu \) are monotone \( \gamma \)-contractions in \( \norm{\cdot}_\infty \).
     Hence they have unique fixed points \( V_\ast^P(\lambda) \) (Porteus-optimal value) and \( V_\mu^P(\lambda) \).
 \end{theorem}
@@ -52,9 +61,46 @@ Porteus (1975, Stanford thesis) proposed the \emph{inter-stage consistent} formu
     With \( \delta = \norm{V - W}_\infty \), \( W - \delta\one \leq V \leq W + \delta\one \) gives \( \Bell^\lambda W - \gamma\delta\one \leq \Bell^\lambda V \leq \Bell^\lambda W + \gamma\delta\one \).
 \end{proof}
 
+\paragraph{Multiplicative coordinates.}
+With \( x = e^{-\lambda Q} \in \R^{SA}_{++} \) (\( \lambda > 0 \)), the Porteus equation becomes \( x = F(x) \) with
+\[
+    F(x)(s, a) = e^{-\lambda r(s, a)} \sum_{s'} P(s' \mid s, a) \Big[\min_{a'} x(s', a')\Big]^{\gamma},
+\]
+since \( F(e^{-\lambda Q}) = e^{-\lambda \Bell^\lambda Q} \).
+\( F \) is monotone, \( \gamma \)-homogeneous (\( F(cx) = c^\gamma F(x) \)), and a \( \gamma \)-contraction in the ""Thompson metric"" (sup-log metric) \( d(x, y) = \norm{\ln x - \ln y}_\infty \), under which \( \R^{SA}_{++} \) is complete \cite{thoppe2026exponential}.
+This is the same contraction seen through the change of variables \( Q \mapsto e^{-\lambda Q} \); its advantage is that the expectation now sits \emph{outside} any logarithm, so a single sampled transition gives an unbiased estimate of \( F(x) \) (crucial for learning, Section~\ref{sec:porteus-learning}).
+
 So every classical tool (VI, PI, ADP, Bertsekas' theory; even TRPO and PPO in principle) carries over rigorously to the Porteus setting.
 The greedy policy \( \mu_\ast^P(\lambda) \in \greedy(V_\ast^P(\lambda)) \) attains it: \( V^P_{\mu_\ast^P} = V_\ast^P \), and \( V_\mu^P \leq V_\ast^P \) for every stationary \( \mu \) (because \( \Bell^\lambda V_\mu^P \geq \Bell_\mu^\lambda V_\mu^P = V_\mu^P \)).
-The Porteus optimum is optimal among stationary policies for its own (inter-stage consistent) criterion \cite{thoppe2026exponential}.
+The Porteus optimum is optimal among stationary policies for its own (inter-stage consistent) criterion: the fixed point of \( F \) is the expected exponential utility of the greedy stationary policy, and it is \( \preceq \) that of every stationary policy \cite{thoppe2026exponential}.
+
+\begin{example}{Risk aversion changes the decision \cite{thoppe2026exponential}}{porteus-safe-risk}
+    Two states \( \set{s, s_{\mathrm{bad}}} \), \( \gamma = 0.9 \).
+    \( s_{\mathrm{bad}} \) is absorbing with reward \( -10 \).
+    At \( s \): \emph{safe} gives reward 0 and stays; \emph{risk} gives reward 1, stays w.p.\ 0.99 and falls into \( s_{\mathrm{bad}} \) w.p.\ 0.01.
+    \begin{itemize}
+        \item Risk-neutral: \( Q(s_{\mathrm{bad}}) = -100 \), \( Q(s, \text{safe}) \approx 0.826 \), \( Q(s, \text{risk}) \approx 0.917 \): take the risk.
+        \item Porteus with \( \gamma\lambda = 0.1 \): \( Q(s, \text{safe}) = 0 \), \( Q(s, \text{risk}) \approx -47.59 \): play safe.
+    \end{itemize}
+    The 1\% chance of a \( -100 \) future is heavily penalised: \( -\frac1\lambda \ln\big(0.01\, e^{10} + 0.99\big) \) is dominated by the rare bad branch. (Values recomputed.)
+\end{example}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+            st/.style={draw, circle, minimum size=9mm, fill=green!10, font=\small},
+            arr/.style={-{Stealth[length=2mm]}},
+        ]
+        \node[st] (s) at (0, 0) {\( s \)};
+        \node[st, fill=red!15] (b) at (5, 0) {\( s_{\mathrm{bad}} \)};
+        \draw[arr] (s) edge[loop above, looseness=6] node[above, font=\small] {safe: \( r = 0 \)} (s);
+        \draw[arr] (s) edge[loop below, looseness=6] node[below, font=\small] {risk: \( r = 1 \), w.p.\ \( 0.99 \)} (s);
+        \draw[arr] (s) -- node[above, font=\small] {risk, w.p.\ \( 0.01 \)} (b);
+        \draw[arr] (b) edge[loop right, looseness=6] node[right, font=\small] {\( r = -10 \)} (b);
+    \end{tikzpicture}
+    \caption{The MDP of Example~\ref{ex:porteus-safe-risk}.}
+    \label{fig:porteus-safe-risk}
+\end{figure}
 
 \begin{lemma}{Porteus lower-bounds the direct criterion}{porteus-lower}
     For \( \lambda > 0 \) and every stationary policy \( \mu \): \( V_\mu^P(\lambda) \leq V_\mu^D(\lambda) \).
@@ -86,9 +132,9 @@ The meaningful comparison is the \emph{direct} value of the policies they produc
     V_\ast^D(\lambda) \quad\text{vs}\quad V^D_{\pi_\ast^N}(\lambda) \quad\text{vs}\quad V^D_{\pi_\ast^P}(\lambda),
 \]
 as vectors in \( \R^{\abs{\cS}} \) (\( \R^n \) is only partially ordered, so we compare via \( \norm{\cdot}_\infty \)).
-By Chung \& Sobel, \( V_\ast^D(s; \lambda) = \sup_{\pi \in \Pi_{\mathrm{DM}}} \ER{\lambda}{G_s^\pi} \) (deterministic Markov suffices), and \( V_\ast^N = \sup_{\Hist} \E{G} = \sup_{\Pi_{\mathrm{SM}}} \E{G} = \sup_{\Pi_{\mathrm{DM}}} \E{G} \).
+By Chung \& Sobel \cite{chung1987}, \( V_\ast^D(s; \lambda) = \sup_{\pi \in \Pi_{\mathrm{DM}}} \ER{\lambda}{G_s^\pi} \) (deterministic Markov suffices), and \( V_\ast^N = \sup_{\Hist} \E{G} = \sup_{\Pi_{\mathrm{SM}}} \E{G} = \sup_{\Pi_{\mathrm{DM}}} \E{G} \).
 
-\begin{examtip}[Return span with the first action fixed]
+\begin{technique}[Return span with the first action fixed \cite{thoppe2026porteus}]
     For a deterministic \( \pi \), \( G_s^\pi = r(s, \pi_0(s)) + \gamma \sum_{t \geq 1} \gamma^{t-1} r(S_t, A_t) \), so
     \[
         r(s, \pi_0(s)) + \frac{\gamma r_{\min}}{1-\gamma} \leq G_s^\pi \leq r(s, \pi_0(s)) + \frac{\gamma r_{\max}}{1-\gamma}:
@@ -96,12 +142,13 @@ By Chung \& Sobel, \( V_\ast^D(s; \lambda) = \sup_{\pi \in \Pi_{\mathrm{DM}}} \E
     \]
     Combined with Lemma~\ref{lem:er-props}(6):
     \( 0 \leq \ER{\lambda_1}{G_s^\pi} - \ER{\lambda_2}{G_s^\pi} \leq \frac{(\lambda_2 - \lambda_1)\gamma^2\Delta_r^2}{8(1-\gamma)^2} \) for \( \lambda_1 \leq \lambda_2 \).
-    (Without fixing the first action one only gets span \( \Delta_r/(1-\gamma) \): that is the older, weaker bound.)
-\end{examtip}
+    (Without fixing the first action one only gets span \( \Delta_r/(1-\gamma) \): that is the older, weaker bound of \cite{hau2023entropic}.)
+    Here \( \Delta_r \) is the ""reward span"".
+\end{technique}
 
 \subsection{Stationary from time 0 (\( k = 0 \))}
 
-\begin{theorem}{Risk-neutral tail, \( k = 0 \)}{rn-k0}
+\begin{theorem}{Risk-neutral tail, \( k = 0 \) \cite{thoppe2026porteus}}{rn-k0}
     For \( \lambda > 0 \):
     \( \norm{V_\ast^D(\lambda) - V_\ast^N}_\infty \leq \dfrac{\lambda\gamma^2\Delta_r^2}{8(1-\gamma)^2} \) and
     \[
@@ -118,9 +165,9 @@ By Chung \& Sobel, \( V_\ast^D(s; \lambda) = \sup_{\pi \in \Pi_{\mathrm{DM}}} \E
     \]
 \end{proof}
 
-The bound is agnostic to the MDP, and blows up as \( \gamma \to 1 \) (cf.\ the average-reward setting; Borkar).
+The bound is agnostic to the MDP, and blows up as \( \gamma \to 1 \) (where one moves to the average-reward setting \cite{borkar2010risk}).
 
-\begin{theorem}{Porteus tail, \( k = 0 \)}{porteus-k0}
+\begin{theorem}{Porteus tail, \( k = 0 \) \cite{thoppe2026porteus}}{porteus-k0}
     For \( \lambda > 0 \):
     \( \norm{V_\ast^D(\lambda) - V_\ast^P(\lambda)}_\infty \leq \dfrac{\lambda\gamma^3\Delta_r^2}{8(1-\gamma)^2} \) and
     \[
@@ -157,7 +204,8 @@ The bound is agnostic to the MDP, and blows up as \( \gamma \to 1 \) (cf.\ the a
 
 \subsection{Ultimately stationary policies with \( k \geq 1 \)}
 
-Fix a candidate stationarity horizon \( k \).
+Fix a candidate \kl{stationarity horizon} \( k \).
+The first construction below uses a ""risk-neutral tail"" \cite{kumar2019ultimately,hau2023entropic}, the second a ""Porteus tail"" \cite{thoppe2026porteus}.
 Solve the tail \emph{first}, at effective sensitivity \( \gamma^k\lambda \), then bootstrap the prefix by backward induction:
 \begin{align}
     \textbf{RN tail:}\quad
@@ -191,21 +239,62 @@ Solve the tail \emph{first}, at effective sensitivity \( \gamma^k\lambda \), the
     \label{fig:us-policy}
 \end{figure}
 
-\begin{theorem}{Risk-neutral vs Porteus tails, general \( k \)}{tails}
-    (Thoppe, Prashanth, Khullar \& Bhat \cite{thoppe2026porteus}.)
+\begin{theorem}{Risk-neutral vs Porteus tails, general \( k \) \cite{thoppe2026porteus}}{tails}
     For every \( \lambda \in \R \), \( k \geq 0 \) and \( (s, a) \),
     \begin{align*}
         0 &\leq J_\ast^D(s, a; \lambda) - J_{\pi^N}^D(s, a; \lambda) \leq \frac{\abs{\lambda}\gamma^{2k+2}\Delta_r^2}{8(1-\gamma)^2}
-        && \text{(sharpens Hau \emph{et al.}'s } \gamma^{2k}\text{)},
+        && \text{(sharpens } \gamma^{2k} \text{ of \cite{hau2023entropic})},
         \\
         0 &\leq J_\ast^D(s, a; \lambda) - J_{\pi^P}^D(s, a; \lambda) \leq \frac{\abs{\lambda}\gamma^{2k+3}\Delta_r^2}{8(1-\gamma)^2}
         && \text{(Porteus tail: one more } \gamma\text{)},
     \end{align*}
     and the same for state values.
-    A matching lower bound \( \Omega\big(\gamma^{2k+3}\abs{\lambda}/(1-\gamma)^2\big) \) over all policies stationary after \( k \) steps holds in the small-\( \gamma \) regime, so the Porteus rate is worst-case optimal up to constants there.
 \end{theorem}
 
-Intuition for the exponent \( 2k \): over the prefix the error is discounted by \( \gamma^k \), and the residual sensitivity \( \gamma^k\lambda \) contributes another \( \gamma^k \).
+\begin{theorem}{Worst-case lower bound \cite{thoppe2026porteus}}{tails-lower}
+    For every \( k \geq 0 \), \( \gamma \in (0, 1) \), \( \Delta_r > 0 \) and \( \lambda \neq 0 \) with \( \gamma\abs{\lambda}\Delta_r/(1-\gamma) \leq 1 \), there is a finite MDP with reward span \( \Delta_r \) and a state \( s \) such that, over the class \( \Pi_k^{\mathrm{US}} \) of policies stationary from time \( k \),
+    \[
+        V_\ast^D(s; \lambda) - \sup_{\pi \in \Pi_k^{\mathrm{US}}} V_\pi^D(s; \lambda) \geq
+        \begin{cases}
+            \dfrac{\gamma^{2k+3}\abs{\lambda}\Delta_r^2}{450(1-\gamma)^2}, & 0 < \gamma < \tfrac12, \\[8pt]
+            \dfrac{\gamma^{2k+2}\abs{\lambda}\Delta_r^2}{512(1-\gamma)^2}, & \tfrac12 \leq \gamma < 1.
+        \end{cases}
+    \]
+    So for \( \gamma < \frac12 \) the Porteus-tail rate \( \gamma^{2k+3} \) is worst-case optimal up to constants; this is the first lower bound for entropic risk in MDPs, even for \( k = 0 \).
+\end{theorem}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+                width=8.5cm, height=5.5cm,
+                ymode=log,
+                xlabel={stationarity horizon \( k \)}, ylabel={bound \( \times\, 8(1-\gamma)^2/(\abs{\lambda}\Delta_r^2) \)},
+                xmin=0, xmax=30, ymin=1e-3, ymax=1.2,
+                legend style={at={(1.03,0.5)}, anchor=west, font=\small},
+                grid=major, grid style={gray!20},
+            ]
+            \addplot[gray, thick, dashed, domain=0:30, samples=31] {0.9^(2*x)};
+            \addlegendentry{\( \gamma^{2k} \) \cite{hau2023entropic}}
+            \addplot[blue, thick, domain=0:30, samples=31] {0.9^(2*x+2)};
+            \addlegendentry{risk-neutral tail \( \gamma^{2k+2} \)}
+            \addplot[red, thick, domain=0:30, samples=31] {0.9^(2*x+3)};
+            \addlegendentry{Porteus tail \( \gamma^{2k+3} \)}
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Worst-case sub-optimality bounds versus the stationarity horizon (\( \gamma = 0.9 \)). Each extra step of non-stationary prefix buys a factor \( \gamma^2 \); the Porteus tail buys one extra \( \gamma \) for free.}
+    \label{fig:tail-bounds}
+\end{figure}
+
+\begin{intuition}[Where \( \gamma^{2k} \) comes from]
+    An error made at time \( k \) is discounted by \( \gamma^k \) when seen from time 0, and the error itself is proportional to the residual sensitivity \( \gamma^k\lambda \) (Lemma~\ref{lem:er-props}(6)).
+    Fixing the first tail action shrinks the return span by \( \gamma \) (squared in the bound: \( \gamma^2 \)); the Porteus tail keeps the residual sensitivity and only ignores its drift (one more \( \gamma \)).
+\end{intuition}
+
+\paragraph{What the experiments show} \cite{thoppe2026porteus}.
+On Gambler's Ruin, inventory control, machine replacement and a modified RiverSwim, the Porteus tail is comparable to or better than the risk-neutral tail in most settings; the gap is largest for small \( k \) and \( \gamma \) close to 1, where the residual sensitivity \( \gamma^k\abs\lambda \) is still large.
+In Gambler's Ruin (\( \gamma = 0.95 \), \( \lambda = 1 \), \( k = 5 \)) the ruin probability drops from about \( 4.23\% \) to \( 0.43\% \): the Porteus construction achieves risk aversion by betting small from the start, whereas the risk-neutral construction postpones gambling and then bets big in its tail.
+In the risk-seeking RiverSwim (\( \lambda = -5 \)) the Porteus tail keeps swimming towards the rare large reward.
 
 \begin{remark}[Summary of structure]
     \begin{center}
@@ -222,5 +311,48 @@ Intuition for the exponent \( 2k \): over the prefix the error is discounted by 
     Practitioners blindly applying PPO to the QH or entropic-risk criteria may lose optimality: PPO searches over stationary policies.
 \end{remark}
 
-\paragraph{Learning.}
-Model-free algorithms exist for the Porteus problem: \cite{thoppe2026exponential} work with the multiplicative operator \( F(x)(s, a) = e^{-\theta r(s, a)} \sum_{s'} P(s' \mid s, a) [\min_{a'} x(s', a')]^{\gamma} \) on \( \R^{SA}_{++} \), a \( \gamma \)-contraction in the sup-log (Thompson) metric \( d(x, y) = \norm{\ln x - \ln y}_\infty \), and give two-timescale (Q-learning-style) and one-timescale stochastic-approximation schemes; \cite{thoppe2026porteus} learn the Porteus tail and the prefix fully model-free.
+\section{Learning without a model}
+\label{sec:porteus-learning}
+
+\paragraph{Why it is harder than \( Q \)-learning.}
+In \( \Bell^\lambda \) the conditional expectation sits \emph{inside} a logarithm, so one sampled transition \( (s, a, r, s') \) does not give an unbiased estimate of \( \Bell^\lambda Q(s, a) \) (Jensen).
+Two fixes \cite{thoppe2026exponential}:
+\begin{enumerate}
+    \item \textbf{Two timescales.} Track the inner expectation \( g \approx \E{e^{-\gamma\lambda \max_{a'} Q(s', a')}} \) on a fast timescale, and update \( Q \leftarrow Q + \alpha_n[r - \frac1\lambda \ln g - Q] \) on a slow one; almost-sure convergence and finite-time rates follow from two-timescale stochastic approximation \cite{borkar2008sa,dalal2018twotimescale,dalal2020tale}.
+    \item \textbf{One timescale, multiplicative.} Work with \( x = e^{-\lambda Q} \) and \( F \), where a single sample \( \hat F = e^{-\lambda r}[\min_{a'} x(s', a')]^\gamma \) \emph{is} unbiased: \( x(s, a) \leftarrow x(s, a) + \alpha_n [\hat F - x(s, a)] \).
+    The power \( x^\gamma \) is sublinear and not globally Lipschitz near 0, so the convergence proof uses monotonicity, homogeneity and Dini-derivative arguments instead of a contraction.
+\end{enumerate}
+Finite-time analyses of these schemes appear in \cite{naskar2026finite}.
+
+\begin{algo}{Model-free ultimately stationary policy with a Porteus tail \cite{thoppe2026porteus}}{porteus-tail-learning}
+    Set \( \lambda_t = \gamma^t\lambda \), \( t = 0, \dots, k \); keep \( k + 1 \) positive tables \( x_0, \dots, x_k \in \R^{SA}_{++} \).
+    For each sampled transition \( (S_n, A_n, R_n, S_{n+1}) \) from a behaviour policy:
+    \begin{align*}
+        x_k(S_n, A_n) &\leftarrow x_k(S_n, A_n) + \alpha_n \Big[ e^{-\lambda_k R_n} \big[\min_{a'} x_k(S_{n+1}, a')\big]^{\gamma} - x_k(S_n, A_n) \Big] && \text{(tail: Porteus at } \lambda_k\text{)},
+        \\
+        x_t(S_n, A_n) &\leftarrow x_t(S_n, A_n) + \alpha_n \Big[ e^{-\lambda_t R_n} \min_{a'} x_{t+1}(S_{n+1}, a') - x_t(S_n, A_n) \Big], && t = k-1, \dots, 0.
+    \end{align*}
+    Output \( Q_t = -\frac{1}{\lambda_t} \ln x_t \), \( \pi_t \in \greedy(Q_t) \) for \( t < k \), and the tail \( \pi_\ast \in \greedy(Q_k) \).
+    Note the prefix updates have no power \( \gamma \): they implement the direct recursion \( Q_t = \Bell^{\lambda_t} Q_{t+1} \).
+    Under Markovian sampling with enough exploration the iterates converge almost surely, and every limit policy is the planning policy of Section~\ref{ch:porteus} \cite{thoppe2026porteus}.
+\end{algo}
+
+\begin{takeaways}
+    \begin{itemize}
+        \item Porteus replaces the drifting sensitivity \( \gamma^t\lambda \) by a constant \( \lambda \): the result is a contraction, so every classical algorithm applies.
+        \item For \( \lambda > 0 \), Porteus values lower-bound direct values; maximising them is maximising a certified lower bound.
+        \item Compare criteria through the direct value of the policies they output; with tail horizon \( k \) the gap is \( \bigoh{\gamma^{2k+2}} \) (risk-neutral tail) versus \( \bigoh{\gamma^{2k+3}} \) (Porteus tail), and \( \gamma^{2k+3} \) is optimal for small \( \gamma \).
+        \item Learning works best in multiplicative coordinates \( x = e^{-\lambda Q} \), where single samples are unbiased.
+    \end{itemize}
+\end{takeaways}
+
+\begin{checkyourself}
+    \cyq{por-1} Verify \( F(e^{-\lambda Q}) = e^{-\lambda \Bell^\lambda Q} \).
+    \cyq{por-2} In Example~\ref{ex:porteus-safe-risk}, check \( Q(s, \text{safe}) = 0 \) for the Porteus fixed point.
+    \cyq{por-3} Where in the proof of Theorem~\ref{thm:porteus-k0} is \( \lambda > 0 \) used?
+    \cyq{por-4} Why does Lemma~\ref{lem:porteus-lower} \emph{not} say that \( \pi_\ast^P \) maximises the direct criterion among stationary policies?
+\end{checkyourself}
+
+\begin{furtherreading}
+    The Porteus formulation \cite{porteus1975}; exponential-utility RL and the Thompson-metric view \cite{thoppe2026exponential,naskar2026finite}; Porteus tails, lower bounds and experiments \cite{thoppe2026porteus}; earlier tail constructions \cite{kumar2019ultimately,hau2023entropic}.
+\end{furtherreading}

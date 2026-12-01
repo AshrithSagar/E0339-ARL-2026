@@ -3,23 +3,105 @@
 \chapter{Multi-stage decision making}
 \label{ch:multi-stage}
 
-\emph{Lectures 2--5.} Decisions are now taken repeatedly, and each decision can use everything observed so far.
+\begin{objectives}
+    \begin{itemize}
+        \item Model a sequential problem as an input--output system with primitive randomness, observations and actions.
+        \item Solve it by \kl{backward dynamic programming} over histories, and prove optimality by backward induction.
+        \item Understand why \( \inf \) and \( \mathbb{E} \) can be interchanged over \emph{functions} of information but not over fixed actions.
+        \item Recognise the \kl{curse of history}, which motivates Markov models.
+    \end{itemize}
+\end{objectives}
+
+Decisions are now taken repeatedly, and each decision can use everything observed so far \cite{mahajan_notes,bertsekas2012dp}.
 
 \section{Motivating example: two-day inventory}
 
 A store starts with \( S_1 \) units.
 Each morning it procures \( A_t \) units at cost \( p \) per unit (immediate delivery); a random demand \( W_t \) arrives during the day, and the end-of-day inventory is \( S_{t+1} = S_t + A_t - W_t \).
-A positive inventory incurs a holding cost \( c_h \) per unit and a negative one (backlog) a shortage cost \( c_s \) per unit:
+A positive inventory incurs a holding cost \( c_h \) per unit and a negative one (backlog, fulfilled the next day) a shortage cost \( c_s \) per unit:
 \[
     h(s) = \begin{cases} c_h s, & s \geq 0, \\ -c_s s, & s < 0. \end{cases}
 \]
 Over two days the total cost is \( C = p A_1 + h(S_2) + p A_2 + h(S_3) \), and \( A_2 \) may depend on \( (S_1, A_1, W_1) \).
-The decision tree now alternates \emph{decision, chance, decision, chance}; we solve it by reducing the tree from the leaves: \emph{average at chance nodes, optimise at decision nodes}.
-The optimal second-day order is a function of what was seen on day 1 (in class: order 10 on day 1; then 5 more if day-1 demand was 5, and 10 more if it was 10).
+
+\begin{example}{Two-day inventory \cite{mahajan_notes}}{inventory2}
+    \( S_1 = 0 \), \( p = 1 \), \( c_h = 2 \), \( c_s = 5 \), \( \cA = \set{5, 10} \), \( W_1, W_2 \) i.i.d.\ uniform on \( \set{5, 10} \).
+    We solve by reducing the tree from the leaves: \emph{average at chance nodes, optimise at decision nodes}.
+    For instance, after \( (a_1, w_1) = (10, 5) \), \( S_2 = 5 \) and day~1 cost \( 10 + h(5) = 20 \); ordering \( a_2 = 5 \) gives \( S_3 = 10 - W_2 \in \set{5, 0} \), so day~2 costs \( 5 + \tfrac12(10 + 0) = 10 \) and the total is \( 30 \).
+    Figure~\ref{fig:inventory-tree} shows all values.
+    Optimal: order 10 on day 1; then order 5 if day-1 demand was 5, and 10 if it was 10; expected cost \( V^\ast(0) = 27.5 \).
+\end{example}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+            dec/.style={draw, rectangle, minimum size=4.5mm, fill=blue!10, inner sep=1pt, font=\scriptsize},
+            chance/.style={draw, circle, minimum size=4.5mm, fill=orange!15, inner sep=1pt, font=\scriptsize},
+            lbl/.style={font=\scriptsize, midway, sloped, above, inner sep=1pt},
+            lblb/.style={font=\scriptsize, midway, sloped, below, inner sep=1pt},
+            leaf/.style={font=\scriptsize, anchor=west},
+            opt/.style={very thick, blue!60!black},
+            x=1cm, y=1cm,
+        ]
+        \node[dec] (r) at (0, 0) {};
+        \node[chance] (c5) at (2.6, 2.4) {};
+        \node[chance] (c10) at (2.6, -2.4) {};
+        \draw (r) -- node[lbl] {\( a_1 = 5 \)} (c5);
+        \draw[opt] (r) -- node[lblb] {\( a_1 = 10 \)} (c10);
+        %% second-stage decision nodes
+        \node[dec] (d55) at (5.4, 3.5) {};
+        \node[dec] (d510) at (5.4, 1.3) {};
+        \node[dec] (d105) at (5.4, -1.3) {};
+        \node[dec] (d1010) at (5.4, -3.5) {};
+        \draw (c5) -- node[lbl] {\( w_1 = 5 \)} (d55);
+        \draw (c5) -- node[lblb] {\( w_1 = 10 \)} (d510);
+        \draw[opt] (c10) -- node[lbl] {\( w_1 = 5 \)} (d105);
+        \draw[opt] (c10) -- node[lblb] {\( w_1 = 10 \)} (d1010);
+        %% leaves: expected total cost after averaging W2
+        \foreach \n/\y/\va/\vb/\best in {d55/3.5/22.5/20/2, d510/1.3/72.5/52.5/2, d105/-1.3/30/45/1, d1010/-3.5/27.5/25/2} {
+            \coordinate (top) at (8.2, \y + 0.45);
+            \coordinate (bot) at (8.2, \y - 0.45);
+            \ifnum\best=1
+                \draw[opt] (\n) -- node[lbl] {\( 5 \)} (top);
+                \draw (\n) -- node[lblb] {\( 10 \)} (bot);
+            \else
+                \draw (\n) -- node[lbl] {\( 5 \)} (top);
+                \draw[opt] (\n) -- node[lblb] {\( 10 \)} (bot);
+            \fi
+            \node[leaf] at (top) {\( \va \)};
+            \node[leaf] at (bot) {\( \vb \)};
+        }
+        %% backed-up values
+        \node[font=\scriptsize, blue!60!black, above=0.5mm of d55] {20};
+        \node[font=\scriptsize, blue!60!black, above=0.5mm of d510] {52.5};
+        \node[font=\scriptsize, blue!60!black, above=0.5mm of d105] {30};
+        \node[font=\scriptsize, blue!60!black, below=0.5mm of d1010] {25};
+        \node[font=\scriptsize, blue!60!black, above=0.5mm of c5] {\( Q^\ast = 36.25 \)};
+        \node[font=\scriptsize, blue!60!black, below=0.5mm of c10] {\( Q^\ast = 27.5 \)};
+        \node[font=\scriptsize, blue!60!black, left=0.5mm of r] {\( V^\ast = 27.5 \)};
+        \node[font=\small, align=left, anchor=west] at (9.4, 0) {
+            Leaves: expected total cost of\\
+            choosing \( a_2 \) (already averaged\\
+            over \( W_2 \)).\\[4pt]
+            Back-up order:\\
+            1. \( \min \) at each day-2 square;\\
+            2. average at each day-1 circle;\\
+            3. \( \min \) at the root.\\[4pt]
+            Bold: optimal policy.
+        };
+    \end{tikzpicture}
+    \caption{Backward induction on the two-day inventory problem (costs, so we minimise).}
+    \label{fig:inventory-tree}
+\end{figure}
+
+\begin{intuition}
+    The optimal day-2 order \emph{depends on what happened on day 1}: the decision is a function of information, not a number.
+    This is why policies, not actions, are the objects we optimise in multi-stage problems.
+\end{intuition}
 
 \section{The general model}
 
-We view the system as an input--output system with a \emph{controlled} input \( A_t \), a \emph{stochastic} input \( W_t \), and an output (observation) \( Y_t \):
+We view the system as an input--output system with a \emph{controlled} input \( A_t \), a \emph{stochastic} input \( W_t \), and an output (observation) \( Y_t \) \cite{mahajan_notes}:
 \begin{equation}
     Y_t = f_t(W_{0 : t-1}, A_{1 : t-1}), \qquad t \geq 1,
 \end{equation}
@@ -59,7 +141,7 @@ The variables are realised in the order shown in Figure~\ref{fig:timeline}.
     \item We presume perfect recall. The \emph{history} available when choosing \( A_t \) is
     \( H_t = (W_{0 : t-1}, Y_{1 : t}, A_{1 : t-1}) \in \cH_t \), with \( \abs{\cH_t} = \abs{\cW}^t \abs{\cY}^t \abs{\cA}^{t-1} \).
     \item The \emph{outcome} is \( O_T = (H_T, A_T, W_T) \) and the cost \( C(O_T) \) is incurred at the end.
-    \item A \emph{policy} is a sequence \( \pi = (\pi_1, \dots, \pi_T) \) with \( \pi_t : \cH_t \to \cA \), \( A_t = \pi_t(H_t) \). \( \Pi \) denotes all such history-dependent policies.
+    \item A ""policy"" is a sequence \( \pi = (\pi_1, \dots, \pi_T) \) with \( \pi_t : \cH_t \to \cA \), \( A_t = \pi_t(H_t) \). \( \Pi \) denotes all such ""history-dependent policies"".
 \end{itemize}
 
 \begin{definition}{Value of a policy}{value-policy}
@@ -67,10 +149,9 @@ The variables are realised in the order shown in Figure~\ref{fig:timeline}.
     \( J \) maps a policy to a real number, so it is a metric for comparing strategies.
 \end{definition}
 
-The search space is enormous (exponential in \( T \)), but Bellman's principle of optimality breaks the problem into \emph{single-stage} problems solved backwards.
+The search space is enormous (exponential in \( T \)), but Bellman's principle of optimality \cite{bellman1957} breaks the problem into \emph{single-stage} problems solved backwards.
 
 \section{Backward dynamic programming}
-\index{backward dynamic programming}
 
 \begin{definition}{Value functions (history-based)}{hist-vf}
     For \( t \in \set{1, \dots, T} \) and \( h_t \in \cH_t \),
@@ -85,7 +166,7 @@ The search space is enormous (exponential in \( T \)), but Bellman's principle o
     \end{align*}
 \end{definition}
 
-\begin{theorem}{Backward DP}{backward-dp}
+\begin{theorem}{Backward DP \cite{bellman1957,mahajan_notes}}{backward-dp}
     Define recursively, for all \( h_t, a_t \),
     \begin{align*}
         Q_T^\ast(h_T, a_T) &= \E{C(h_T, a_T, W_T) \given H_T = h_T},
@@ -101,6 +182,7 @@ The search space is enormous (exponential in \( T \)), but Bellman's principle o
     Moreover \( V_t^{\pi^\ast} = V_t^\ast \leq V_t^\pi \) for all \( t \) and all \( \pi \) (as vectors indexed by \( \cH_t \)).
 \end{theorem}
 
+This procedure is ""backward dynamic programming"" (or \emph{backward induction}).
 The \emph{policy evaluation} recursions are identical with \( \min \) replaced by ``play \( \pi \)'':
 \begin{equation}
     V_t^\pi(h_t) = Q_t^\pi(h_t, \pi_t(h_t)),
@@ -130,6 +212,12 @@ The \emph{policy evaluation} recursions are identical with \( \min \) replaced b
     Finally, by the tower property, \( J(\pi) = \E{V_1^\pi(H_1)} \geq \E{V_1^\ast(H_1)} = J(\pi^\ast) \).
 \end{proof}
 
+\begin{technique}[Backward induction template]
+    (1) Show the claim at the last stage, where nothing is left to optimise.
+    (2) Assume it at stage \( t + 1 \); use the tower property to write stage-\( t \) quantities as an expectation of stage-\( (t+1) \) quantities; use monotonicity of \( \mathbb{E} \) to transfer the inequality.
+    The same template proves Proposition~\ref{prop:markov-value}, Proposition~\ref{prop:zn} and Theorem~\ref{thm:qh-opt}.
+\end{technique}
+
 \section{Why can the infimum go inside the expectation?}
 
 A subtle point in the recursion is that \( \inf_{\pi_{t+1:T}} \E{\cdots} \) becomes \( \E{\min_{a_{t+1}} \cdots} \).
@@ -154,8 +242,46 @@ This is false for a \emph{fixed} action but true over \emph{functions} of the in
 \end{proof}
 
 The future decision rules \( \pi_{t+1}, \dots \) are exactly such functions of the (future) information, which is why the recursion is valid.
+Example~\ref{ex:interchange} is the case where \( \mathscr{G} \) contains only constant functions: the decision cannot react to \( X \).
 
 \section{The curse of history}
 
 \( \abs{\cH_t} = \abs{\cW}^t \abs{\cY}^t \abs{\cA}^{t-1} \) grows exponentially in \( t \); backward DP over histories is a very general theory but computationally hopeless.
+This is the ""curse of history"".
 The remedy (next chapter) is a \emph{state} that summarises the history without losing anything relevant for the future: the \emph{Markov} structure.
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+                width=9cm, height=5cm,
+                ymode=log, log basis y=10,
+                xlabel={stage \( t \)}, ylabel={table size at stage \( t \)},
+                xmin=1, xmax=10, ymin=1, ymax=1e15,
+                legend style={at={(0.03,0.97)}, anchor=north west, font=\small},
+                grid=major, grid style={gray!20},
+            ]
+            \addplot[red, thick, mark=*, mark size=1.2pt, samples at={1,...,10}] {10^x * 10^x * 2^(x-1)};
+            \addlegendentry{histories \( \abs{\cW}^t\abs{\cY}^t\abs{\cA}^{t-1} \)}
+            \addplot[blue, thick, mark=square*, mark size=1.2pt, samples at={1,...,10}] {10};
+            \addlegendentry{states \( \abs{\cS} \)}
+        \end{axis}
+    \end{tikzpicture}
+    \caption{The curse of history with \( \abs{\cW} = \abs{\cY} = \abs{\cS} = 10 \), \( \abs{\cA} = 2 \): history-indexed tables explode, state-indexed ones do not.}
+    \label{fig:curse-history}
+\end{figure}
+
+\begin{takeaways}
+    \begin{itemize}
+        \item Sequential problems are optimised over \kl{policies} (maps from information to actions).
+        \item Backward DP turns the multi-stage problem into single-stage problems solved from the end.
+        \item \( \inf \) and \( \mathbb{E} \) commute only when the decision may depend on the randomness being averaged.
+        \item Histories grow exponentially; we need a compact sufficient statistic (a state).
+    \end{itemize}
+\end{takeaways}
+
+\begin{checkyourself}
+    \cyq{ms-1} In Example~\ref{ex:inventory2}, verify the leaf value 45 (order 10 on both days, \( w_1 = 5 \)).
+    \cyq{ms-2} What is the best \emph{open-loop} plan (\( a_2 \) fixed in advance, not reacting to \( w_1 \)) in Example~\ref{ex:inventory2}, and what does it cost?
+    \cyq{ms-3} Where exactly does the proof of Theorem~\ref{thm:backward-dp} use that \( \pi_t \) may depend on \( h_t \)?
+\end{checkyourself}

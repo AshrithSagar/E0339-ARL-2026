@@ -6,6 +6,7 @@
 \usepackage{amsfonts, amsmath, amssymb, amsthm, cancel, dsfont, interval, latexsym, mathcommand, mathtools}
 \usepackage{booktabs, enumitem, geometry, graphicx, hyperref, makeidx, microtype, titlesec, tocloft, xparse}
 \usepackage{array, multirow}
+\usepackage[nottoc]{tocbibind}
 \usepackage[linesnumbered,ruled,vlined]{algorithm2e}
 \usepackage[most]{tcolorbox}
 \usepackage[numbers,sort]{natbib}
@@ -73,38 +74,38 @@
 \NewTcbTheorem[number within=section]{definition}{Definition}{
     colback=cyan!5!white,
     boxrule=0.8pt,
-    fonttitle=\bfseries,
+    fonttitle=\bfseries\hypersetup{citecolor=yellow!60!white, linkcolor=yellow!60!white},
     enhanced,
 }{def}
 \NewTcbTheorem[number within=section]{theorem}{Theorem}{
     colback=green!5!white,
     boxrule=0.8pt,
-    fonttitle=\bfseries,
+    fonttitle=\bfseries\hypersetup{citecolor=yellow!60!white, linkcolor=yellow!60!white},
     enhanced,
 }{thm}
 \NewTcbTheorem[number within=section]{lemma}{Lemma}{
     colback=green!5!white,
     boxrule=0.8pt,
-    fonttitle=\bfseries,
+    fonttitle=\bfseries\hypersetup{citecolor=yellow!60!white, linkcolor=yellow!60!white},
     enhanced,
 }{lem}
 \NewTcbTheorem[number within=section]{proposition}{Proposition}{
     colback=green!5!white,
     boxrule=0.8pt,
-    fonttitle=\bfseries,
+    fonttitle=\bfseries\hypersetup{citecolor=yellow!60!white, linkcolor=yellow!60!white},
     enhanced,
 }{prop}
 \NewTcbTheorem[number within=section]{corollary}{Corollary}{
     colback=yellow!5!white,
     boxrule=0.8pt,
-    fonttitle=\bfseries,
+    fonttitle=\bfseries\hypersetup{citecolor=yellow!60!white, linkcolor=yellow!60!white},
     enhanced,
 }{cor}
 \NewTcbTheorem[number within=section]{example}{Example}{
     colback=orange!4!white,
     colframe=orange!60!black,
     boxrule=0.6pt,
-    fonttitle=\bfseries,
+    fonttitle=\bfseries\hypersetup{citecolor=yellow!60!white, linkcolor=yellow!60!white},
     enhanced,
     breakable,
 }{ex}
@@ -112,7 +113,7 @@
     colback=gray!4!white,
     colframe=gray!60!black,
     boxrule=0.6pt,
-    fonttitle=\bfseries,
+    fonttitle=\bfseries\hypersetup{citecolor=yellow!60!white, linkcolor=yellow!60!white},
     enhanced,
 }{alg}
 
@@ -122,22 +123,97 @@
     boxrule=0.5pt,
     leftrule=2.5pt,
     sharp corners,
-    fonttitle=\bfseries,
+    fonttitle=\bfseries\hypersetup{citecolor=yellow!60!white, linkcolor=yellow!60!white},
     title={#1},
     enhanced,
     breakable,
 }
-\newtcolorbox{examtip}[1][Exam tip]{
+\newtcolorbox{technique}[1][Proof technique]{
     colback=red!3!white,
     colframe=red!55!black,
     boxrule=0.5pt,
     leftrule=2.5pt,
     sharp corners,
-    fonttitle=\bfseries,
+    fonttitle=\bfseries\hypersetup{citecolor=yellow!60!white, linkcolor=yellow!60!white},
     title={#1},
     enhanced,
     breakable,
 }
+\newtcolorbox{intuition}[1][Intuition]{
+    colback=teal!3!white,
+    colframe=teal!60!black,
+    boxrule=0.5pt,
+    leftrule=2.5pt,
+    sharp corners,
+    fonttitle=\bfseries\hypersetup{citecolor=yellow!60!white, linkcolor=yellow!60!white},
+    title={#1},
+    enhanced,
+    breakable,
+}
+\newtcolorbox{pitfall}[1][Common pitfall]{
+    colback=yellow!6!white,
+    colframe=orange!70!black,
+    boxrule=0.5pt,
+    leftrule=2.5pt,
+    sharp corners,
+    fonttitle=\bfseries\hypersetup{citecolor=yellow!60!white, linkcolor=yellow!60!white},
+    title={\( \triangle \) #1},
+    enhanced,
+    breakable,
+}
+\newtcolorbox{objectives}[1][In this chapter]{
+    colback=blue!3!white,
+    colframe=blue!50!black,
+    boxrule=0.5pt,
+    arc=2pt,
+    fonttitle=\bfseries\hypersetup{citecolor=yellow!60!white, linkcolor=yellow!60!white},
+    title={#1},
+    enhanced,
+    breakable,
+}
+\newtcolorbox{takeaways}[1][Key takeaways]{
+    colback=green!4!white,
+    colframe=green!40!black,
+    boxrule=0.5pt,
+    arc=2pt,
+    fonttitle=\bfseries\hypersetup{citecolor=yellow!60!white, linkcolor=yellow!60!white},
+    title={#1},
+    enhanced,
+    breakable,
+}
+\newtcolorbox{checkyourself}[1][Check yourself]{
+    colback=gray!3!white,
+    colframe=gray!50!black,
+    boxrule=0.5pt,
+    arc=2pt,
+    fonttitle=\bfseries\hypersetup{citecolor=yellow!60!white, linkcolor=yellow!60!white},
+    title={#1 \hfill {\normalfont\small answers in Appendix~\ref{ch:answers}}},
+    enhanced,
+    breakable,
+}
+\newtcolorbox{furtherreading}[1][Further reading]{
+    colback=white,
+    colframe=gray!40,
+    boxrule=0.4pt,
+    leftrule=2.5pt,
+    sharp corners,
+    fonttitle=\bfseries\color{black},
+    coltitle=black,
+    colbacktitle=gray!15,
+    title={#1},
+    enhanced,
+    breakable,
+}
+
+%% Numbered check-yourself questions, cross-referenced from the answers appendix
+\newcounter{cyq}[chapter]
+\renewcommand{\thecyq}{\thechapter.\arabic{cyq}}
+\newcommand{\cyq}[1]{\par\refstepcounter{cyq}\label{cyq:#1}\textbf{Q\thecyq.}~}
+\newcommand{\cya}[1]{\par\medskip\textbf{Q\ref{cyq:#1}.}~}
+
+%% Knowledge package: hyperlinked terms
+\knowledgestyle*{notion}{color=blue!50!black}
+\knowledgestyle*{intro notion}{emphasize, color=red!55!black}
 
 \intervalconfig{soft open fences}
 
@@ -149,6 +225,7 @@
 \newcommand{\pcorref}[1]{(\hyperref[#1]{Cor.~\ref*{#1}})}
 \newcommand{\palgref}[1]{(\hyperref[#1]{Alg.~\ref*{#1}})}
 \newcommand{\ppropref}[1]{(\hyperref[#1]{Prop.~\ref*{#1}})}
+\newcommand{\pexref}[1]{(\hyperref[#1]{Ex.~\ref*{#1}})}
 
 \input{macros.tex}
 \input{knowledge.tex}
@@ -183,11 +260,12 @@
     \input{sections/conservative-pi.tex}
     \input{sections/reliable-pi.tex}
 
-    \part{Revision}
+    \part{Synthesis}
     \input{sections/summary.tex}
 
     \appendix
     \input{sections/preliminaries.tex}
+    \input{sections/answers.tex}
 }
 \backmatter{
     \renewcommand{\bibname}{References}

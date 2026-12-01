@@ -3,15 +3,80 @@
 \chapter*{How to read these notes}
 \addcontentsline{toc}{chapter}{How to read these notes}
 
-These notes consolidate the lectures of E0339 (Aug--Nov 2026), the instructor's lecture notes for Lectures 1--14, and the papers discussed in class \cite{eshwar2026monotone,eshwar2025rpi,thoppe2026porteus,thoppe2026exponential,kumar2019ultimately}.
-The material for the two classes on \emph{Reliable Policy Iteration} (Chapter~\ref{ch:rpi}) is reconstructed from \cite{eshwar2026monotone,eshwar2025rpi}, and it is tied back to the policy-iteration exercise from Lecture~21.
+These notes follow the arc of the course: from a single decision under uncertainty, through Markov decision processes, to two ways of departing from the textbook objective (non-exponential discounting and risk sensitivity), and finally to what survives when value functions must be approximated.
+The standard references are \cite{puterman1994,bertsekas1996ndp,bertsekas2012dp,sutton2018}; the first chapters follow Mahajan's notes \cite{mahajan_notes}, and the later ones follow recent research papers, many of them from the instructor's group \cite{eshwar2024qh,eshwar2025precommitted,thoppe2026exponential,thoppe2026porteus,gopalan2026dqn,eshwar2026monotone,eshwar2025rpi}.
 
-Boxes are colour-coded.
+\section*{Roadmap}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+            ch/.style={draw, rounded corners=3pt, align=center, font=\small, minimum height=9mm, minimum width=2.6cm, inner sep=3pt, fill=#1},
+            ch/.default=white,
+            dep/.style={-{Stealth[length=2mm]}, thick, gray!70!black},
+            part/.style={font=\small\bfseries, anchor=east},
+        ]
+        %% Part I (left column)
+        \node[ch=blue!8] (c1) at (0, 0) {Ch.~\ref{ch:single-stage}: one decision};
+        \node[ch=blue!8] (c2) at (0, -1.3) {Ch.~\ref{ch:multi-stage}: many decisions};
+        \node[ch=blue!8] (c3) at (0, -2.6) {Ch.~\ref{ch:mdp}: MDPs};
+        \node[ch=blue!8] (c4) at (0, -3.9) {Ch.~\ref{ch:infinite}: discounted\\MDPs, VI, PI};
+        %% Part II
+        \node[ch=green!8] (c5) at (4.3, -1.3) {Ch.~\ref{ch:discounting}: discount\\functions};
+        \node[ch=green!8] (c6) at (7.8, -1.3) {Ch.~\ref{ch:qh}: QH, MPE};
+        %% Part III
+        \node[ch=orange!10] (c7) at (4.3, -3.9) {Ch.~\ref{ch:entropic}: entropic\\risk};
+        \node[ch=orange!10] (c8) at (7.8, -3.9) {Ch.~\ref{ch:porteus}: Porteus,\\tails};
+        \node[ch=orange!10] (c9) at (11.3, -3.9) {Ch.~\ref{ch:planning}: VI, PI,\\MPI, ADP};
+        %% Part IV
+        \node[ch=red!8] (c10) at (4.3, -6.5) {Ch.~\ref{ch:linear-fa}: FA, TD,\\PBE};
+        \node[ch=red!8] (c11) at (7.8, -6.5) {Ch.~\ref{ch:api}: API,\\oscillation};
+        \node[ch=red!8] (c12) at (11.3, -6.5) {Ch.~\ref{ch:cpi}: CPI,\\TRPO};
+        \node[ch=red!8, very thick] (c13) at (14.8, -6.5) {Ch.~\ref{ch:rpi}: Reliable\\PI};
+        \draw[dep] (c1) -- (c2);
+        \draw[dep] (c2) -- (c3);
+        \draw[dep] (c3) -- (c4);
+        \draw[dep] (c4.east) -- ++(0.45, 0) |- (c5.west);
+        \draw[dep] (c4.east) -- (c7.west);
+        \draw[dep] (c4.east) -- ++(0.45, 0) |- (c10.west);
+        \draw[dep] (c5) -- (c6);
+        \draw[dep] (c7) -- (c8);
+        \draw[dep] (c8) -- (c9);
+        \draw[dep] (c10) -- (c11);
+        \draw[dep] (c11) -- (c12);
+        \draw[dep] (c12) -- (c13);
+        \draw[dep, dashed] (c9.east) -| node[pos=0.35, above, font=\scriptsize] {monotone invariant} (c13.north);
+        \node[font=\scriptsize\bfseries, blue!50!black, anchor=south] at (c1.north) {Part I};
+        \node[font=\scriptsize\bfseries, green!40!black, anchor=south] at ($(c5.north)!0.5!(c6.north)$) {Part II};
+        \node[font=\scriptsize\bfseries, orange!70!black, anchor=south] at (c8.north) {Part III};
+        \node[font=\scriptsize\bfseries, red!60!black, anchor=north] at ($(c11.south)!0.5!(c12.south)$) {Part IV};
+    \end{tikzpicture}
+    \caption{Chapter dependencies. Part~I is needed for everything; Parts~II, III and IV can be read independently of each other. Reliable PI (Chapter~\ref{ch:rpi}) uses the monotonicity arguments of asynchronous DP (Chapter~\ref{ch:planning}).}
+    \label{fig:roadmap}
+\end{figure}
+
+\section*{The one idea that keeps coming back}
+
+Almost every result in these notes is a variation of one argument:
+\begin{center}
+    \fbox{\parbox{0.86\linewidth}{\centering
+        \emph{An operator that is monotone and shifts constants by a factor \( \gamma < 1 \) is a \( \gamma \)-contraction;\\
+        iterating it from a point that it pushes upward gives a monotone sequence converging to its fixed point.}
+    }}
+\end{center}
+It proves convergence of value iteration and policy iteration (Chapter~\ref{ch:infinite}), the Porteus fixed point (Chapter~\ref{ch:porteus}), asynchronous DP (Chapter~\ref{ch:planning}), and the guarantees of Reliable PI (Chapter~\ref{ch:rpi}).
+Whenever a proof looks long, look for this skeleton.
+
+\section*{Reading aids}
+
 \begin{itemize}
-    \item \textcolor{cyan!60!black}{\textbf{Definition}}, \textcolor{green!50!black}{\textbf{Theorem / Lemma / Proposition}}: the results you must be able to state and prove.
-    \item \textcolor{orange!60!black}{\textbf{Example}}: worked numerical examples (all numbers re-checked).
-    \item \textcolor{violet!60!black}{\textbf{Remark}}: intuition and context from the lectures.
-    \item \textcolor{red!55!black}{\textbf{Exam tip}}: standard proof tricks that recur across chapters.
+    \item \textbf{Hyperlinked terms.} A term printed like \textcolor{red!55!black}{\emph{this}} is being defined at that spot; later uses printed like \textcolor{blue!50!black}{this} are links back to the definition. All such terms appear in the index.
+    \item \textcolor{blue!50!black}{\textbf{In this chapter}} boxes say what you should be able to do after reading; \textcolor{green!40!black}{\textbf{Key takeaways}} boxes summarise; \textbf{Check yourself} boxes pose short questions, answered in Appendix~\ref{ch:answers}.
+    \item \textcolor{cyan!60!black}{\textbf{Definition}}, \textcolor{green!50!black}{\textbf{Theorem / Lemma / Proposition}}: results to state and prove.
+    \item \textcolor{orange!60!black}{\textbf{Example}}: worked numerical examples (all numbers were recomputed).
+    \item \textcolor{teal!60!black}{\textbf{Intuition}}, \textcolor{violet!60!black}{\textbf{Remark}}: the picture behind a result.
+    \item \textcolor{red!55!black}{\textbf{Proof technique}}: tricks that recur across chapters.
+    \item \textcolor{orange!70!black}{\textbf{Common pitfall}}: places where it is easy to go wrong.
 \end{itemize}
 
 \section*{Notation}
@@ -40,5 +105,5 @@ Boxes are colour-coded.
     \end{tabular}
 \end{center}
 
-Early chapters (following the instructor's notes) are written with \emph{costs} and \( \min \); from Chapter~\ref{ch:infinite} onward we use \emph{rewards} and \( \max \).
+Chapters~\ref{ch:single-stage}--\ref{ch:mdp} (following \cite{mahajan_notes}) are written mostly with \emph{costs} and \( \min \); from Chapter~\ref{ch:infinite} onward we use \emph{rewards} and \( \max \).
 Everything transfers by \( c = -r \).

@@ -4,7 +4,16 @@
 \chaptermark{Planning algorithms}
 \label{ch:planning}
 
-\emph{Lectures 19--21 (model-based planning).}
+\begin{objectives}
+    \begin{itemize}
+        \item Run VI, PI and \kl{MPI} on the Porteus operator and compare their cost and guarantees.
+        \item Prove convergence of \kl{asynchronous dynamic programming} from a certified initial point, using only monotonicity.
+        \item See why this tabular argument is the blueprint for Reliable PI under function approximation.
+    \end{itemize}
+\end{objectives}
+
+Model-based planning: the model \( (P, r) \) is known.
+Since \( \Bell^\lambda \) is a \kl{monotone} \( \gamma \)-\kl{contraction} (Theorem~\ref{thm:porteus-contraction}), the classical planning theory \cite{puterman1994,bertsekas1996ndp} transfers verbatim; we write it for the Porteus operator to make that point.
 Throughout, \( \lambda \) is fixed and \( \Bell \equiv \Bell^\lambda \), \( \Bell_\mu \equiv \Bell^\lambda_\mu \) act on \( Q \in \R^{\abs{\cS}\abs{\cA}} \).
 Recall the two Bellman equations:
 \begin{itemize}
@@ -20,13 +29,13 @@ Three facts are used repeatedly (all hold for every \( \lambda \in \R \)):
 
 \section{Value iteration and policy iteration}
 
-\begin{algo}{Value iteration (VI)}{vi}
+\begin{algo}{Value iteration (VI) \cite{bellman1957}}{vi}
     \( Q_t = \Bell Q_{t-1} \).
     Then \( \norm{Q_\ast^P - Q_t}_\infty = \norm{\Bell Q_\ast^P - \Bell Q_{t-1}}_\infty \leq \gamma \norm{Q_\ast^P - Q_{t-1}}_\infty \leq \dots \leq \gamma^t \norm{Q_\ast^P - Q_0}_\infty \to 0 \).
     Implicitly there is a policy at every iteration: the greedy \( \greedy(Q_t) \).
 \end{algo}
 
-\begin{algo}{Policy iteration (PI)}{pi}
+\begin{algo}{Policy iteration (PI) \cite{howard1960}}{pi}
     Given \( \mu_{t-1} \): \textbf{PE} compute \( Q^P_{\mu_{t-1}} \) (fixed point of \( \Bell_{\mu_{t-1}} \)); \textbf{PU} \( \mu_t \in \greedy(Q^P_{\mu_{t-1}}) \).
 \end{algo}
 
@@ -45,10 +54,11 @@ One VI step \( \Bell Q(s, a) = r(s, a) - \frac1\lambda \ln \sum_{s'} P(s' \mid s
 But PI guarantees \emph{monotonically improving policies}; VI does not.
 \emph{Neither; use MPI}:
 
-\begin{algo}{Modified policy iteration (Puterman, 1970s)}{mpi}
+\begin{algo}{Modified policy iteration \cite{puterman1978mpi}}{mpi}
     \textbf{PE}: \( Q_{t+1} = \Bell_{\mu_t}^m Q_t \); \textbf{PU}: \( \mu_{t+1} \in \greedy(Q_{t+1}) \).
     \( m = 1 \) is VI and \( m = \infty \) is PI; increasing \( m \) increases accuracy and effort.
 \end{algo}
+This is ""modified policy iteration"" (MPI).
 
 \begin{figure}[ht]
     \centering
@@ -67,9 +77,8 @@ But PI guarantees \emph{monotonically improving policies}; VI does not.
 \end{figure}
 
 \section{Asynchronous dynamic programming}
-\index{asynchronous DP}
 
-(Bertsekas 1982--83; \emph{Neuro-Dynamic Programming}.)
+\intro[asynchronous dynamic programming]{Asynchronous dynamic programming} \cite{bertsekas1982distributed,bertsekas1996ndp} updates only some coordinates at a time.
 At each \( t = 0, 1, \dots \), with input \( (Q_t, \mu_t) \), do \emph{either}
 \begin{align*}
     \textbf{PE on } I_t \subseteq \cS \times \cA:
@@ -85,8 +94,34 @@ At each \( t = 0, 1, \dots \), with input \( (Q_t, \mu_t) \), do \emph{either}
 Synchronous VI/PI/MPI are special cases.
 Asynchrony is the underlying reason why most of today's algorithms (actor--critic: \emph{actor} \( \leftrightarrow \) PU, \emph{critic} \( \leftrightarrow \) PE; similarly PPO) work: the PE part tries to fix the ordering of actions, the PU part then updates the policy.
 
-\begin{theorem}{Convergence of asynchronous DP}{adp}
-    Assume (i) every \( (s, a) \) is in infinitely many \( I_t \) and every \( s \) in infinitely many \( B_t \), and (ii) \( \Bell_{\mu_0} Q_0 \geq Q_0 \) (equivalently \( Q_0 \) is an under-estimate certified by \( \mu_0 \): \( Q_0 \leq Q^P_{\mu_0} \)).
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[x=0.75cm, y=0.55cm]
+        \foreach \j/\l in {0/{(1,a)}, 1/{(1,b)}, 2/{(2,a)}, 3/{(2,b)}, 4/{(3,a)}} {
+            \node[font=\scriptsize, anchor=east] at (-0.2, -\j) {\( \l \)};
+        }
+        \node[font=\scriptsize, anchor=east] at (-0.2, -5.4) {PU at};
+        \foreach \t in {0,...,13} { \node[font=\tiny] at (\t + 0.5, 0.9) {\t}; }
+        \node[font=\scriptsize] at (7, 1.6) {iteration \( t \)};
+        \foreach \t/\j in {0/0, 0/2, 2/1, 3/4, 3/3, 5/0, 6/2, 6/1, 8/3, 9/4, 9/0, 11/2, 12/1, 12/3, 13/4} {
+            \fill[orange!50] (\t + 0.08, -\j - 0.4) rectangle (\t + 0.92, -\j + 0.4);
+        }
+        \foreach \t/\s in {1/{1}, 4/{2,3}, 7/{1,2}, 10/{3}, 13/{1}} {
+            \fill[blue!30] (\t + 0.08, -5.8) rectangle (\t + 0.92, -5.0);
+            \node[font=\tiny] at (\t + 0.5, -5.4) {\( \s \)};
+        }
+        \draw[gray!50] (0, 0.5) rectangle (14, -4.5);
+        \draw[gray!50] (0, -4.9) rectangle (14, -5.9);
+        \node[font=\small, anchor=west, align=left] at (14.6, -1.5) {\textcolor{orange!80!black}{\( \blacksquare \)} PE: \( Q(s,a) \leftarrow (\Bell_\mu Q)(s,a) \)\\on the shaded coordinates\\[3pt]
+            \textcolor{blue!60!black}{\( \blacksquare \)} PU: \( \mu(s) \leftarrow \argmax_a Q(s,a) \)\\at the listed states\\[3pt]
+            Only requirement: every row\\and every state is hit\\infinitely often.};
+    \end{tikzpicture}
+    \caption{An asynchronous schedule: evaluation and improvement are interleaved arbitrarily, one coordinate (or a few) at a time.}
+    \label{fig:async-schedule}
+\end{figure}
+
+\begin{theorem}{Convergence of asynchronous DP \cite{bertsekas1982distributed,bertsekas1996ndp}}{adp}
+    Assume (i) every \( (s, a) \) is in infinitely many \( I_t \) and every \( s \) in infinitely many \( B_t \), and (ii) \( \Bell_{\mu_0} Q_0 \geq Q_0 \) (which implies, by (C), that \( Q_0 \leq Q^P_{\mu_0} \): \( Q_0 \) is an under-estimate \emph{certified} by \( \mu_0 \)).
     Then \( Q_t \uparrow Q_\ast^P(\lambda) \).
 \end{theorem}
 \begin{proof}
@@ -145,9 +180,23 @@ Asynchrony is the underlying reason why most of today's algorithms (actor--criti
     Part~IV studies what survives; Reliable PI (Chapter~\ref{ch:rpi}) recovers exactly the invariant ``\( \Bell_{\mu_t} Q_t \geq Q_t \), \( Q_{t+1} \geq Q_t \)'' used above.
 \end{remark}
 
-\section{Summary of Part III}
+\begin{pitfall}
+    Assumption (ii) matters.
+    Without a certified start the iterates need not be monotone, and an arbitrary interleaving of partial evaluations and greedy updates is not guaranteed to converge; see the discussion of asynchronous policy iteration in \cite{bertsekas1996ndp}.
+    Monotonicity, not contraction alone, is what makes asynchrony safe.
+\end{pitfall}
 
-\begin{itemize}
-    \item Structural properties of optimal policies: \( \lambda = 0 \) exponential (stationary), QH (one-step non-stationary), \( \lambda \neq 0 \) entropic risk (ultimately stationary tail).
-    \item Planning/model-based: VI, PI, MPI, ADP all find the fixed point of \( \Bell^\lambda \), \( Q_t \to Q_\ast^P(\lambda) \), and greedy policies \( \greedy(Q_t) \), \( \greedy(Q_\ast^P(\lambda)) \).
-\end{itemize}
+\begin{takeaways}
+    \begin{itemize}
+        \item Structural properties of optimal policies: \( \lambda = 0 \) exponential (stationary), QH (one-step non-stationary), \( \lambda \neq 0 \) entropic risk (ultimately stationary tail).
+        \item Planning: VI, PI, MPI and asynchronous DP all find the fixed point \( Q_\ast^P(\lambda) \) of \( \Bell^\lambda \), with greedy policies along the way.
+        \item VI and PI share the \( \gamma^t \) rate; PI's iterations are expensive but give monotone policy improvement; MPI interpolates.
+        \item From a certified under-estimate, any fair asynchronous schedule increases \( Q_t \) monotonically to \( Q_\ast^P \).
+    \end{itemize}
+\end{takeaways}
+
+\begin{checkyourself}
+    \cyq{pl-1} Give a \( Q_0 \) that always satisfies \( \Bell_{\mu_0} Q_0 \geq Q_0 \), for any \( \mu_0 \).
+    \cyq{pl-2} In the PE case of the invariant proof, why is \( \Bell_{\mu_t} Q_{t+1} \geq Q_{t+1} \) on coordinates \emph{outside} \( I_t \)?
+    \cyq{pl-3} Per iteration, what does MPI with parameter \( m \) cost in terms of \( \abs{\cS}, \abs{\cA}, m \)?
+\end{checkyourself}

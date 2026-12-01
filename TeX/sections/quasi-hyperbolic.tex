@@ -4,8 +4,16 @@
 \chaptermark{Quasi-hyperbolic discounting}
 \label{ch:qh}
 
-\emph{Lectures 9--11.}
-MDP \( (\cS, \cA, \rho, P, r, \sigma, \gamma) \) with the QH discount of Definition~\ref{def:qh}.
+\begin{objectives}
+    \begin{itemize}
+        \item Derive the optimal (pre-committed) policy under \kl{QH discounting}: one non-stationary step, then an exponential-discount tail.
+        \item Explain \kl{time inconsistency} and the three agent types: \kl{pre-committed}, \kl{naive}, \kl{sophisticated}.
+        \item Define a \kl{Markov perfect equilibrium} and prove existence via Kakutani's theorem.
+        \item Describe model-free algorithms for the pre-committed policy and for MPEs \cite{eshwar2025precommitted,eshwar2024qh}.
+    \end{itemize}
+\end{objectives}
+
+MDP \( (\cS, \cA, \rho, P, r, \sigma, \gamma) \) with the QH discount of Definition~\ref{def:qh} \cite{phelps1968,laibson1997,jaskiewicz2021qh}.
 For \( \pi \in \Hist \),
 \[
     V_{\mathrm{QH}}^\pi(s) = \E^{\pi}{\sum_{t \geq 0} D(t)\, r(S_t, A_t) \given S_0 = s},
@@ -16,7 +24,7 @@ Does an optimum even exist, and what does it look like?
 
 \section{The optimal policy is one-step non-stationary}
 
-\begin{theorem}{Optimal QH policy (Eshwar \emph{et al.})}{qh-opt}
+\begin{theorem}{Optimal QH policy \cite{eshwar2025precommitted}}{qh-opt}
     Let \( V_\gamma^\ast \) be the optimal value of the \emph{exponentially} discounted MDP \( (\cS, \cA, P, r, \gamma) \), and
     \begin{align*}
         \mu_\gamma^\ast(s) &\in \argmax_a \bbrac{r(s, a) + \gamma \sum_{s'} P(s' \mid s, a) V_\gamma^\ast(s')},
@@ -39,17 +47,8 @@ Does an optimum even exist, and what does it look like?
         \leq \sum_a \pi_0(a \mid s) \bbrac{r(s, a) + \sigma\gamma \sum_{s'} P(s' \mid s, a) V_\gamma^\ast(s')}
         \leq \max_a \bbrac{r(s, a) + \sigma\gamma \sum_{s'} P(s' \mid s, a) V_\gamma^\ast(s')}.
     \]
-    For \( \pi^\ast \), the continuation from time 1 is the stationary policy \( \mu_\gamma^\ast \), whose exponentially discounted value \emph{equals} \( V_\gamma^\ast(S_1) \); so both inequalities are equalities, the last because \( \mu^\ast \) is the maximiser.
+    For \( \pi^\ast \), the continuation from time 1 is the stationary policy \( \mu_\gamma^\ast \), whose exponentially discounted value \emph{equals} \( V_\gamma^\ast(S_1) \) (it is \kl{greedy} w.r.t.\ \( V_\gamma^\ast \)); so both inequalities are equalities, the last because \( \mu^\ast \) is the maximiser.
 \end{proof}
-
-\paragraph{Observations.}
-\begin{enumerate}
-    \item \( \mu_\gamma^\ast \) does not depend on \( \sigma \); \( \mu^\ast \) does.
-    A very small \( \sigma \) makes the agent focus on immediate reward.
-    \item \( \mu^\ast \neq \mu_\gamma^\ast \) in general (they coincide if, e.g., a single action is the maximiser in both).
-    \item Optimal policies need not be unique; the claim is that \emph{no} policy outperforms \( \pi^\ast \).
-    \item Generalises: with a \( k \)-step ``sharp'' discount, the optimal policy is \( k \)-step non-stationary. Stationary policies can be strictly sub-optimal.
-\end{enumerate}
 
 \begin{figure}[ht]
     \centering
@@ -71,10 +70,79 @@ Does an optimum even exist, and what does it look like?
     \label{fig:qh-structure}
 \end{figure}
 
-\section{Time inconsistency}
-\index{time inconsistency}
+\paragraph{Observations.}
+\begin{enumerate}
+    \item \( \mu_\gamma^\ast \) does not depend on \( \sigma \); \( \mu^\ast \) does.
+    A very small \( \sigma \) makes the agent focus on immediate reward.
+    \item \( \mu^\ast \neq \mu_\gamma^\ast \) in general (they coincide if, e.g., a single action is the maximiser in both).
+    \item Optimal policies need not be unique; the claim is that \emph{no} policy outperforms \( \pi^\ast \).
+    \item Generalises: with a \( k \)-step ``sharp'' discount, the optimal policy is \( k \)-step non-stationary. Stationary policies can be strictly sub-optimal.
+\end{enumerate}
 
-The agent is a \emph{sequence of selves}.
+\begin{proposition}{A useful identity \cite{eshwar2025precommitted}}{qh-identity}
+    For a stationary \( \pi \), let \( Q^{\sigma,\gamma}_\pi(s, a) = r(s, a) + \sigma\gamma \sum_{s'} P(s' \mid s, a) V^\gamma_\pi(s') \) be the QH value of taking \( a \) now and following \( \pi \) from tomorrow.
+    Then
+    \[
+        Q^{\sigma,\gamma}_\pi = (1 - \sigma)\, r + \sigma\, Q^\gamma_\pi,
+        \qquad
+        Q^{\sigma,\gamma}_\ast = (1 - \sigma)\, r + \sigma\, Q^\gamma_\ast.
+    \]
+    In particular \( \mu^\ast \in \greedy\big((1-\sigma) r + \sigma Q_\ast^\gamma\big) \): the present-biased first step mixes immediate reward with the long-run \( Q \)-value.
+\end{proposition}
+\begin{proof}
+    \( \sigma Q^\gamma_\pi(s, a) = \sigma r(s, a) + \sigma\gamma \sum_{s'} P(s' \mid s, a) V^\gamma_\pi(s') = Q^{\sigma,\gamma}_\pi(s, a) - (1 - \sigma) r(s, a) \). The same computation with \( V_\ast^\gamma \) gives the second identity.
+\end{proof}
+
+\begin{example}{Pre-committed inventory control \cite{eshwar2025precommitted}}{qh-inventory-pc}
+    Capacity \( M = 2 \), \( \cS = \set{0, 1, 2} \), order \( a \leq M - s \); cost \( c = 5 \) per unit ordered, holding \( h = 2 \) per unit left over, price \( p = 9 \); demand \( D \in \set{0, 1, 2} \) w.p.\ \( 0.2, 0.3, 0.5 \); unmet demand is lost:
+    \( r = 9 \min\set{s + a, D} - 5a - 2(s + a - D)^+ \), \( \sigma = 0.3 \), \( \gamma = 0.9 \).
+    Solving the exponential MDP and applying Theorem~\ref{thm:qh-opt} gives
+    \[
+        \mu^\ast = (1, 0, 0), \qquad \mu_\gamma^\ast = (2, 1, 0) \qquad (\text{order per state } 0, 1, 2),
+    \]
+    matching the model-free QH \( Q \)-learning output reported in \cite{eshwar2025precommitted}.
+    The impatient first step orders less: ordering costs now, while the sales it enables are discounted by \( \sigma\gamma \).
+    QH values (recomputed):
+    \begin{center}
+        \begin{tabular}{@{}lccc@{}}
+            \toprule
+            policy & \( s = 0 \) & \( s = 1 \) & \( s = 2 \) \\
+            \midrule
+            pre-committed \( (\mu^\ast, \mu_\gamma^\ast, \mu_\gamma^\ast, \dots) \) & \textbf{11.39} & \textbf{16.39} & \textbf{20.56} \\
+            stationary exponential-optimal \( (\mu_\gamma^\ast, \mu_\gamma^\ast, \dots) \) & 10.56 & 15.56 & 20.56 \\
+            naive \( (\mu^\ast, \mu^\ast, \dots) \) & 9.36 & 14.36 & 18.58 \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+\end{example}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+                width=10cm, height=5cm,
+                ybar, bar width=9pt,
+                symbolic x coords={s=0, s=1, s=2},
+                xtick=data,
+                ylabel={QH value},
+                ymin=0, ymax=27,
+                enlarge x limits=0.25,
+                legend style={at={(0.5,1.03)}, anchor=south, font=\small, legend columns=3},
+                nodes near coords, nodes near coords style={font=\tiny, rotate=90, anchor=west},
+            ]
+            \addplot[fill=red!40] coordinates {(s=0, 11.39) (s=1, 16.39) (s=2, 20.56)};
+            \addplot[fill=blue!30] coordinates {(s=0, 10.56) (s=1, 15.56) (s=2, 20.56)};
+            \addplot[fill=gray!40] coordinates {(s=0, 9.36) (s=1, 14.36) (s=2, 18.58)};
+            \legend{pre-committed, stationary \( \mu_\gamma^\ast \), naive}
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Values in Example~\ref{ex:qh-inventory-pc}: commitment pays; acting on present bias every day (naive) costs the most.}
+    \label{fig:qh-values}
+\end{figure}
+
+\section{Time inconsistency}
+
+The agent is a \emph{sequence of selves} \cite{strotz1955}.
 The self at time \( t \) wants to solve
 \[
     \sup_{\pi_{t : \infty}} \E{\sum_{k \geq t} D(k - t) r(S_k, A_k) \given S_t = s}
@@ -86,31 +154,68 @@ Formally, for some \( t \geq 1 \) and some \( s \),
     \pi_{t : \infty}^\ast \notin \argmax_{\pi_{t : \infty}} \E^{\pi_{t:\infty}}{\sum_{k \geq t} D(k - t)\, r(S_k, A_k) \given S_t = s}:
 \]
 solving at time 0 the problem for time \( t \) differs from solving at time \( t \) the problem from time \( t \).
-Exponential discounting is time-consistent (memorylessness).
+This is ""time inconsistency"".
+Exponential discounting is time-consistent (memorylessness, Proposition~\ref{prop:memoryless}).
 (Finite-horizon optimal policies are non-stationary in general but still time-consistent.)
 
-\paragraph{Three kinds of agents.}
+\paragraph{Three kinds of agents} \cite{odonoghue1999}.
 \begin{enumerate}
-    \item \textbf{Pre-committed} (strong-willed): optimises at time 0 and sticks to \( \pi^\ast = (\mu^\ast, \mu_\gamma^\ast, \dots) \) forever.
+    \item A ""pre-committed agent"" (strong-willed) optimises at time 0 and sticks to \( \pi^\ast = (\mu^\ast, \mu_\gamma^\ast, \dots) \) forever.
     (``Ek baar jo maine commitment kar di, uske baad toh main khud ki bhi nahi sunta.'' --- \emph{Wanted})
-    \item \textbf{Naive} (weak-willed and unaware of it): plans \( \pi^\ast \) at every \( t \) but re-solves each day and executes the first step, realising \( (\mu^\ast, \mu^\ast, \mu^\ast, \dots) \): good intent, substantially sub-optimal.
-    \item \textbf{Sophisticated} (weak-willed and aware of it): rationally anticipates what future selves will do, and has no incentive to deviate.
+    \item A ""naive agent"" (weak-willed and unaware of it) plans \( \pi^\ast \) at every \( t \) but re-solves each day and executes the first step, realising \( (\mu^\ast, \mu^\ast, \mu^\ast, \dots) \): good intent, substantially sub-optimal.
+    \item A ""sophisticated agent"" (weak-willed and aware of it) rationally anticipates what future selves will do, and has no incentive to deviate.
     This leads to an equilibrium notion.
 \end{enumerate}
 
-\section{Markov perfect equilibrium}
-\index{Markov perfect equilibrium}
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+            self/.style={draw, circle, minimum size=7mm, inner sep=0pt, font=\scriptsize, fill=#1},
+            arr/.style={-{Stealth[length=1.8mm]}},
+        ]
+        \node[font=\small\bfseries, anchor=east] at (-0.6, 2.4) {pre-committed};
+        \node[font=\small\bfseries, anchor=east] at (-0.6, 1.2) {naive};
+        \node[font=\small\bfseries, anchor=east] at (-0.6, 0) {sophisticated};
+        \foreach \t in {0,...,5} {
+            \node[font=\scriptsize] at (1.6*\t, 3.75) {self \( \t \)};
+        }
+        %% pre-committed: plan at 0, follow
+        \node[self=red!20] (p0) at (0, 2.4) {\( \mu^\ast \)};
+        \foreach \t in {1,...,5} { \node[self=blue!15] (p\t) at (1.6*\t, 2.4) {\( \mu_\gamma^\ast \)}; }
+        \draw[arr, red!60!black, dashed] (p0) to[bend left=12] node[below, font=\tiny] {binding plan} (p5);
+        %% naive: replans every day
+        \foreach \t in {0,...,5} { \node[self=red!20] (n\t) at (1.6*\t, 1.2) {\( \mu^\ast \)}; }
+        \foreach \t/\u in {0/1,1/2,2/3,3/4,4/5} { \draw[arr, gray] (n\t) -- node[above, font=\tiny] {replan} (n\u); }
+        %% sophisticated: equilibrium
+        \foreach \t in {0,...,5} { \node[self=green!20] (q\t) at (1.6*\t, 0) {\( \mu \)}; }
+        \foreach \t/\u in {0/1,1/2,2/3,3/4,4/5} { \draw[arr, green!40!black, {Stealth[length=1.8mm]}-{Stealth[length=1.8mm]}] (q\t) -- (q\u); }
+        \node[font=\scriptsize, anchor=west, align=left] at (8.6, 2.4) {commits to the\\optimal plan};
+        \node[font=\scriptsize, anchor=west, align=left] at (8.6, 1.2) {re-optimises, acts on\\present bias every day};
+        \node[font=\scriptsize, anchor=west, align=left] at (8.6, 0) {best response to\\future selves (MPE)};
+    \end{tikzpicture}
+    \caption{The agent as a sequence of selves. Only the pre-committed agent follows the optimal plan; the sophisticated agent plays an equilibrium.}
+    \label{fig:selves}
+\end{figure}
 
-\begin{definition}{Markov perfect equilibrium (MPE)}{mpe}
-    A stationary policy \( \pi = (\mu, \mu, \dots) \) with \( \mu : \cS \to \Delta(\cA) \) is an MPE if, for every \( s \),
+\section{Markov perfect equilibrium}
+
+\begin{definition}{Markov perfect equilibrium (MPE) \cite{jaskiewicz2021qh,eshwar2024qh}}{mpe}
+    A stationary policy \( \pi = (\mu, \mu, \dots) \) with \( \mu : \cS \to \Delta(\cA) \) is a ""Markov perfect equilibrium"" (MPE) if, for every \( s \),
     \[
         \supp(\mu(\cdot \mid s)) \subseteq \argmax_a \Big\{ \underbrace{r(s, a) + \sigma\gamma \sum_{s'} P(s' \mid s, a) V_\gamma^\pi(s')}_{\eqqcolon Q_{\sigma, \gamma}^\pi(s, a)} \Big\},
     \]
     where \( V_\gamma^\pi \) is the exponentially discounted value of \( \pi \) and \( \supp(\nu) = \set{a : \nu(a) > 0} \).
+    Equivalently \cite{eshwar2024qh}: \( Q^{\sigma,\gamma}_\pi(s, \mu) = \sup_{\nu} Q^{\sigma,\gamma}_\pi(s, \nu) \) for all \( s \).
 \end{definition}
 
 ``I will follow the plan today if it is a best response, given that I will follow the plan tomorrow.''
 Note: this is \emph{not} the exponential problem with \( \sigma\gamma \) in place of \( \gamma \); there is a similar fixed-point relation (\( \Bell^\pi V_\gamma^\pi = V_\gamma^\pi \)) but the implications differ.
+
+\begin{example}{The naive policy can be an MPE}{naive-mpe}
+    In Example~\ref{ex:qh-inventory-pc}, enumerating the \( 6 \) deterministic stationary policies shows that \( \mu = (1, 0, 0) \) is the \emph{only} deterministic MPE: given that future selves play \( (1, 0, 0) \), ordering 1 at stock 0 is still the best response.
+    Here the sophisticated and naive agents coincide, and both earn less than the pre-committed agent.
+    In the inventory example of \cite{eshwar2024qh} (\( c = 500 \), \( h = 50 \), \( p = 900 \), demand \( 0, 1, 2 \) w.p.\ \( 0.3, 0.2, 0.5 \), \( \sigma = 0.3 \), \( \gamma = 0.9 \)) one checks that \emph{no} deterministic policy is an MPE; the equilibria found there are stochastic, and there are three of them with different returns.
+\end{example}
 
 \subsection{Existence via Kakutani}
 
@@ -121,45 +226,52 @@ For \( \mu \in X \) and \( \pi = (\mu, \mu, \dots) \), let
     \qquad
     \mathrm{BR}(\mu)(s) = \set{\nu \in \Delta(\cA) : \supp(\nu) \subseteq \cA_\ast^\mu(s)},
 \]
-and \( \mathrm{BR}(\mu) = \prod_s \mathrm{BR}(\mu)(s) \).
+and \( \mathrm{BR}(\mu) = \prod_s \mathrm{BR}(\mu)(s) \), the ""best-response map"".
 So \( \mathrm{BR} : X \to 2^X \) is \emph{set-valued}, and
 \[
     \mu \text{ is an MPE} \iff \mu \in \mathrm{BR}(\mu)
     \quad\text{(a fixed point of the best-response map).}
 \]
 Banach does not apply (it needs point-to-point maps).
-Kakutani does (Theorem~\ref{thm:kakutani}); Brouwer is its single-valued special case.
+Kakutani does \cite{kakutani1941} (Theorem~\ref{thm:kakutani}); Brouwer is its single-valued special case, and Nash used the same tool for games \cite{nash1950}.
 
 \begin{figure}[ht]
     \centering
     \begin{tikzpicture}
         \begin{axis}[
+                name=left,
                 width=5.5cm, height=5.5cm,
                 xmin=0, xmax=1, ymin=0, ymax=1,
                 xtick={0,1}, ytick={0,1},
                 axis lines=box,
+                title={\small Brouwer: \( f : [0,1] \to [0,1] \)},
             ]
             \addplot[gray, dashed, domain=0:1] {x};
             \addplot[blue, thick, smooth, domain=0:1, samples=50] {0.15 + 0.5*x + 0.3*sin(deg(6*x))*x};
             \addplot[only marks, mark=*, mark size=1.8pt, red] coordinates {(0.4337, 0.4337)};
         \end{axis}
-        \node[font=\small, align=left, anchor=west] at (5.0, 2.2) {
-            \textbf{Brouwer:} a continuous\\
-            \( f : [0, 1] \to [0, 1] \) must cross\\
-            the diagonal; the crossing\\
-            is a fixed point.\\[3pt]
-            \textbf{Kakutani:} set-valued \( f : X \to 2^X \),\\
-            \( X \subseteq \R^n \) non-empty compact convex,\\
-            \( f(x) \neq \emptyset \) and convex, closed graph\\
-            \( \Rightarrow \exists x \in f(x) \).
-        };
+        \begin{axis}[
+                at={(left.east)}, anchor=west, xshift=1.5cm,
+                width=5.5cm, height=5.5cm,
+                xmin=0, xmax=1, ymin=0, ymax=1,
+                xtick={0,0.6,1}, xticklabels={0, \( \bar p \), 1}, ytick={0,1},
+                axis lines=box,
+                xlabel={\small \( \mu(a_1 \mid s) \)}, ylabel={\small best responses},
+                title={\small Kakutani: \( \mathrm{BR} : [0,1] \to 2^{[0,1]} \)},
+            ]
+            \addplot[gray, dashed, domain=0:1] {x};
+            \addplot[blue, very thick] coordinates {(0, 1) (0.6, 1)};
+            \addplot[blue, very thick] coordinates {(0.6, 1) (0.6, 0)};
+            \addplot[blue, very thick] coordinates {(0.6, 0) (1, 0)};
+            \addplot[only marks, mark=*, mark size=1.8pt, red] coordinates {(0.6, 0.6)};
+        \end{axis}
     \end{tikzpicture}
-    \caption{Fixed-point theorems for existence (not uniqueness) of equilibria; Nash used the same tool.}
+    \caption{Left: a continuous map must cross the diagonal. Right: a best-response correspondence for two actions. If the opponent self plays \( a_1 \) with probability below \( \bar p \), \( a_1 \) is the best response, above \( \bar p \) it is \( a_2 \), and at \( \bar p \) every mixture is. The vertical segment (convex values, closed graph) guarantees a crossing; the fixed point is a \emph{mixed} equilibrium, which is why MPEs are often stochastic.}
     \label{fig:brouwer}
 \end{figure}
 
 \begin{theorem}{Existence of an MPE}{mpe-exists}
-    Every finite QH-discounted MDP has an MPE.
+    Every finite QH-discounted MDP has an MPE \cite{jaskiewicz2021qh}.
 \end{theorem}
 \begin{proof}
     Check Kakutani's conditions for \( \mathrm{BR} \).
@@ -177,13 +289,53 @@ Kakutani does (Theorem~\ref{thm:kakutani}); Brouwer is its single-valued special
 \begin{remark}
     Kakutani guarantees existence, \emph{not} uniqueness (contrast Banach for the Bellman equation, where the optimal \emph{value} is unique even if optimal policies are not).
     Multiple MPEs can exist, and finding the \emph{best} MPE is open.
-    Naively restricting to stationary policies and optimising does not give an MPE.
+    Naively restricting to stationary policies and optimising (e.g.\ vanilla QH policy gradient) does not give an MPE: the resulting policy need not be greedy w.r.t.\ its own QH \( Q \)-values, so future selves want to deviate \cite{eshwar2024qh}.
     In general one expects \( \text{naive} \lesssim \text{MPE} \lesssim \text{pre-committed} \), but no general ordering is known.
 \end{remark}
 
+\section{Learning without a model}
+
+\subsection{Pre-committed agents: QH \( Q \)-learning}
+
+By Theorem~\ref{thm:qh-opt} and Proposition~\ref{prop:qh-identity}, the pre-committed agent needs two \( Q \)-functions: \( Q_\ast^\gamma \) (for the tail \( \mu_\gamma^\ast \)) and \( Q_\ast^{\sigma,\gamma} \) (for the first step \( \mu^\ast \)).
+\cite{eshwar2025precommitted} learns both concurrently from samples: an ordinary \( Q \)-learning iterate \( Z_n \to Q^\gamma_\ast \) \cite{watkins1992}, and \( Q_n \to Q_\ast^{\sigma,\gamma} \) tracking \( (1-\sigma) r + \sigma Z_n \).
+Acting greedily w.r.t.\ \( Q_n \) at \( t = 0 \) and w.r.t.\ \( Z_n \) afterwards recovers \( \pi^\ast \).
+Off-policy evaluation of any \( (\mu, \bar\pi) \) is handled with importance sampling; almost-sure convergence follows from the ODE method of \kl{stochastic approximation} \cite{borkar2008sa}.
+
+\subsection{Sophisticated agents: learning an MPE}
+
+\cite{eshwar2024qh} proposes a two-timescale critic--actor scheme.
+With softmax policy \( \pi_\theta(\cdot \mid s) \propto e^{\theta(s, \cdot)} \), sample \( s' \sim P(\cdot \mid s, a) \), \( a' \sim \pi_{\theta_n}(\cdot \mid s') \), and update for every \( (s, a) \):
+\begin{align*}
+    \text{critic (slow):}\quad & W_{n+1}(s, a) = W_n(s, a) + \alpha_n \big[ r(s, a) - (1 - \sigma)\gamma\, r(s', a') + \gamma W_n(s', a') - W_n(s, a) \big],
+    \\
+    \text{actor (fast):}\quad & \theta_{n+1}(s, a) = \theta_n(s, a) + \beta_n \big[ W_n(s, a) - \langle \pi_{\theta_n}(\cdot \mid s), W_n(s, \cdot) \rangle \big],
+\end{align*}
+with \( \alpha_n / \beta_n \to 0 \) (the critic is quasi-static for the actor).
+The critic target is exactly the QH recursion of Example~\ref{ex:tut-q2}: \( Q^{\sigma,\gamma}_\pi(s, a) = r(s, a) + \gamma\, \E{Q^{\sigma,\gamma}_\pi(s', a') - (1 - \sigma) r(s', a')} \).
+The actor pushes probability towards actions with positive QH advantage.
+The analysis uses two-timescale stochastic approximation \cite{borkar2008sa,dalal2018twotimescale} and differential inclusions (\( \dot W \in \mathcal{T}(W) - W \), with \( \mathcal{T} \) set-valued because the greedy set may contain many policies); if the iterates converge, the limit is an MPE together with its QH \( Q \)-function \cite{eshwar2024qh}.
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+            blk/.style={draw, rounded corners=4pt, minimum width=3.2cm, minimum height=1.1cm, align=center, font=\small},
+            arr/.style={-{Stealth[length=2.2mm]}, thick},
+        ]
+        \node[blk, fill=blue!8] (actor) at (0, 0) {actor (fast, \( \beta_n \))\\\( \theta \): softmax policy};
+        \node[blk, fill=orange!10] (critic) at (6, 0) {critic (slow, \( \alpha_n \))\\\( W \approx Q^{\sigma,\gamma}_{\pi_\theta} \)};
+        \node[blk, fill=gray!10] (env) at (3, -2.2) {samples \( (s, a, r, s', a') \)};
+        \draw[arr] (critic.north) to[bend right=20] node[above, font=\small] {QH advantage \( W - \langle \pi_\theta, W \rangle \)} (actor.north);
+        \draw[arr] (actor.south) |- node[pos=0.25, left, font=\small] {\( a' \sim \pi_\theta \)} (env.west);
+        \draw[arr] (env.east) -| node[pos=0.75, right, font=\small] {TD-type target} (critic.south);
+    \end{tikzpicture}
+    \caption{Two-timescale critic--actor learning of an MPE \cite{eshwar2024qh}.}
+    \label{fig:mpe-learning}
+\end{figure}
+
 \section{Example: inventory control under QH discounting}
 
-\begin{example}{Inventory control (Lecture 11)}{inventory-qh}
+\begin{example}{Inventory control \cite{eshwar2024qh}}{inventory-qh}
     Infinite horizon, capacity \( M = 2 \): \( \cS = \set{0, 1, 2} \), state-dependent actions \( \cA(0) = \set{0, 1, 2} \), \( \cA(1) = \set{0, 1} \), \( \cA(2) = \set{0} \).
     \( Y_n = S_n + A_n \) is the stock for sale on day \( n \); demand \( D_n \) is i.i.d.; units sold \( \min\set{Y_n, D_n} \); unmet demand is lost:
     \[
@@ -194,5 +346,27 @@ Kakutani does (Theorem~\ref{thm:kakutani}); Brouwer is its single-valued special
     The trade-off is between procuring and holding stock for too long.
     \( \gamma \) captures long-term impatience, \( \sigma\gamma \) short-term impatience.
     \( Q^{\sigma,\gamma}_{\pi}(s, a) \) is the QH value of taking \( a \) in \( s \) and following \( \pi \) from tomorrow on.
-    In class: the pre-committed \( \pi^\ast \) beats all MPEs \( \pi_1^\ast, \pi_2^\ast, \pi_3^\ast \), which in turn are not as bad as the naive \( \pi_n \); MPEs give no incentive to deviate.
+    The algorithm finds three MPEs \( \pi_1^\ast, \pi_2^\ast, \pi_3^\ast \) with different returns; the pre-committed \( \pi^\ast \) beats all of them, while the naive \( \pi_n \) is the worst; MPEs give no incentive to deviate.
 \end{example}
+
+\begin{takeaways}
+    \begin{itemize}
+        \item Under QH discounting the optimal (pre-committed) policy is \( (\mu^\ast, \mu_\gamma^\ast, \mu_\gamma^\ast, \dots) \), with \( \mu^\ast \) greedy for \( (1-\sigma) r + \sigma Q_\ast^\gamma \).
+        \item Non-exponential discounting makes the problem time-inconsistent: tomorrow's self disagrees with today's plan.
+        \item An MPE is a fixed point of a set-valued best-response map; Kakutani gives existence, not uniqueness, and MPEs are often stochastic.
+        \item Both the pre-committed policy and MPEs can be learned model-free with (two-timescale) stochastic approximation.
+    \end{itemize}
+\end{takeaways}
+
+\begin{checkyourself}
+    \cyq{qh-1} If \( \sigma = 1 \), what do \( \mu^\ast \), the MPE condition and time inconsistency reduce to?
+    \cyq{qh-2} Why can't Banach's theorem be used to prove existence of an MPE?
+    \cyq{qh-3} In Example~\ref{ex:qh-inventory-pc}, explain in words why \( \mu^\ast(0) = 1 < 2 = \mu_\gamma^\ast(0) \).
+    \cyq{qh-4} Why must the critic in the MPE algorithm run on the slower timescale?
+\end{checkyourself}
+
+\begin{furtherreading}
+    Economics of present bias: \cite{strotz1955,laibson1997,odonoghue1999,dhami2016}.
+    Theory of QH MDPs and MPE existence in general spaces: \cite{jaskiewicz2021qh}.
+    RL: \cite{eshwar2024qh} (MPE learning), \cite{eshwar2025precommitted} (pre-committed evaluation and control).
+\end{furtherreading}

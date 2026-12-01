@@ -3,19 +3,27 @@
 \chapter{Reliable policy iteration}
 \label{ch:rpi}
 
-\emph{Lectures 26--27 (the two classes on RPI).}
-Reconstructed from Eshwar, Thoppe, Barua, Gopalan \& Dalal, \emph{Monotone and Conservative Policy Iteration Beyond the Tabular Case} (AISTATS 2026) \cite{eshwar2026monotone}, and the companion robustness study \cite{eshwar2025rpi}.
+\begin{objectives}
+    \begin{itemize}
+        \item State the \kl{RPI} policy-evaluation programme and explain why its constraint certifies a lower bound on \( Q_\mu \).
+        \item Prove RPI's guarantees for an arbitrary closed function class: feasibility, monotone \kl{certified lower bounds}, convergence, and partial Bellman optimality.
+        \item Recognise RPI as PI in the tabular case and as a constrained \( \ell_1 \)-projection (an LP for linear FA).
+        \item State the approximate performance-difference lemma behind \kl{CRPI}'s per-step improvement guarantee.
+    \end{itemize}
+\end{objectives}
+
+Main reference: Eshwar, Thoppe, Barua, Gopalan \& Dalal \cite{eshwar2026monotone} (an earlier version was titled \emph{Reliable Critics}); robustness experiments in \cite{eshwar2025rpi}.
 
 \section{The gap RPI addresses}
 
-Textbook PI (Howard, 1960) is the foundation of every actor--critic method, but it has no function-approximation (FA) variant that keeps its guarantees:
+Textbook \kl{policy iteration} \cite{howard1960} is the foundation of every actor--critic method, but it has no function-approximation (FA) variant that keeps its guarantees:
 \begin{itemize}
-    \item with FA, even with a known model or infinite data, evaluation errors corrupt the updates: divergence, oscillation (Chapter~\ref{ch:api}), convergence to bad (even the worst) policies;
-    \item CPI and Safe PI (Metelli \emph{et al.}, 2021) have per-step improvement guarantees only if \( Q_\mu \) is known accurately at essentially \emph{every} \( (s, a) \);
+    \item with FA, even with a known model or infinite data, evaluation errors corrupt the updates: divergence \cite{baird1995}, oscillation (Chapter~\ref{ch:api}, \cite{bertsekas2011api}), convergence to bad (even the worst) policies \cite{gopalan2026dqn};
+    \item CPI \cite{kakade2002} and Safe PI \cite{metelli2021spi} have per-step improvement guarantees only if \( Q_\mu \) is known accurately at essentially \emph{every} \( (s, a) \);
     \item yet TRPO and PPO are derived from tabular CPI and deployed with neural networks.
 \end{itemize}
-Existing FA evaluation rules all try to make \( f \approx Q_\mu \): minimise projection error (TD(1)), solve the PBE (LSPI, TD(\( \lambda \))), minimise Bellman residual, or Bellman backup error (FQI, DQN, AMPI-Q).
-To paraphrase Bertsekas (2011), they presume that a more accurate value approximation yields a better policy: plausible but far from self-evident.
+Existing FA evaluation rules all try to make \( f \approx Q_\mu \): minimise projection error (TD(1) \cite{tsitsiklis1997td}), solve the PBE (LSPI \cite{lagoudakis2003lspi}, TD(\( \lambda \))), minimise Bellman residual \cite{baird1995}, or Bellman backup error (FQI, DQN \cite{mnih2015dqn}, AMPI-Q).
+To paraphrase Bertsekas \cite{bertsekas2011api}, they presume that a more accurate value approximation yields a better policy: plausible but far from self-evident.
 
 \begin{remark}[Two questions]
     (i) Can FA variants of PI be built \emph{without losing value-estimate monotonicity}?
@@ -25,7 +33,7 @@ To paraphrase Bertsekas (2011), they presume that a more accurate value approxim
 
 \section{Warm-up: tabular PI as a constrained optimisation}
 
-This was posed in Lecture 21 (question 3); it is RPI with \( \cF = \R^{\abs{\cS}\abs{\cA}} \).
+The following exercise is RPI with \( \cF = \R^{\abs{\cS}\abs{\cA}} \); it is the best entry point to the idea.
 
 \begin{example}{PI via Bellman inequalities}{pi-lp}
     Suppose \( q_0 \leq \Bell q_0 \) and \( \mu_0 \in \greedy(q_0) \) is deterministic.
@@ -51,11 +59,10 @@ The objective \( \sum_{s,a} q(s, a) = \norm{q - q_n}_1 + \text{const} \) on the 
 Now restrict \( q \) to a function class.
 
 \section{The RPI algorithm}
-\index{reliable policy iteration}
 
 Setting: finite MDP \( (\cS, \cA, P, r, \gamma) \), \( Q \)-functions as vectors in \( \R^{SA} \); \( \cF \subseteq \R^{SA} \) a given FA class.
 
-\begin{algo}{Reliable Policy Iteration (RPI)}{rpi}
+\begin{algo}{Reliable Policy Iteration (RPI) \cite{eshwar2026monotone}}{rpi}
     \textbf{Input:} \( \cF \), policy \( \mu_0 \), \( f_0 \in \cF \) with \( \Bell_{\mu_0} f_0 \geq f_0 \), a norm \( \norm{\cdot} \).
     \\
     For \( k = 0, 1, 2, \dots \):
@@ -68,6 +75,7 @@ Setting: finite MDP \( (\cS, \cA, P, r, \gamma) \), \( Q \)-functions as vectors
     \end{align}
 \end{algo}
 
+This is ""reliable policy iteration"" (RPI).
 Rather than seeking \( f \approx Q_{\mu_k} \), or minimising projected-Bellman error, RPI picks the \( f \in \cF \) \emph{farthest} from \( f_k \) subject to the one-sided Bellman inequality: the tightest in-class certified lower bound on \( Q_{\mu_k} \) that also dominates \( f_k \).
 The PU step is the standard greedy one.
 
@@ -103,15 +111,17 @@ The PU step is the standard greedy one.
 
 For vectors, \( Q \geq_p Q' \) means \( Q \geq Q' \) with \emph{equality in at least one coordinate}.
 
-\begin{lemma}{Certified lower bound (Claim A.1)}{certified}
+\begin{lemma}{Certified lower bound \cite[Claim A.1]{eshwar2026monotone}}{certified}
     For any policy \( \mu \) and \( f \in \R^{SA} \): \( \Bell_\mu f \geq f \Rightarrow Q_\mu \geq f \).
 \end{lemma}
 \begin{proof}
     Monotonicity of \( \Bell_\mu \) gives \( \Bell_\mu^m f \geq \dots \geq \Bell_\mu f \geq f \); and \( Q_\mu = \lim_m \Bell_\mu^m f \).
 \end{proof}
 (The converse fails: \( f \leq Q_\mu \) does not imply \( \Bell_\mu f \geq f \).)
+We call such an \( f \) a ""certified lower bound"" on \( Q_\mu \): the certificate \( \Bell_\mu f \geq f \) is checkable from the model, without knowing \( Q_\mu \).
+It is exactly the workhorse claim of Chapter~\ref{ch:infinite}, and the invariant \( \Bell_{\mu_t} Q_t \geq Q_t \) of asynchronous DP (Theorem~\ref{thm:adp}).
 
-\begin{theorem}{RPI with general FA}{rpi-main}
+\begin{theorem}{RPI with general FA \cite[Thm.~3.1]{eshwar2026monotone}}{rpi-main}
     Let \( \cF \subseteq \R^{SA} \) be closed and \( \Bell_{\mu_0} f_0 \geq f_0 \). Then:
     \begin{enumerate}
         \item \emph{Feasibility}: for every \( k \), \( f_k \) satisfies the constraints of \eqref{eq:rpi-pe}; hence a solution always exists.
@@ -159,7 +169,7 @@ For vectors, \( Q \geq_p Q' \) means \( Q \geq Q' \) with \emph{equality in at l
     Then at any \( k_n \), this \( f \) is feasible (\( f > f_\infty \geq f_{k_n} \)) and, by strict monotonicity of the norm, farther from \( f_{k_n} \) than anything \( \leq f_\infty \); so \( f_{k_n + 1} \not\leq f_\infty \), contradicting \( f_{k_n+1} \leq f_\infty \).
 \end{proof}
 
-\begin{proposition}{RPI generalises PI}{rpi-pi}
+\begin{proposition}{RPI generalises PI \cite{eshwar2026monotone}}{rpi-pi}
     If \( \cF = \R^{SA} \), \( \Bell_{\mu_0} f_0 \geq f_0 \), and \( \norm{\cdot} \) is strictly monotone, then \( f_{k+1} = Q_{\mu_k} \) for all \( k \), \( f_\infty = Q_\ast \), and \( \mu_\infty \) is optimal.
 \end{proposition}
 \begin{proof}
@@ -167,7 +177,7 @@ For vectors, \( Q \geq_p Q' \) means \( Q \geq Q' \) with \emph{equality in at l
     So RPI is PI, which converges to \( Q_\ast \).
 \end{proof}
 
-\begin{proposition}{Projection view under weighted \( \ell_1 \)}{rpi-proj}
+\begin{proposition}{Projection view under weighted \( \ell_1 \) \cite{eshwar2026monotone}}{rpi-proj}
     If \( \norm{f}_{w,1} = \sum_{s,a} w(s, a)\abs{f(s, a)} \) with \( w > 0 \), then
     \[
         f_{k+1} \in \argmin_{f \in \cF :\ \Bell_{\mu_k} f \geq f \geq f_k} \norm{f - Q_{\mu_k}}_{w,1}.
@@ -179,12 +189,13 @@ For vectors, \( Q \geq_p Q' \) means \( Q \geq Q' \) with \emph{equality in at l
     and the last term does not depend on \( f \).
 \end{proof}
 
-\begin{examtip}[RPI with linear FA is a linear program]
+\begin{technique}[RPI with linear FA is a linear program]
     With \( \cF = \set{\Phi\theta} \) and \( \norm{\cdot}_{w,1} \), the constraints \( \Bell_{\mu_k}\Phi\theta = r + \gamma P_{\mu_k}\Phi\theta \geq \Phi\theta \geq f_k \) are linear in \( \theta \), and on the feasible set the objective is \( w^\top(\Phi\theta - f_k) \), linear.
     So each PE step is an LP:
     \( \max_\theta\, w^\top\Phi\theta \) s.t.\ \( (I - \gamma P_{\mu_k})\Phi\theta \leq r \), \( \Phi\theta \geq f_k \).
     (The paper solves these with CVXPY/Gurobi.)
-\end{examtip}
+    Compare the LP approach to approximate DP \cite{defarias2003lp}, which also uses Bellman inequalities but solves for a single lower bound on \( V_\ast \) in one shot, rather than iterating with policy updates.
+\end{technique}
 
 \paragraph{What the theorem says.}
 \begin{enumerate}
@@ -256,9 +267,65 @@ For vectors, \( Q \geq_p Q' \) means \( Q \geq Q' \) with \emph{equality in at l
     Intermediate RPI policies may still degrade in true value, but \( f_k \leq Q_{\mu_k} \) always, so the estimates never over-promise.
 \end{remark}
 
+\begin{example}{RPI on the oscillation MDP (computed for these notes)}{rpi-osc}
+    Run RPI on Example~\ref{ex:oscillation} with the action-wise linear class \( f(s, a) = \phi(s)^\top\theta_a \) (\( \phi \) the rows of \( \Phi \) there, so \( \theta \in \R^4 \)), the \( \ell_1 \) objective, \( \mu_0 = (a, a, a) \) and the certified start \( f_0 \equiv -7 \) (\( \Bell_{\mu_0} f_0 \geq f_0 \) holds).
+    Solving the LP:
+    \begin{center}
+        \begin{tabular}{@{}cccccc@{}}
+            \toprule
+            \( k \) & \( \mu_k \) & \( \tfrac16\sum f_{k+1} \) & \( \tfrac16\sum Q_{\mu_k} \) & \( f_{k+1} \leq Q_{\mu_k} \)? & \( V_{\mu_k} \) \\
+            \midrule
+            0 & \( (a, a, a) \) & \( -3.02 \) & 4.60 & yes & \( (7.53, 5.86, 1.80) \) \\
+            1 & \( (b, a, b) \) & \( 0.70 \) & 2.98 & yes & \( (3.12, 3.35, 2.18) \) \\
+            \( \geq 2 \) & \( (b, a, b) \) & \( 0.70 \) & 2.98 & yes & \( (3.12, 3.35, 2.18) \) \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+    The estimates increase and always lower-bound the truth, and there is no oscillation.
+    But the first greedy step \emph{degrades} the true policy, and RPI then stagnates at \( (b, a, b) \): with this poor feature class, the certified lower bound for \( (a, a, a) \) is too loose to rank actions correctly.
+    The guarantee is about the \emph{estimates}, not monotonicity of \( V_{\mu_k} \); and the quality of the limit depends on how well \( \cF \) can express tight lower bounds.
+\end{example}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+                name=left,
+                width=7.6cm, height=5cm,
+                xlabel={iteration \( k \)}, ylabel={value},
+                xmin=0, xmax=12, ymin=0, ymax=11,
+                xtick=\empty, ytick=\empty,
+                title={\small projection-based critic},
+            ]
+            \addplot[green!50!black, dashed, thick, domain=0:12] {9.5};
+            \addplot[blue, thick, mark=*, mark size=1pt] coordinates {(0,3) (1,5) (2,7.2) (3,6.1) (4,8.3) (5,5.4) (6,8.6) (7,6.3) (8,8.8) (9,5.9) (10,8.5) (11,6.4) (12,8.7)};
+            \addplot[red, thick, dashed, mark=square*, mark size=1pt] coordinates {(0,4) (1,6.5) (2,9) (3,7.5) (4,10.4) (5,7) (6,10.6) (7,8) (8,10.8) (9,7.6) (10,10.5) (11,8.1) (12,10.7)};
+            \node[font=\scriptsize, green!40!black, anchor=south west] at (axis cs:0.2, 9.5) {\( Q_\ast \)};
+        \end{axis}
+        \begin{axis}[
+                at={(left.east)}, anchor=west, xshift=1cm,
+                width=7.6cm, height=5cm,
+                xlabel={iteration \( k \)},
+                xmin=0, xmax=12, ymin=0, ymax=11,
+                xtick=\empty, ytick=\empty,
+                title={\small RPI critic},
+                legend style={at={(0.98,0.03)}, anchor=south east, font=\scriptsize},
+            ]
+            \addplot[green!50!black, dashed, thick, domain=0:12] {9.5};
+            \addlegendentry{\( Q_\ast \)}
+            \addplot[blue, thick, mark=*, mark size=1pt] coordinates {(0,3) (1,5) (2,6.9) (3,6.4) (4,7.8) (5,8.4) (6,8.2) (7,8.7) (8,8.9) (9,9.0) (10,9.05) (11,9.1) (12,9.1)};
+            \addlegendentry{true \( Q_{\mu_k} \)}
+            \addplot[red, thick, dashed, mark=square*, mark size=1pt, const plot] coordinates {(0,2.2) (1,3.6) (2,5.4) (3,5.8) (4,6.9) (5,7.6) (6,7.8) (7,8.2) (8,8.4) (9,8.6) (10,8.7) (11,8.75) (12,8.8)};
+            \addlegendentry{estimate \( f_k \)}
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Schematic of the qualitative behaviour reported in \cite{eshwar2026monotone} (not real data). Left: estimates track the truth closely but can over-estimate and oscillate. Right: RPI's estimates are non-decreasing and stay below the true values, even if the true value dips.}
+    \label{fig:rpi-schematic}
+\end{figure}
+
 \section{Conservative RPI (CRPI)}
 
-CRPI keeps RPI's PE and replaces the greedy PU with a CPI-style mixture:
+\intro[conservative RPI]{Conservative RPI} (CRPI) keeps RPI's PE and replaces the greedy PU with a CPI-style mixture:
 \begin{equation}
     \bar\mu_k \in \greedy(f_{k+1}),
     \qquad
@@ -275,7 +342,7 @@ CRPI keeps RPI's PE and replaces the greedy PU with a CPI-style mixture:
 \]
 so \( a_\mu^{\mu'}(f)(s, a) = \sum_{s'} P(s' \mid s, a)\big[\sum_{a'} \mu'(a' \mid s') f(s', a') - \langle \mu(\cdot \mid s'), f(s', \cdot) \rangle\big] \) approximates the advantage of \( \mu' \) over \( \mu \) when \( f \approx Q_\mu \).
 
-\begin{lemma}{Approximate performance-difference lemma}{apdl}
+\begin{lemma}{Approximate performance-difference lemma \cite[Lem.~3.4]{eshwar2026monotone}}{apdl}
     For stationary \( \mu, \mu' \) and any \( f \) with \( \Bell_\mu f \geq f \), and any \( H \geq 0 \),
     \[
         \nu^\top Q_{\mu'} - \nu^\top f \geq \frac{\gamma}{1-\gamma} d_{\mu'}^\top a_\mu^{\mu'}(f) + \sum_{h=0}^{H} \gamma^h \nu^\top P_{\mu'}^h [\Bell_\mu f - f].
@@ -306,7 +373,7 @@ The extra terms involving \( \Bell_\mu f - f \) are purely due to FA, and they a
 This generalises Safe PI's bound (Metelli \emph{et al.}): it uses \( A_\mu^{\bar\mu}(f) \) instead of true advantages, and adds the FA term \( \nu^\top[\Bell_\mu f - f] \geq 0 \).
 Compare with CPI (Theorem~\ref{thm:kakade}): the same ``linear gain minus quadratic penalty'' shape, now with computable FA-aware coefficients.
 
-\begin{theorem}{CRPI guarantees}{crpi}
+\begin{theorem}{CRPI guarantees \cite{eshwar2026monotone}}{crpi}
     Let \( \cF \) be closed and \( \Bell_{\mu_0} f_0 \geq f_0 \).
     \begin{enumerate}
         \item The conclusions (1)--(3) of Theorem~\ref{thm:rpi-main} hold for CRPI; in particular \( \Bell_{\mu_k} f_{k+1} \geq f_{k+1} \) for all \( k \).
@@ -337,9 +404,9 @@ In deep RL, fold the constraints into the critic loss via penalties and replace 
 \end{align}
 The first term pushes values up (the ``farthest from \( f_k \)'' objective), \( [f - y]_+ \) penalises violating \( f \leq \Bell_\mu f \), and \( q_{\min} \) is a fixed baseline lower bound.
 The second version uses a convex surrogate (minimise Bellman residual subject to the same constraints) with an adaptive shared multiplier (\( \lambda_1 \leftarrow 2\lambda_1 \) if the recent constraint-satisfaction rate is below target, else \( \lambda_1 \leftarrow \lambda_1/2 \), clipped).
-These drop in for the MSBE loss: RPI\(_{\mathrm{DQN}}\), RPI\(_{\mathrm{DDPG}}\).
+These drop in for the MSBE loss of DQN \cite{mnih2015dqn} or DDPG \cite{lillicrap2015ddpg} (implemented on top of the TD3 code base \cite{fujimoto2018td3}): RPI\(_{\mathrm{DQN}}\), RPI\(_{\mathrm{DDPG}}\).
 
-\paragraph{Empirical picture.}
+\paragraph{Empirical picture} \cite{eshwar2026monotone,eshwar2025rpi}.
 \begin{itemize}
     \item Model-based, linear FA: inventory control (dense reward) and chain walk (sparse reward): RPI has the best average terminal performance and AUC; CRPI is competitive (higher variance on inventory); CPI and USPI track true values closely yet learn slower; AMPI-Q over-estimates (can exceed the optimal value).
     \item MuJoCo (Swimmer, Hopper, HalfCheetah, Walker2d, Ant): RPI\(_{\mathrm{DDPG}}\) matches DDPG on easy tasks and beats it on harder ones; its critic mostly stays \emph{below} Monte Carlo returns, whereas DDPG over-estimates.
@@ -363,3 +430,25 @@ These drop in for the MSBE loss: RPI\(_{\mathrm{DQN}}\), RPI\(_{\mathrm{DDPG}}\)
         \bottomrule
     \end{tabular}
 \end{center}
+
+\begin{takeaways}
+    \begin{itemize}
+        \item The constraint \( \Bell_\mu f \geq f \) is linear, checkable, and certifies \( f \leq Q_\mu \) without knowing \( Q_\mu \).
+        \item RPI = ``push the certified lower bound as high as \( \cF \) allows'' + greedy update. It restores PI's monotonicity of value estimates for \emph{any} closed \( \cF \), and reduces to PI when \( \cF = \R^{SA} \).
+        \item The limit satisfies the \emph{unprojected} Bellman equations partially, rather than a projected surrogate.
+        \item The price of reliability is possible stagnation (and true values can still dip); the estimates never over-promise.
+        \item CRPI adds a CPI-style mixture step whose improvement bound uses only computable, FA-aware quantities.
+    \end{itemize}
+\end{takeaways}
+
+\begin{checkyourself}
+    \cyq{rpi-1} Why is the feasible set of \eqref{eq:rpi-pe} bounded, even though \( \cF \) may be unbounded?
+    \cyq{rpi-2} In Example~\ref{ex:stagnation}, why can a projected (TD-style) critic not see that \emph{jump} is bad?
+    \cyq{rpi-3} Give a one-line reason why \( (f_k) \) cannot oscillate.
+    \cyq{rpi-4} In Lemma~\ref{lem:apdl}, why is dropping the terms \( h > H \) a valid lower bound?
+\end{checkyourself}
+
+\begin{furtherreading}
+    \cite{eshwar2026monotone} (theory, model-based and MuJoCo experiments), \cite{eshwar2025rpi} (robustness to architecture and environment changes).
+    Background: \cite{bertsekas2011api} (API survey), \cite{metelli2021spi} (Safe PI), \cite{defarias2003lp} (LP approach to ADP), \cite{gopalan2026dqn} (failure modes of DQN).
+\end{furtherreading}

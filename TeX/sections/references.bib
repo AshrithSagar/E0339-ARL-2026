@@ -1,19 +1,352 @@
 %%% References
 
-@inproceedings{eshwar2026monotone,
-    title     = {Monotone and Conservative Policy Iteration Beyond the Tabular Case},
-    author    = {Eshwar, S. R. and Thoppe, Gugan and Barua, Ananyabrata and Gopalan, Aditya and Dalal, Gal},
-    booktitle = {Proceedings of the International Conference on Artificial Intelligence and Statistics (AISTATS)},
-    year      = {2026},
-    note      = {arXiv:2506.07134},
+%% ---------------------------------------------------------------------------
+%% Textbooks and lecture notes
+%% ---------------------------------------------------------------------------
+
+@book{bellman1957,
+    title     = {Dynamic Programming},
+    author    = {Bellman, Richard},
+    publisher = {Princeton University Press},
+    year      = {1957},
 }
 
-@inproceedings{eshwar2025rpi,
-    title     = {Reliable Policy Iteration: Performance Robustness Across Architecture and Environment Perturbations},
-    author    = {Eshwar, S. R. and Mukherjee, Aniruddha and Saha, Kintan and Agarwal, Krishna and Thoppe, Gugan and Gopalan, Aditya and Dalal, Gal},
-    booktitle = {Eleventh Indian Control Conference (ICC-11)},
-    year      = {2025},
-    note      = {arXiv:2512.12088},
+@book{howard1960,
+    title     = {Dynamic Programming and {M}arkov Processes},
+    author    = {Howard, Ronald A.},
+    publisher = {MIT Press},
+    year      = {1960},
+}
+
+@book{puterman1994,
+    title     = {Markov Decision Processes: Discrete Stochastic Dynamic Programming},
+    author    = {Puterman, Martin L.},
+    publisher = {John Wiley \& Sons},
+    year      = {1994},
+}
+
+@book{bertsekas1996ndp,
+    title     = {Neuro-Dynamic Programming},
+    author    = {Bertsekas, Dimitri P. and Tsitsiklis, John N.},
+    publisher = {Athena Scientific},
+    year      = {1996},
+}
+
+@book{bertsekas2012dp,
+    title     = {Dynamic Programming and Optimal Control},
+    author    = {Bertsekas, Dimitri P.},
+    volume    = {1},
+    edition   = {4th},
+    publisher = {Athena Scientific},
+    year      = {2012},
+}
+
+@book{sutton2018,
+    title     = {Reinforcement Learning: An Introduction},
+    author    = {Sutton, Richard S. and Barto, Andrew G.},
+    edition   = {2nd},
+    publisher = {MIT Press},
+    year      = {2018},
+}
+
+@book{borkar2008sa,
+    title     = {Stochastic Approximation: A Dynamical Systems Viewpoint},
+    author    = {Borkar, Vivek S.},
+    publisher = {Cambridge University Press},
+    year      = {2008},
+}
+
+@misc{mahajan_notes,
+    title        = {Stochastic Control and Decision Theory: Course Notes},
+    author       = {Mahajan, Aditya},
+    howpublished = {McGill University, \url{https://adityam.github.io/stochastic-control}},
+}
+
+@book{dhami2016,
+    title     = {The Foundations of Behavioral Economic Analysis},
+    author    = {Dhami, Sanjit},
+    publisher = {Oxford University Press},
+    year      = {2016},
+}
+
+@book{whittle1990,
+    title     = {Risk-Sensitive Optimal Control},
+    author    = {Whittle, Peter},
+    publisher = {Wiley},
+    year      = {1990},
+}
+
+%% ---------------------------------------------------------------------------
+%% Classical dynamic programming
+%% ---------------------------------------------------------------------------
+
+@article{bertsekas1982distributed,
+    title   = {Distributed Dynamic Programming},
+    author  = {Bertsekas, Dimitri P.},
+    journal = {IEEE Transactions on Automatic Control},
+    volume  = {27},
+    number  = {3},
+    pages   = {610--616},
+    year    = {1982},
+}
+
+@article{puterman1978mpi,
+    title   = {Modified Policy Iteration Algorithms for Discounted {M}arkov Decision Problems},
+    author  = {Puterman, Martin L. and Shin, Moon Chirl},
+    journal = {Management Science},
+    volume  = {24},
+    number  = {11},
+    pages   = {1127--1137},
+    year    = {1978},
+}
+
+@article{bertsekas2011api,
+    title   = {Approximate Policy Iteration: A Survey and Some New Methods},
+    author  = {Bertsekas, Dimitri P.},
+    journal = {Journal of Control Theory and Applications},
+    volume  = {9},
+    number  = {3},
+    pages   = {310--335},
+    year    = {2011},
+}
+
+%% ---------------------------------------------------------------------------
+%% Discounting and time inconsistency
+%% ---------------------------------------------------------------------------
+
+@article{samuelson1937,
+    title   = {A Note on Measurement of Utility},
+    author  = {Samuelson, Paul A.},
+    journal = {The Review of Economic Studies},
+    volume  = {4},
+    number  = {2},
+    pages   = {155--161},
+    year    = {1937},
+}
+
+@article{strotz1955,
+    title   = {Myopia and Inconsistency in Dynamic Utility Maximization},
+    author  = {Strotz, Robert H.},
+    journal = {The Review of Economic Studies},
+    volume  = {23},
+    number  = {3},
+    pages   = {165--180},
+    year    = {1955},
+}
+
+@article{phelps1968,
+    title   = {On Second-Best National Saving and Game-Equilibrium Growth},
+    author  = {Phelps, Edmund S. and Pollak, Robert A.},
+    journal = {The Review of Economic Studies},
+    volume  = {35},
+    number  = {2},
+    pages   = {185--199},
+    year    = {1968},
+}
+
+@article{laibson1997,
+    title   = {Golden Eggs and Hyperbolic Discounting},
+    author  = {Laibson, David},
+    journal = {The Quarterly Journal of Economics},
+    volume  = {112},
+    number  = {2},
+    pages   = {443--478},
+    year    = {1997},
+}
+
+@article{odonoghue1999,
+    title   = {Doing It Now or Later},
+    author  = {O'Donoghue, Ted and Rabin, Matthew},
+    journal = {American Economic Review},
+    volume  = {89},
+    number  = {1},
+    pages   = {103--124},
+    year    = {1999},
+}
+
+@article{jaskiewicz2021qh,
+    title   = {Markov Decision Processes with Quasi-Hyperbolic Discounting},
+    author  = {Ja{\'s}kiewicz, Anna and Nowak, Andrzej S.},
+    journal = {Finance and Stochastics},
+    volume  = {25},
+    number  = {2},
+    pages   = {189--229},
+    year    = {2021},
+}
+
+@inproceedings{eshwar2024qh,
+    title     = {Reinforcement Learning with Quasi-Hyperbolic Discounting},
+    author    = {Eshwar, S. R. and Motwani, Mayank and Roy, Nibedita and Thoppe, Gugan},
+    booktitle = {Proceedings of the IEEE Conference on Decision and Control (CDC)},
+    year      = {2024},
+    note      = {arXiv:2409.10583},
+}
+
+@misc{eshwar2025precommitted,
+    title  = {Teaching Precommitted Agents: Model-Free Policy Evaluation and Control in Quasi-Hyperbolic Discounted {MDPs}},
+    author = {Eshwar, S. R.},
+    year   = {2025},
+    note   = {arXiv:2509.06094},
+}
+
+@article{kakutani1941,
+    title   = {A Generalization of {B}rouwer's Fixed Point Theorem},
+    author  = {Kakutani, Shizuo},
+    journal = {Duke Mathematical Journal},
+    volume  = {8},
+    number  = {3},
+    pages   = {457--459},
+    year    = {1941},
+}
+
+@article{nash1950,
+    title   = {Equilibrium Points in $n$-Person Games},
+    author  = {Nash, John F.},
+    journal = {Proceedings of the National Academy of Sciences},
+    volume  = {36},
+    number  = {1},
+    pages   = {48--49},
+    year    = {1950},
+}
+
+@article{banach1922,
+    title   = {Sur les op{\'e}rations dans les ensembles abstraits et leur application aux {\'e}quations int{\'e}grales},
+    author  = {Banach, Stefan},
+    journal = {Fundamenta Mathematicae},
+    volume  = {3},
+    pages   = {133--181},
+    year    = {1922},
+}
+
+%% ---------------------------------------------------------------------------
+%% Risk-sensitive MDPs
+%% ---------------------------------------------------------------------------
+
+@article{howard1972risk,
+    title   = {Risk-Sensitive {M}arkov Decision Processes},
+    author  = {Howard, Ronald A. and Matheson, James E.},
+    journal = {Management Science},
+    volume  = {18},
+    number  = {7},
+    pages   = {356--369},
+    year    = {1972},
+}
+
+@article{pratt1964,
+    title   = {Risk Aversion in the Small and in the Large},
+    author  = {Pratt, John W.},
+    journal = {Econometrica},
+    volume  = {32},
+    number  = {1/2},
+    pages   = {122--136},
+    year    = {1964},
+}
+
+@article{jaquette1973,
+    title   = {{M}arkov Decision Processes with a New Optimality Criterion: Discrete Time},
+    author  = {Jaquette, Stratton C.},
+    journal = {The Annals of Statistics},
+    volume  = {1},
+    number  = {3},
+    pages   = {496--505},
+    year    = {1973},
+}
+
+@article{jaquette1976,
+    title   = {A Utility Criterion for {M}arkov Decision Processes},
+    author  = {Jaquette, Stratton C.},
+    journal = {Management Science},
+    volume  = {23},
+    number  = {1},
+    pages   = {43--49},
+    year    = {1976},
+}
+
+@article{porteus1975,
+    title   = {On the Optimality of Structured Policies in Countable Stage Decision Processes},
+    author  = {Porteus, Evan L.},
+    journal = {Management Science},
+    volume  = {22},
+    number  = {2},
+    pages   = {148--157},
+    year    = {1975},
+}
+
+@article{chung1987,
+    title   = {Discounted {MDP}'s: Distribution Functions and Exponential Utility Maximization},
+    author  = {Chung, Kun-Jen and Sobel, Matthew J.},
+    journal = {SIAM Journal on Control and Optimization},
+    volume  = {25},
+    number  = {1},
+    pages   = {49--62},
+    year    = {1987},
+}
+
+@article{coraluppi1999,
+    title   = {Risk-Sensitive and Minimax Control of Discrete-Time, Finite-State {M}arkov Decision Processes},
+    author  = {Coraluppi, Stefano P. and Marcus, Steven I.},
+    journal = {Automatica},
+    volume  = {35},
+    number  = {2},
+    pages   = {301--309},
+    year    = {1999},
+}
+
+@inproceedings{borkar2010risk,
+    title     = {Learning Algorithms for Risk-Sensitive Control},
+    author    = {Borkar, Vivek S.},
+    booktitle = {Proceedings of the 19th International Symposium on Mathematical Theory of Networks and Systems (MTNS)},
+    year      = {2010},
+}
+
+@article{prashanth2022risk,
+    title   = {Risk-Sensitive Reinforcement Learning via Policy Gradient Search},
+    author  = {Prashanth, L. A. and Fu, Michael C.},
+    journal = {Foundations and Trends in Machine Learning},
+    volume  = {15},
+    number  = {5},
+    pages   = {537--693},
+    year    = {2022},
+}
+
+@article{bauerle2024survey,
+    title   = {{M}arkov Decision Processes with Risk-Sensitive Criteria: An Overview},
+    author  = {B{\"a}uerle, Nicole and Ja{\'s}kiewicz, Anna},
+    journal = {Mathematical Methods of Operations Research},
+    volume  = {99},
+    number  = {1},
+    pages   = {141--178},
+    year    = {2024},
+}
+
+@misc{bauerle2026stability,
+    title  = {Policy Stability and Ultimate Stationarity in Discounted Risk-Sensitive Stochastic Control},
+    author = {B{\"a}uerle, Nicole and Pitera, Marcin and Stettner, {\L}ukasz},
+    year   = {2026},
+    note   = {arXiv:2601.06998},
+}
+
+@inproceedings{kumar2019ultimately,
+    title     = {Ultimately Stationary Policies to Approximate Risk-Sensitive Discounted {MDPs}},
+    author    = {Kumar, Uday M. and Bhat, Sanjay P. and Kavitha, Veeraruna and Hemachandra, Nandyala},
+    booktitle = {Proceedings of the 12th EAI International Conference on Performance Evaluation Methodologies and Tools (VALUETOOLS)},
+    pages     = {63--70},
+    year      = {2019},
+}
+
+@misc{kumar2022constrained,
+    title  = {Approximate Solutions to Constrained Risk-Sensitive {M}arkov Decision Processes},
+    author = {Kumar, Uday M. and Bhat, Sanjay P. and Kavitha, Veeraruna and Hemachandra, Nandyala},
+    year   = {2022},
+    note   = {arXiv:2209.14963},
+}
+
+@inproceedings{hau2023entropic,
+    title     = {Entropic Risk Optimization in Discounted {MDPs}},
+    author    = {Hau, Jia Lin and Petrik, Marek and Ghavamzadeh, Mohammad},
+    booktitle = {Proceedings of the International Conference on Artificial Intelligence and Statistics (AISTATS)},
+    pages     = {47--76},
+    year      = {2023},
 }
 
 @misc{thoppe2026porteus,
@@ -30,19 +363,268 @@
     note   = {arXiv:2605.08053},
 }
 
-@inproceedings{kumar2019ultimately,
-    title     = {Ultimately Stationary Policies to Approximate Risk-Sensitive Discounted {MDPs}},
-    author    = {Kumar, Uday M. and Bhat, Sanjay P. and Kavitha, Veeraruna and Hemachandra, Nandyala},
-    booktitle = {Proceedings of the 12th EAI International Conference on Performance Evaluation Methodologies and Tools (VALUETOOLS)},
-    year      = {2019},
+@misc{naskar2026finite,
+    title  = {Finite-Time Analysis of Discounted Exponential-Utility Reinforcement Learning},
+    author = {Naskar, Ankur and T. A., Vivek and Kumar, Aditya and Thoppe, Gugan and Prashanth, L. A.},
+    year   = {2026},
+    note   = {arXiv:2608.01917},
 }
 
-@article{porteus1975,
-    title   = {On the Optimality of Structured Policies in Countable Stage Decision Processes},
-    author  = {Porteus, Evan L.},
-    journal = {Management Science},
+@inproceedings{thoppe2024risk,
+    title     = {Risk Estimation in a {M}arkov Cost Process: Lower and Upper Bounds},
+    author    = {Thoppe, Gugan and Prashanth, L. A. and Bhat, Sanjay P.},
+    booktitle = {Proceedings of the 41st International Conference on Machine Learning (ICML)},
+    series    = {PMLR},
+    volume    = {235},
+    pages     = {48124--48138},
+    year      = {2024},
+}
+
+%% ---------------------------------------------------------------------------
+%% Function approximation, TD and stochastic approximation
+%% ---------------------------------------------------------------------------
+
+@article{robbins1951,
+    title   = {A Stochastic Approximation Method},
+    author  = {Robbins, Herbert and Monro, Sutton},
+    journal = {The Annals of Mathematical Statistics},
     volume  = {22},
-    number  = {2},
-    pages   = {148--157},
-    year    = {1975},
+    number  = {3},
+    pages   = {400--407},
+    year    = {1951},
+}
+
+@article{sutton1988td,
+    title   = {Learning to Predict by the Methods of Temporal Differences},
+    author  = {Sutton, Richard S.},
+    journal = {Machine Learning},
+    volume  = {3},
+    number  = {1},
+    pages   = {9--44},
+    year    = {1988},
+}
+
+@article{tsitsiklis1997td,
+    title   = {An Analysis of Temporal-Difference Learning with Function Approximation},
+    author  = {Tsitsiklis, John N. and Van Roy, Benjamin},
+    journal = {IEEE Transactions on Automatic Control},
+    volume  = {42},
+    number  = {5},
+    pages   = {674--690},
+    year    = {1997},
+}
+
+@article{watkins1992,
+    title   = {{Q}-Learning},
+    author  = {Watkins, Christopher J. C. H. and Dayan, Peter},
+    journal = {Machine Learning},
+    volume  = {8},
+    pages   = {279--292},
+    year    = {1992},
+}
+
+@inproceedings{baird1995,
+    title     = {Residual Algorithms: Reinforcement Learning with Function Approximation},
+    author    = {Baird, Leemon},
+    booktitle = {Proceedings of the Twelfth International Conference on Machine Learning (ICML)},
+    pages     = {30--37},
+    year      = {1995},
+}
+
+@article{lagoudakis2003lspi,
+    title   = {Least-Squares Policy Iteration},
+    author  = {Lagoudakis, Michail G. and Parr, Ronald},
+    journal = {Journal of Machine Learning Research},
+    volume  = {4},
+    pages   = {1107--1149},
+    year    = {2003},
+}
+
+@article{thoppe2019concentration,
+    title   = {A Concentration Bound for Stochastic Approximation via {A}lekseev's Formula},
+    author  = {Thoppe, Gugan and Borkar, Vivek},
+    journal = {Stochastic Systems},
+    volume  = {9},
+    number  = {1},
+    pages   = {1--26},
+    year    = {2019},
+}
+
+@inproceedings{dalal2018td0,
+    title     = {Finite Sample Analyses for {TD(0)} with Function Approximation},
+    author    = {Dalal, Gal and Sz{\"o}r{\'e}nyi, Bal{\'a}zs and Thoppe, Gugan and Mannor, Shie},
+    booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+    year      = {2018},
+}
+
+@inproceedings{dalal2018twotimescale,
+    title     = {Finite Sample Analysis of Two-Timescale Stochastic Approximation with Applications to Reinforcement Learning},
+    author    = {Dalal, Gal and Thoppe, Gugan and Sz{\"o}r{\'e}nyi, Bal{\'a}zs and Mannor, Shie},
+    booktitle = {Proceedings of the Conference on Learning Theory (COLT)},
+    year      = {2018},
+}
+
+@inproceedings{dalal2020tale,
+    title     = {A Tale of Two-Timescale Reinforcement Learning with the Tightest Finite-Time Bound},
+    author    = {Dalal, Gal and Sz{\"o}r{\'e}nyi, Bal{\'a}zs and Thoppe, Gugan},
+    booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+    year      = {2020},
+}
+
+@inproceedings{naskar2026seminorm,
+    title     = {Parameter-Free Optimal Rates for Nonlinear Semi-Norm Contractions with Applications to {Q}-Learning},
+    author    = {Naskar, Ankur and Thoppe, Gugan and Gupta, Vijay},
+    booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+    year      = {2026},
+}
+
+@inproceedings{thrun1993,
+    title     = {Issues in Using Function Approximation for Reinforcement Learning},
+    author    = {Thrun, Sebastian and Schwartz, Anton},
+    booktitle = {Proceedings of the Connectionist Models Summer School},
+    year      = {1993},
+}
+
+@inproceedings{vanhasselt2010double,
+    title     = {Double {Q}-Learning},
+    author    = {van Hasselt, Hado},
+    booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+    volume    = {23},
+    year      = {2010},
+}
+
+@article{mnih2015dqn,
+    title   = {Human-Level Control through Deep Reinforcement Learning},
+    author  = {Mnih, Volodymyr and Kavukcuoglu, Koray and Silver, David and others},
+    journal = {Nature},
+    volume  = {518},
+    pages   = {529--533},
+    year    = {2015},
+}
+
+@article{gopalan2026dqn,
+    title   = {Does {DQN} Learn?},
+    author  = {Gopalan, Aditya and Thoppe, Gugan},
+    journal = {IEEE Transactions on Automatic Control},
+    year    = {2026},
+    note    = {arXiv:2205.13617},
+}
+
+@inproceedings{scherrer2012nonstationary,
+    title     = {On the Use of Non-Stationary Policies for Stationary Infinite-Horizon {M}arkov Decision Processes},
+    author    = {Scherrer, Bruno and Lesner, Boris},
+    booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+    volume    = {25},
+    year      = {2012},
+}
+
+%% ---------------------------------------------------------------------------
+%% Conservative updates and policy optimisation
+%% ---------------------------------------------------------------------------
+
+@inproceedings{kakade2002,
+    title     = {Approximately Optimal Approximate Reinforcement Learning},
+    author    = {Kakade, Sham and Langford, John},
+    booktitle = {Proceedings of the Nineteenth International Conference on Machine Learning (ICML)},
+    pages     = {267--274},
+    year      = {2002},
+}
+
+@inproceedings{schulman2015trpo,
+    title     = {Trust Region Policy Optimization},
+    author    = {Schulman, John and Levine, Sergey and Abbeel, Pieter and Jordan, Michael and Moritz, Philipp},
+    booktitle = {Proceedings of the 32nd International Conference on Machine Learning (ICML)},
+    pages     = {1889--1897},
+    year      = {2015},
+}
+
+@misc{schulman2017ppo,
+    title  = {Proximal Policy Optimization Algorithms},
+    author = {Schulman, John and Wolski, Filip and Dhariwal, Prafulla and Radford, Alec and Klimov, Oleg},
+    year   = {2017},
+    note   = {arXiv:1707.06347},
+}
+
+@article{metelli2021spi,
+    title   = {Safe Policy Iteration: A Monotonically Improving Approximate Policy Iteration Approach},
+    author  = {Metelli, Alberto Maria and Pirotta, Matteo and Calandriello, Daniele and Restelli, Marcello},
+    journal = {Journal of Machine Learning Research},
+    volume  = {22},
+    number  = {97},
+    pages   = {1--83},
+    year    = {2021},
+}
+
+@inproceedings{dalal2025treeexpansion,
+    title     = {Policy Gradient with Tree Expansion},
+    author    = {Dalal, Gal and Hallak, Assaf and Thoppe, Gugan and Mannor, Shie and Chechik, Gal},
+    booktitle = {Proceedings of the 42nd International Conference on Machine Learning (ICML)},
+    year      = {2025},
+}
+
+%% ---------------------------------------------------------------------------
+%% Reliable policy iteration
+%% ---------------------------------------------------------------------------
+
+@inproceedings{eshwar2026monotone,
+    title     = {Monotone and Conservative Policy Iteration Beyond the Tabular Case},
+    author    = {Eshwar, S. R. and Thoppe, Gugan and Barua, Ananyabrata and Gopalan, Aditya and Dalal, Gal},
+    booktitle = {Proceedings of the International Conference on Artificial Intelligence and Statistics (AISTATS)},
+    year      = {2026},
+    note      = {arXiv:2506.07134; earlier version titled ``Reliable Critics: Monotonic Improvement and Convergence Guarantees for Reinforcement Learning''},
+}
+
+@inproceedings{eshwar2025rpi,
+    title     = {Reliable Policy Iteration: Performance Robustness Across Architecture and Environment Perturbations},
+    author    = {Eshwar, S. R. and Mukherjee, Aniruddha and Saha, Kintan and Agarwal, Krishna and Thoppe, Gugan and Gopalan, Aditya and Dalal, Gal},
+    booktitle = {Eleventh Indian Control Conference (ICC-11)},
+    year      = {2025},
+    note      = {arXiv:2512.12088},
+}
+
+@inproceedings{lillicrap2015ddpg,
+    title     = {Continuous Control with Deep Reinforcement Learning},
+    author    = {Lillicrap, Timothy P. and Hunt, Jonathan J. and Pritzel, Alexander and Heess, Nicolas and Erez, Tom and Tassa, Yuval and Silver, David and Wierstra, Daan},
+    booktitle = {International Conference on Learning Representations (ICLR)},
+    year      = {2016},
+    note      = {arXiv:1509.02971},
+}
+
+@inproceedings{fujimoto2018td3,
+    title     = {Addressing Function Approximation Error in Actor-Critic Methods},
+    author    = {Fujimoto, Scott and van Hoof, Herke and Meger, David},
+    booktitle = {Proceedings of the 35th International Conference on Machine Learning (ICML)},
+    pages     = {1587--1596},
+    year      = {2018},
+}
+
+@article{defarias2003lp,
+    title   = {The Linear Programming Approach to Approximate Dynamic Programming},
+    author  = {de Farias, Daniela Pucci and Van Roy, Benjamin},
+    journal = {Operations Research},
+    volume  = {51},
+    number  = {6},
+    pages   = {850--865},
+    year    = {2003},
+}
+
+%% ---------------------------------------------------------------------------
+%% Probability tools
+%% ---------------------------------------------------------------------------
+
+@article{hoeffding1963,
+    title   = {Probability Inequalities for Sums of Bounded Random Variables},
+    author  = {Hoeffding, Wassily},
+    journal = {Journal of the American Statistical Association},
+    volume  = {58},
+    number  = {301},
+    pages   = {13--30},
+    year    = {1963},
+}
+
+@book{pinsker1964,
+    title     = {Information and Information Stability of Random Variables and Processes},
+    author    = {Pinsker, Mark S.},
+    publisher = {Holden-Day},
+    year      = {1964},
 }

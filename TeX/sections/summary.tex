@@ -1,7 +1,62 @@
 %% summary.tex
 
-\chapter{End-term revision sheet}
+\chapter{The big picture}
 \label{ch:summary}
+
+\section{A family tree of policy iteration}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+            m/.style={draw, rounded corners=3pt, align=center, font=\small, minimum height=9mm, minimum width=2.9cm, inner sep=3pt, fill=#1},
+            m/.default=white,
+            arr/.style={-{Stealth[length=2mm]}, thick, gray!70!black},
+            lab/.style={font=\scriptsize, fill=white, inner sep=1pt, align=center},
+        ]
+        %% row 0
+        \node[m=blue!8] (pi) at (5, 0) {PI \cite{howard1960}\\exact \( Q_\mu \), greedy};
+        %% row 1
+        \node[m=blue!8] (vi) at (0, -2.2) {VI / MPI\\\cite{bellman1957,puterman1978mpi}};
+        \node[m=red!8] (api) at (5, -2.2) {API / LSPI, \( f \approx Q_\mu \)\\\cite{bertsekas1996ndp,lagoudakis2003lspi}};
+        \node[m=orange!10] (cpi) at (10, -2.2) {CPI, mixture step\\\cite{kakade2002}};
+        %% row 2
+        \node[m=blue!8] (adp) at (0, -4.4) {asynchronous DP\\\cite{bertsekas1982distributed}};
+        \node[m=red!8] (dqn) at (5, -4.4) {\( Q \)-learning / DQN\\\cite{watkins1992,mnih2015dqn,gopalan2026dqn}};
+        \node[m=orange!10] (trpo) at (10, -4.4) {TRPO / PPO, Safe PI\\\cite{schulman2015trpo,schulman2017ppo,metelli2021spi}};
+        %% row 3
+        \node[m=green!12, very thick] (rpi) at (2.5, -6.8) {RPI \cite{eshwar2026monotone}\\certified \( f \leq Q_\mu \)};
+        \node[m=green!12, very thick] (crpi) at (7.5, -6.8) {CRPI \cite{eshwar2026monotone}\\certified + mixture};
+        \draw[arr] (pi) -- node[lab, pos=0.5] {partial evaluation} (vi);
+        \draw[arr] (pi) -- node[lab, pos=0.5] {approximate critic} (api);
+        \draw[arr] (pi) -- node[lab, pos=0.5] {conservative actor} (cpi);
+        \draw[arr] (vi) -- node[lab] {any order} (adp);
+        \draw[arr] (api) -- node[lab] {sampled optimality operator} (dqn);
+        \draw[arr] (cpi) -- node[lab] {trust region} (trpo);
+        \draw[arr] (adp.south) |- node[lab, pos=0.25] {monotone\\invariant} (rpi.west);
+        \draw[arr] (api.south west) to[out=-120, in=90] node[lab, pos=0.82, right=1pt] {Bellman-constrained critic} (rpi.north);
+        \draw[arr] (rpi) -- (crpi);
+        \draw[arr, dashed] (cpi.south east) to[out=-60, in=0] node[lab, pos=0.7] {mixture\\update} (crpi.east);
+    \end{tikzpicture}
+    \caption{How the algorithms in these notes relate. Blue: exact, tabular. Red/orange: approximate critics or conservative actors, with guarantees that need accurate values. Green: guarantees under arbitrary function approximation.}
+    \label{fig:family-tree}
+\end{figure}
+
+\section{Which criterion, which policy class?}
+
+\begin{center}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{@{}p{3.6cm}p{4.6cm}p{4.2cm}p{4.0cm}@{}}
+        \toprule
+        Criterion & Optimal policy structure & Planning & Learning \\
+        \midrule
+        exponential discount & stationary, deterministic & VI / PI / MPI & \( Q \)-learning, TD, actor--critic \\
+        QH discount (pre-committed) & \( (\mu^\ast, \mu_\gamma^\ast, \mu_\gamma^\ast, \dots) \) & exponential VI + one greedy step & QH \( Q \)-learning \cite{eshwar2025precommitted} \\
+        QH discount (sophisticated) & MPE: stationary, often stochastic & fixed point of \( \mathrm{BR} \) & critic--actor \cite{eshwar2024qh} \\
+        entropic risk (direct) & Markov, ultimately stationary & tail + backward bootstrapping & Porteus-tail learning \cite{thoppe2026porteus} \\
+        Porteus & stationary, deterministic & VI / PI on \( \Bell^\lambda \) & exponential-utility \( Q \)-learning \cite{thoppe2026exponential} \\
+        \bottomrule
+    \end{tabular}
+\end{center}
 
 \section{Operators and their properties}
 

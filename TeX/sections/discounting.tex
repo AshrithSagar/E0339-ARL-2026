@@ -3,28 +3,58 @@
 \chapter{Beyond exponential discounting}
 \label{ch:discounting}
 
-\emph{Lectures 8--9.} Exponential discounting is mathematically convenient, but it cannot model a basic feature of human behaviour: \emph{preference reversal} (present bias).
-Reference: S.~Dhami, \emph{The Foundations of Behavioral Economic Analysis}.
+\begin{objectives}
+    \begin{itemize}
+        \item Define a general \kl{discount function} and explain \kl{preference reversal}.
+        \item Prove that exponential discounting cannot produce preference reversal, while \kl{hyperbolic} discounting can.
+        \item Show that ``the continuation problem equals the original problem'' characterises exponential discounting, and introduce \kl{quasi-hyperbolic discounting} as a tractable compromise.
+    \end{itemize}
+\end{objectives}
+
+Exponential discounting \cite{samuelson1937} is mathematically convenient, but it cannot model a basic feature of human behaviour: \emph{present bias}.
+References: \cite{strotz1955,laibson1997,dhami2016}.
 
 \section{General discount functions}
 
 \begin{definition}{Discount function}{discount}
-    A discount function is \( D : \mathbb{Z}_{\geq 0} \to (0, 1] \) with \( D(0) = 1 \).
+    A ""discount function"" is \( D : \mathbb{Z}_{\geq 0} \to (0, 1] \) with \( D(0) = 1 \).
     \( D(t) \) is the value the agent assigns \emph{at time 0} to a unit reward received at time \( t \).
     The objective is \( \E^{\pi}{\sum_{t \geq 0} D(t)\, r(S_t, A_t)} \).
-    Exponential discounting is \( D(t) = \gamma^t \).
+    \intro[exponential discounting]{Exponential discounting} is \( D(t) = \gamma^t \).
 \end{definition}
 
 \section{A thought experiment: preference reversal}
-\index{preference reversal}
 
-Consider four deterministic reward streams (rewards = e.g.\ hours of phone scrolling):
+Consider four deterministic reward streams (think of rewards as hours of something pleasant):
 \begin{align*}
     R^{(1)} &= (1, 0, 0, \dots), & R^{(2)} &= (0, 2, 0, \dots), \\
     R^{(3)} &= (0, \dots, 0, \underset{k}{1}, 0, 0, \dots), & R^{(4)} &= (0, \dots, 0, 0, \underset{k+1}{2}, 0, \dots).
 \end{align*}
 A typical human prefers \( R^{(1)} \succ R^{(2)} \) (take 1 now rather than 2 tomorrow) but \( R^{(4)} \succ R^{(3)} \) (if both are far away, wait one extra day for double).
-Example: ``Exercise today?'' --- no. ``Exercise one week from today (asked today)?'' --- yes, yes, yes.
+Example: ``Exercise today?'' --- no. ``Exercise one week from today (asked today)?'' --- yes.
+This is a ""preference reversal"" (the \emph{common difference effect} \cite{dhami2016}).
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+            rew/.style={draw, circle, fill=#1, minimum size=6mm, inner sep=0pt, font=\small},
+        ]
+        \draw[-{Stealth}] (0, 0) -- (12.5, 0) node[right, font=\small] {time};
+        \foreach \x/\l in {0/0, 1.2/1, 8/k, 9.2/k+1} {
+            \draw (\x, 0.1) -- (\x, -0.1) node[below, font=\scriptsize] {\( \l \)};
+        }
+        \node at (4.6, -0.3) {\( \cdots \)};
+        \node[rew=red!20] at (0, 0.7) {1};
+        \node[rew=blue!20] at (1.2, 0.7) {2};
+        \node[rew=red!20] at (8, 0.7) {1};
+        \node[rew=blue!20] at (9.2, 0.7) {2};
+        \draw[decorate, decoration={brace, amplitude=4pt}] (-0.3, 1.2) -- node[above=4pt, font=\small, align=center] {near: prefer \textcolor{red!70!black}{1 now}} (1.5, 1.2);
+        \draw[decorate, decoration={brace, amplitude=4pt}] (7.7, 1.2) -- node[above=4pt, font=\small, align=center] {far: prefer \textcolor{blue!70!black}{2 later}} (9.5, 1.2);
+        \draw[-{Stealth}, dashed, gray] (8.6, -0.9) to[bend left=15] node[below, font=\scriptsize] {as time passes, the far choice becomes the near one} (0.6, -0.9);
+    \end{tikzpicture}
+    \caption{Preference reversal: the same trade-off (one day's wait for double) is judged differently depending on how far away it is.}
+    \label{fig:reversal}
+\end{figure}
 
 Under a discount function \( D \) these preferences mean
 \[
@@ -43,9 +73,35 @@ Under a discount function \( D \) these preferences mean
         \frac{D(k+1)}{D(k)} = \frac{1 + \eta k}{1 + \eta(k+1)} = 1 - \frac{\eta}{1 + \eta(k+1)} \xrightarrow{k \to \infty} 1,
     \]
     so preference reversal is captured for \( k \) large.
+    This is ""hyperbolic discounting"".
 \end{itemize}
 The \( \tfrac12 \) is just a placeholder indicating where the reversal occurs.
 A good model should both capture behaviour \emph{and} be mathematically tractable: exponential has the second, hyperbolic the first.
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+                width=9cm, height=5.2cm,
+                xlabel={\( t \)}, ylabel={\( D(t+1)/D(t) \)},
+                xmin=-0.3, xmax=10.3, ymin=0, ymax=1.05,
+                legend style={at={(1.03,0.5)}, anchor=west, font=\small}, legend cell align=left,
+                grid=major, grid style={gray!20},
+            ]
+            \fill[red!8] (axis cs:-0.3, 0) rectangle (axis cs:10.3, 0.5);
+            \addplot[blue, thick, mark=*, mark size=1.5pt, samples at={0,...,10}] {0.8};
+            \addlegendentry{exponential \( 0.8^t \)}
+            \addplot[orange!80!black, thick, mark=square*, mark size=1.5pt, samples at={0,...,10}] {(1 + 1.5*x)/(1 + 1.5*(x+1))};
+            \addlegendentry{hyperbolic \( 1/(1 + 1.5t) \)}
+            \addplot[green!50!black, thick, mark=triangle*, mark size=2pt] coordinates {(0, 0.405) (1, 0.9) (2, 0.9) (3, 0.9) (4, 0.9) (5, 0.9) (6, 0.9) (7, 0.9) (8, 0.9) (9, 0.9) (10, 0.9)};
+            \addlegendentry{QH \( \sigma = 0.45, \gamma = 0.9 \)}
+            \draw[red!70!black, dashed] (axis cs:-0.3, 0.5) -- (axis cs:10.3, 0.5);
+            \node[font=\small, red!60!black, anchor=south west] at (axis cs:1.5, 0.1) {ratio \( < \tfrac12 \): prefer 1 now over 2 next};
+        \end{axis}
+    \end{tikzpicture}
+    \caption{One-step discount ratios. Preference reversal needs the ratio below \( \tfrac12 \) early and above \( \tfrac12 \) later: impossible for a constant ratio.}
+    \label{fig:ratio}
+\end{figure}
 
 \section{What makes exponential discounting special}
 
@@ -62,8 +118,12 @@ the problem from time 1 onwards is \emph{the same problem} (Markov + stationarit
     With \( h = 1 \): \( D(t+1) = D(1) D(t) \), so \( D(2) = D(1)^2 \), \( D(3) = D(1) D(2) = D(1)^3 \), and inductively \( D(t) = D(1)^t \).
 \end{proof}
 
-\begin{definition}{Quasi-hyperbolic (\( \beta\delta \)) discounting}{qh}
-    (Phelps \& Pollak, 1968.)
+\begin{intuition}
+    Proposition~\ref{prop:memoryless} is the discrete analogue of the fact that the exponential distribution is the only memoryless one.
+    Any other discount function makes ``tomorrow's problem'' a \emph{different} problem from today's, which is the root of \kl{time inconsistency} (Chapter~\ref{ch:qh}) \cite{strotz1955}.
+\end{intuition}
+
+\begin{definition}{Quasi-hyperbolic (\( \beta\delta \)) discounting \cite{phelps1968,laibson1997}}{qh}
     For \( \sigma, \gamma \in (0, 1) \),
     \[
         D(t) = \begin{cases} 1, & t = 0, \\ \sigma \gamma^t, & t \geq 1, \end{cases}
@@ -72,6 +132,7 @@ the problem from time 1 onwards is \emph{the same problem} (Markov + stationarit
     \]
     \( \gamma \) models \emph{long-term} impatience and \( \sigma \) \emph{short-term} impatience (a sharp drop after \( t = 0 \)).
     It captures preference reversal iff \( \sigma\gamma < \tfrac12 < \gamma \).
+    This is ""quasi-hyperbolic discounting"" (QH), also called \( \beta\delta \)-discounting in economics.
 \end{definition}
 
 Only \emph{relative} values matter, so \( (1, \sigma\gamma, \sigma\gamma^2, \dots) \) is equivalent to \( (\sigma', \gamma, \gamma^2, \dots) \) with \( \sigma' = 1/\sigma \): neither exponential nor hyperbolic, ``quasi-exponential'', aiming for the best of both worlds.
@@ -109,6 +170,20 @@ and the tail is an \emph{exponentially} discounted problem.
 
 \begin{remark}
     Exponential discounting does not capture present bias; hyperbolic does but is intractable.
-    QH discounting is a two-parameter compromise.
-    ``Boiling problems down to their essence, then using mathematical machinery'' --- the lesson from this chapter.
+    QH discounting is a two-parameter compromise, and the one used in RL with present-biased agents \cite{eshwar2024qh,eshwar2025precommitted}.
+    The lesson: boil a problem down to its essence, then bring in the mathematical machinery.
 \end{remark}
+
+\begin{takeaways}
+    \begin{itemize}
+        \item Preference reversal requires the one-step ratio \( D(t+1)/D(t) \) to change with \( t \).
+        \item Exponential discounting is the \emph{only} memoryless discount, which is what makes Bellman's recursion time-invariant.
+        \item QH discounting keeps an exponential tail after one ``impatient'' step, so much of the classical theory survives.
+    \end{itemize}
+\end{takeaways}
+
+\begin{checkyourself}
+    \cyq{disc-1} For QH with \( \gamma = 0.9 \), for which \( \sigma \) does the agent prefer 1 now over 2 tomorrow, yet 2 at \( k+1 \) over 1 at \( k \) for every \( k \geq 1 \)?
+    \cyq{disc-2} For hyperbolic \( D(t) = 1/(1 + 2t) \), find the smallest \( k \) at which the reversal happens.
+    \cyq{disc-3} Why is \( (1, \sigma\gamma, \sigma\gamma^2, \dots) \) equivalent to \( (1/\sigma, \gamma, \gamma^2, \dots) \) for ranking policies?
+\end{checkyourself}

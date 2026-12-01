@@ -3,9 +3,16 @@
 \chapter{Decision making under uncertainty}
 \label{ch:single-stage}
 
-\emph{Lectures 1--2.} From static optimisation to sequential decision making.
-The key challenge throughout the course: we must \emph{decide under uncertainty}.
-(The instructor followed Aditya Mahajan's lecture notes for this part.)
+\begin{objectives}
+    \begin{itemize}
+        \item Pose a decision under uncertainty as optimising an expectation, and draw it as a \kl{decision tree}.
+        \item See why observing information before acting turns a policy search (exponential) into state-wise optimisation (polynomial).
+        \item Identify the two operations of a \kl{Bellman backup}: average at chance nodes, optimise at decision nodes.
+    \end{itemize}
+\end{objectives}
+
+From static optimisation to sequential decision making; the key challenge throughout is that we must \emph{decide under uncertainty}.
+This chapter follows Mahajan's notes \cite{mahajan_notes}; see also \cite[Ch.~1]{bertsekas2012dp}.
 
 \section{From deterministic to stochastic optimisation}
 
@@ -29,10 +36,15 @@ Now the cost also depends on a random variable \( W \in \cW \) with known law, a
 \end{equation}
 Conceptually (P-Stoc) is (P-Det) with \( c \leftarrow Q \); the only new difficulty is computational: evaluating \( Q(a) \) needs an expectation.
 
-\section{The newsvendor problem}
-\index{newsvendor}
+\begin{intuition}[Why an expectation?]
+    Minimising \( \E{c(a, W)} \) is the \emph{risk-neutral} choice: it ranks actions by their average outcome only.
+    It is a modelling decision, not a law of nature.
+    Part~III replaces the expectation by a risk measure that also sees the spread of \( c(a, W) \).
+\end{intuition}
 
-\begin{example}{Newsvendor}{newsvendor}
+\section{The newsvendor problem}
+
+\begin{example}{Newsvendor \cite{mahajan_notes}}{newsvendor}
     Each morning a newsvendor buys \( a \) newspapers at price \( p \) each, before seeing the demand \( W \); each is sold at \( q > p \); unsold copies are worthless.
     The reward is
     \[
@@ -70,11 +82,11 @@ Conceptually (P-Stoc) is (P-Det) with \( c \leftarrow Q \); the only new difficu
         \node[leaf, label=right:{\( r = -10 \)}] (l3) at (6, -0.6) {};
         \node[leaf, label=right:{\( r = 20 \)}] (l4) at (6, -2) {};
         \draw (d) -- node[lbl] {\( a = 10 \)} (c1);
-        \draw (d) -- node[lbl, below] {\( a = 20 \)} (c2);
-        \draw (c1) -- node[lbl] {\( W{=}5 \)} (l1);
-        \draw (c1) -- node[lbl, below] {\( W{=}20 \)} (l2);
-        \draw (c2) -- node[lbl] {\( W{=}5 \)} (l3);
-        \draw (c2) -- node[lbl, below] {\( W{=}20 \)} (l4);
+        \draw[very thick, blue!60!black] (d) -- node[lbl, below] {\( a = 20 \)} (c2);
+        \draw (c1) -- node[lbl] {\( \tfrac14 \)} (l1);
+        \draw (c1) -- node[lbl, below] {\( \tfrac34 \)} (l2);
+        \draw (c2) -- node[lbl] {\( \tfrac14 \)} (l3);
+        \draw (c2) -- node[lbl, below] {\( \tfrac34 \)} (l4);
         \node[font=\small, blue!60!black] at (2.2, 1.95) {\( Q(10) = 7.5 \)};
         \node[font=\small, blue!60!black] at (2.2, -1.95) {\( Q(20) = 12.5 \)};
         \begin{scope}[xshift=9.5cm]
@@ -86,11 +98,17 @@ Conceptually (P-Stoc) is (P-Det) with \( c \leftarrow Q \); the only new difficu
             \node[anchor=west] at (0.4, -0.8) {\small leaf (realised reward)};
         \end{scope}
     \end{tikzpicture}
-    \caption{Decision tree for the newsvendor. Averaging at chance nodes and then maximising at the decision node solves the problem.}
+    \caption{Decision tree for the newsvendor; edge labels at chance nodes are probabilities. Averaging at chance nodes and then maximising at the decision node solves the problem (optimal branch in bold).}
     \label{fig:newsvendor}
 \end{figure}
 
+A ""decision tree"" alternates decision nodes (we act) and chance nodes (nature acts).
 Mahajan's notes also treat (i) finite but arbitrary \( \cW \), (ii) continuous \( \cW \), and (iii) the data-driven case where only samples \( \mathcal{D}_K = \set{w^{(1)}, \dots, w^{(K)}} \) of past demand are available (replace the true law by the empirical one).
+
+\begin{intuition}[The newsvendor in general]
+    For continuous demand with CDF \( F_W \), the optimal order is the \emph{critical fractile} \( a^\ast = F_W^{-1}\big(\frac{q - p}{q}\big) \): order until the marginal chance of selling one more copy equals the cost--price ratio \cite{mahajan_notes}.
+    In our example \( \frac{q-p}{q} = \frac12 \) and \( \PP(W \leq 5) = \frac14 < \frac12 \), so ordering 20 is right.
+\end{intuition}
 
 \section{Stochastic optimisation with observations}
 
@@ -99,8 +117,8 @@ Often the decision maker observes data informative about \( W \) before acting.
 \begin{example}{Weather-aware newsvendor}{weather}
     The weather \( S \in \set{\text{sunny}, \text{rainy}} \), each w.p.\ \( \tfrac12 \), is observed before ordering.
     \( \PP(W = 5 \mid \text{sunny}) = \tfrac14 \), \( \PP(W = 20 \mid \text{sunny}) = \tfrac34 \), \( \PP(W = 5 \mid \text{rainy}) = \tfrac34 \), \( \PP(W = 20 \mid \text{rainy}) = \tfrac14 \).
-    A policy is a map \( \pi : \cS \to \cA \), and we maximise \( J(\pi) = \E{r(S, \pi(S), W)} \).
-    There are \( \abs{\cA}^{\abs{\cS}} = 4 \) deterministic policies:
+    A \kl{policy} is a map \( \pi : \cS \to \cA \), and we maximise \( J(\pi) = \E{r(S, \pi(S), W)} \).
+    There are \( \abs{\cA}^{\abs{\cS}} = 4 \) \kl{deterministic policies}:
     \begin{center}
         \begin{tabular}{@{}lccc@{}}
             \toprule
@@ -117,6 +135,44 @@ Often the decision maker observes data informative about \( W \) before acting.
     \( Q(\text{sunny}, 10) = 7.5 \), \( Q(\text{sunny}, 20) = 12.5 \), \( Q(\text{rainy}, 10) = 2.5 \), \( Q(\text{rainy}, 20) = -2.5 \).
     So \( \pi^\ast = \pi_3 \): order 20 on sunny days and 10 on rainy days.
 \end{example}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+            dec/.style={draw, rectangle, minimum size=5mm, fill=blue!10},
+            chance/.style={draw, circle, minimum size=5mm, fill=orange!15},
+            lbl/.style={font=\scriptsize, midway, sloped, above},
+            val/.style={font=\scriptsize, blue!60!black},
+            x=1cm, y=1cm,
+        ]
+        \node[chance] (root) at (0, 0) {};
+        \node[dec] (ds) at (3, 1.8) {};
+        \node[dec] (dr) at (3, -1.8) {};
+        \draw (root) -- node[lbl] {sunny, \( \tfrac12 \)} (ds);
+        \draw (root) -- node[lbl, below] {rainy, \( \tfrac12 \)} (dr);
+        \node[chance] (s10) at (6, 2.6) {};
+        \node[chance] (s20) at (6, 1.0) {};
+        \node[chance] (r10) at (6, -1.0) {};
+        \node[chance] (r20) at (6, -2.6) {};
+        \draw (ds) -- node[lbl] {\( a = 10 \)} (s10);
+        \draw[very thick, blue!60!black] (ds) -- node[lbl, below] {\( a = 20 \)} (s20);
+        \draw[very thick, blue!60!black] (dr) -- node[lbl] {\( a = 10 \)} (r10);
+        \draw (dr) -- node[lbl, below] {\( a = 20 \)} (r20);
+        \node[val, right=2mm of s10] {\( Q = 7.5 \)};
+        \node[val, right=2mm of s20] {\( Q = 12.5 \)};
+        \node[val, right=2mm of r10] {\( Q = 2.5 \)};
+        \node[val, right=2mm of r20] {\( Q = -2.5 \)};
+        \node[val, above=1mm of ds] {\( V^\ast = 12.5 \)};
+        \node[val, below=1mm of dr] {\( V^\ast = 2.5 \)};
+        \node[val, left=1mm of root, align=right] {\( J^\ast = \tfrac12(12.5) + \tfrac12(2.5) \)\\\( = 7.5 \)};
+        \node[font=\small, align=left, anchor=west, text width=4.3cm] at (8.2, 0) {
+            The state is revealed \emph{before} acting, so the decision nodes sit below a chance node.\\[3pt]
+            Each decision node is optimised \emph{separately}: \( 2 \times 2 \) comparisons instead of \( 2^2 \) policies.
+        };
+    \end{tikzpicture}
+    \caption{Decision tree for the weather-aware newsvendor (demand leaves omitted). Bold: the optimal policy \( \pi_3 \).}
+    \label{fig:weather-tree}
+\end{figure}
 
 Brute force needs \( \abs{\cA}^{\abs{\cS}} \) evaluations of \( J \).
 The structured approach decouples across states.
@@ -138,7 +194,7 @@ The structured approach decouples across states.
 
 \begin{remark}[Key observation]
     Although a policy must specify an action at \emph{every} state, the choices at different states are \emph{decoupled}.
-    This is the seed of dynamic programming.
+    This is the seed of dynamic programming \cite{bellman1957}.
 \end{remark}
 
 \paragraph{Computational effort.}
@@ -148,8 +204,28 @@ Computing \( Q(s, a) = \sum_{w} r(s, a, w) \PP(W = w \mid S = s) \) costs \( \bi
     \item State-wise: \( \max_a Q(s, a) \) costs \( \bigoh{\abs{\cA} \abs{\cW}} \) per state: total \( \bigoh{\abs{\cS} \abs{\cA} \abs{\cW}} \), \emph{polynomial} in \( \abs{\cS} \abs{\cA} \).
 \end{itemize}
 
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+                width=9cm, height=5cm,
+                ymode=log, log basis y=10,
+                xlabel={\( \abs{\cS} \)}, ylabel={operations (\( \abs{\cW} = 1 \))},
+                xmin=1, xmax=20, ymin=1, ymax=1e12,
+                legend style={at={(0.03,0.97)}, anchor=north west, font=\small},
+                grid=major, grid style={gray!20},
+            ]
+            \addplot[red, thick, domain=1:20, samples=20] {x*3^x};
+            \addlegendentry{brute force \( \abs{\cS}\abs{\cA}^{\abs{\cS}} \)}
+            \addplot[blue, thick, domain=1:20, samples=20] {x*3};
+            \addlegendentry{state-wise \( \abs{\cS}\abs{\cA} \)}
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Cost of finding an optimal policy with \( \abs{\cA} = 3 \) (log scale).}
+    \label{fig:complexity}
+\end{figure}
+
 \section{The Bellman backup}
-\index{Bellman backup}
 
 At each decision node we compute
 \begin{equation}
@@ -160,10 +236,30 @@ At each decision node we compute
     \max_{a \in \cA} \sum_{w \in \cW} \PP(W = w \mid S = s)\, r(s, a, w),
     \label{eq:one-stage-bellman}
 \end{equation}
-the \emph{one-stage Bellman optimality equation}; the right-hand side is the \emph{Bellman backup}: information further down the tree is propagated backwards.
+the \emph{one-stage Bellman optimality equation}; the right-hand side is the ""Bellman backup"": information further down the tree is propagated backwards \cite{bellman1957}.
 It consists of two operations:
 \begin{enumerate}
     \item \textbf{Expectation}: average out the uncertainty that occurs \emph{after} the action (chance nodes);
     \item \textbf{Maximisation}: choose the best action (decision nodes).
 \end{enumerate}
 Summary: \( J^\ast = \max_\pi J(\pi) = \sum_s \PP(S = s) V^\ast(s) \), where \( J^\ast \) is the optimal expected reward \emph{before} observing the state and \( V^\ast(s) \) the optimal conditional expected reward \emph{after} observing \( S = s \).
+
+\begin{pitfall}
+    The order of \( \mathbb{E} \) and \( \max \) encodes \emph{who knows what when}.
+    \( \E{\max_a Q(S, a)} \) is correct because \( S \) is observed before acting; \( \max_a \E{Q(S, a)} \) would be the value of a decision maker who must act \emph{before} seeing \( S \), and it is smaller in general.
+    The difference is the \emph{value of information}: here \( 7.5 - \max\set{5, 5} = 2.5 \).
+\end{pitfall}
+
+\begin{takeaways}
+    \begin{itemize}
+        \item Decisions under uncertainty become deterministic optimisation of \( Q(a) = \E{c(a, W)} \).
+        \item Observing information before acting lets us optimise \emph{state by state}, cutting the cost from exponential to polynomial.
+        \item A Bellman backup is ``average, then optimise''; the order of these operations reflects the information structure.
+    \end{itemize}
+\end{takeaways}
+
+\begin{checkyourself}
+    \cyq{ss-1} In Example~\ref{ex:weather}, compute \( J(\pi_2) \) directly from the tree.
+    \cyq{ss-2} With \( p = 1 \), \( q = 2 \) and \( W \) uniform on \( \set{5, 20} \), which order is optimal in the (weather-free) newsvendor?
+    \cyq{ss-3} Why is \( \E{\max_a Q(S, a)} \geq \max_a \E{Q(S, a)} \) always true?
+\end{checkyourself}
