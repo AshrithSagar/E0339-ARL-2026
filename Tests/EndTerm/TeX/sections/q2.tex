@@ -187,3 +187,147 @@ For any \( V \in \mathbb{R}^{\vert \mathcal{S} \vert} \) and \( c \in \mathbb{R}
     +
     \gamma c \mathds{1}
 \end{align*}
+
+\subsubsection*{(c)}
+
+\begin{align*}
+    \implies
+    &
+    {\Vert \mathcal{B} V - \mathcal{B} W \Vert}_{\infty}
+    =
+    \sup_{s \in \mathcal{S}}
+    \left\vert
+    (\mathcal{B} V)(s)
+    -
+    (\mathcal{B} W)(s)
+    \right\vert
+    \\ & =
+    \sup_{s \in \mathcal{S}}
+    \left\vert
+    \max_{a \in \mathcal{A}(s)}
+    \left[
+        r(s, a)
+        +
+        \gamma
+        \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+        V(s')
+    \right]
+    -
+    \max_{a \in \mathcal{A}(s)}
+    \left[
+        r(s, a)
+        +
+        \gamma
+        \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+        W(s')
+    \right]
+    \right\vert
+    \\ & \leq
+    \sup_{s \in \mathcal{S}}
+    \max_{a \in \mathcal{A}(s)}
+    \left\vert
+    \left[
+        \cancel{
+            r(s, a)
+        }
+        +
+        \gamma
+        \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+        V(s')
+    \right]
+    -
+    \left[
+        \cancel{
+            r(s, a)
+        }
+        +
+        \gamma
+        \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+        W(s')
+    \right]
+    \right\vert
+\end{align*}
+since the supremum is a non-decreasing operator and by the non-expansiveness of the \( \max \) operator, i.e.,
+\begin{equation*}
+    f(x)
+    \leq
+    g(x),
+    \quad
+    \forall x \in \mathcal{X}
+    \quad
+    \implies
+    \quad
+    \sup_{x \in \mathcal{X}}
+    f(x)
+    \leq
+    \sup_{x \in \mathcal{X}}
+    g(x)
+\end{equation*}
+\begin{equation*}
+    \vert
+    \max_{x \in \mathcal{X}}
+    f(x)
+    -
+    \max_{x \in \mathcal{X}}
+    g(x)
+    \vert
+    \leq
+    \max_{x \in \mathcal{X}}
+    \vert
+    f(x)
+    -
+    g(x)
+    \vert,
+    \quad
+    \forall f, g
+\end{equation*}
+\begin{align*}
+    \implies
+    {\Vert \mathcal{B} V - \mathcal{B} W \Vert}_{\infty}
+    & \leq
+    \sup_{s \in \mathcal{S}}
+    \max_{a \in \mathcal{A}(s)}
+    \left\vert
+    \gamma
+    \left[
+        \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+        V(s')
+        -
+        \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+        W(s')
+    \right]
+    \right\vert
+    \\ & \leq
+    \gamma
+    \sup_{s \in \mathcal{S}}
+    \max_{a \in \mathcal{A}(s)}
+    \left\vert
+    \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+    V(s')
+    -
+    \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+    W(s')
+    \right\vert
+    \\ & \leq
+    \gamma
+    \sup_{s \in \mathcal{S}}
+    \max_{a \in \mathcal{A}(s)}
+    \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+    \left\vert
+    V(s')
+    -
+    W(s')
+    \right\vert
+\end{align*}
+since \( \gamma \in (0, 1) \) and by the non-expansiveness of the \( \min \) operator.
+
+\begin{equation*}
+    \therefore
+    \quad
+    {\Vert \mathcal{B} V - \mathcal{B} W \Vert}_{\infty}
+    \leq
+    \gamma
+    {\Vert V - W \Vert}_{\infty}
+\end{equation*}
+Thereby, \( \mathcal{B} \) is a \( \gamma \)-contraction.
+Since \( (\mathbb{R}, {\Vert \cdot \Vert}_{\infty}) \) is a complete metric space, we have by Banach fixed point theorem that \( \mathcal{B} \) admits a unique fixed point \( \bar{W} \).
