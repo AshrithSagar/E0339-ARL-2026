@@ -120,3 +120,70 @@ For any \( V, W \in \mathbb{R}^{\vert \mathcal{S} \vert} \), we have
     & \leq
     \mathcal{B} W
 \end{align*}
+
+\subsubsection*{(b)}
+
+For any \( V \in \mathbb{R}^{\vert \mathcal{S} \vert} \) and \( c \in \mathbb{R} \), we have
+\begin{align*}
+    \implies
+    \big( \mathcal{B} (V + c \mathds{1}) \big) (s)
+    & =
+    \max_{a \in \mathcal{A}(s)}
+    \left[
+        r(s, a)
+        +
+        \gamma
+        \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+        \big(
+            V(s')
+            +
+            c
+        \big)
+    \right]
+    \\ & =
+    \max_{a \in \mathcal{A}(s)}
+    \left[
+        r(s, a)
+        +
+        \gamma
+        \left(
+            c
+            +
+            \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+            V(s')
+        \right)
+    \right]
+    \\ & =
+    \max_{a \in \mathcal{A}(s)}
+    \left[
+        r(s, a)
+        +
+        \gamma c
+        +
+        \gamma
+        \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+        V(s')
+    \right]
+    \\ & =
+    \gamma c
+    +
+    \max_{a \in \mathcal{A}(s)}
+    \left[
+        r(s, a)
+        +
+        \gamma
+        \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+        V(s')
+    \right]
+    \\ & =
+    \gamma c
+    +
+    (\mathcal{B} V)(s)
+    \\
+    \implies
+    \mathcal{B} (V + c \mathds{1})
+    & =
+    \mathcal{B} V
+    +
+    \gamma c \mathds{1}
+\end{align*}
