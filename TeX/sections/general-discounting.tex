@@ -1,0 +1,309 @@
+%% general-discounting.tex
+
+\chapter{General discount functions}
+\label{ch:general-discount}
+
+Chapter~\ref{ch:discounting} introduced a general \kl{discount function} \( D \) (Definition~\ref{def:discount}) and then quickly specialised to QH discounting.
+This appendix collects what can be said for an \emph{arbitrary} \( D \).
+Throughout, \( \cS \) and \( \cA \) are finite, \( \abs{r} \leq r_{\max} \), and \( D(t) > 0 \) for all \( t \).
+References: \cite{strotz1955,puterman1994,hausdorff1921,lattimore2014,fedus2019hyperbolic}.
+
+\section{Well-posedness and the effective horizon}
+
+\begin{definition}{Effective horizon}{eff-horizon}
+    The ""effective horizon"" of \( D \) is \( H_D = \sum_{t \geq 0} D(t) \in [1, \infty] \).
+\end{definition}
+
+\begin{proposition}{Bounded returns}{hd-bound}
+    On every trajectory, \( \abs{\sum_{t \geq 0} D(t)\, r(S_t, A_t)} \leq r_{\max} H_D \).
+    The infinite-horizon objective is finite for every bounded reward iff \( H_D < \infty \).
+\end{proposition}
+\begin{proof}
+    The bound is the triangle inequality.
+    Conversely, if \( H_D = \infty \), the constant reward \( r \equiv r_{\max} > 0 \) has an infinite return.
+\end{proof}
+
+\begin{center}
+    \begin{tabular}{lll}
+        \toprule
+        & \( D(t) \) & \( H_D \) \\
+        \midrule
+        exponential & \( \gamma^t \) & \( \frac{1}{1-\gamma} \) \\
+        quasi-hyperbolic & \( 1, \sigma\gamma, \sigma\gamma^2, \dots \) & \( 1 + \frac{\sigma\gamma}{1-\gamma} \) \\
+        hyperbolic & \( \frac{1}{1 + \eta t} \) & \( \infty \) (harmonic series) \\
+        power law & \( (1 + \eta t)^{-p} \), \( p > 1 \) & \( < \infty \) \\
+        \bottomrule
+    \end{tabular}
+\end{center}
+
+\begin{pitfall}[Infinite-horizon hyperbolic discounting is ill-posed]
+    Since \( \sum_t \frac{1}{1 + \eta t} = \infty \), the hyperbolic objective is infinite for, e.g., any reward bounded below by a positive constant.
+    Hyperbolic RL therefore needs a finite horizon, almost-sure termination, or a summable variant such as \( (1 + \eta t)^{-p} \) with \( p > 1 \).
+\end{pitfall}
+
+\paragraph{Two readings of ``discounting by \( D \)''.}
+\begin{enumerate}
+    \item \emph{Fixed origin}: \( D \) is anchored once, at time 0, and the agent maximises \( \E^{\pi}{\sum_t D(t) r(S_t, A_t)} \).
+    This is the \kl{pre-committed agent} of Chapter~\ref{ch:qh}.
+    \item \emph{Agent-relative}: at every time \( \tau \) the agent re-anchors and values the future as \( \sum_{k \geq 0} D(k)\, r(S_{\tau+k}, A_{\tau+k}) \).
+    This is the viewpoint of the \kl{naive} and \kl{sophisticated} agents.
+\end{enumerate}
+The two coincide for exponential \( D \) and for nothing else (Theorem~\ref{thm:tc-exp}).
+
+\section{Fixed origin: a time-varying discount factor}
+
+In this section \( D \) is non-increasing.
+Define the one-step ratios
+\[
+    \gamma_t = \frac{D(t+1)}{D(t)} \in (0, 1],
+    \qquad\text{so that}\qquad
+    D(t) = \prod_{k=0}^{t-1} \gamma_k .
+\]
+Every discount function is thus a product of one-step discount factors, and \( D \) is exponential iff \( \gamma_t \) is constant (cf.\ Figure~\ref{fig:ratio}).
+Write \( \Bell^{\gamma} \) and \( \Bell^{\gamma}_\mu \) for the Bellman operators of Definition~\ref{def:bellman-ops} with discount \( \gamma \).
+
+For a \kl{Markov policy} \( \pi = (\mu_0, \mu_1, \dots) \), define the \emph{normalised} value-to-go
+\[
+    V_t^\pi(s) = \E^{\pi}{\sum_{k \geq t} \frac{D(k)}{D(t)}\, r(S_k, A_k) \given S_t = s},
+    \qquad
+    Q_t^\pi(s, a) = r(s, a) + \gamma_t \sum_{s'} P(s' \mid s, a) V_{t+1}^\pi(s').
+\]
+By Proposition~\ref{prop:hd-bound} applied to the shifted discount \( D(t + \cdot)/D(t) \), \( \norm{V_t^\pi}_\infty \leq r_{\max} \sum_{k \geq t} D(k) / D(t) \).
+
+\begin{proposition}{Bellman recursion with time-varying discount}{tv-bellman}
+    If \( H_D < \infty \), then \( V_t^\pi = \Bell^{\gamma_t}_{\mu_t} V_{t+1}^\pi = r_{\mu_t} + \gamma_t P_{\mu_t} V_{t+1}^\pi \) for every \( t \geq 0 \).
+\end{proposition}
+\begin{proof}
+    Split off the \( k = t \) term and use \( \frac{D(k)}{D(t)} = \gamma_t \frac{D(k)}{D(t+1)} \) for \( k \geq t + 1 \), then the Markov property at \( S_{t+1} \).
+\end{proof}
+
+So a general \( D \) under the fixed-origin reading is \emph{exactly} an exponential-style MDP whose discount factor changes with time.
+The price is non-stationarity: the natural state is \( (s, t) \).
+
+\begin{theorem}{Optimality under a general discount \cite{puterman1994}}{gd-opt}
+    Let \( H_D < \infty \).
+    \begin{enumerate}
+        \item For each \( t \), the limit \( V_t^\ast = \lim_{T \to \infty} \Bell^{\gamma_t} \Bell^{\gamma_{t+1}} \cdots \Bell^{\gamma_{T-1}} \zero \) exists, and \( V_t^\ast = \Bell^{\gamma_t} V_{t+1}^\ast \).
+        \item Let \( \mu_t^\ast \) be greedy w.r.t.\ \( V_{t+1}^\ast \) with discount \( \gamma_t \), i.e.\ \( \Bell^{\gamma_t}_{\mu_t^\ast} V_{t+1}^\ast = \Bell^{\gamma_t} V_{t+1}^\ast \).
+        Then \( \pi^\ast = (\mu_0^\ast, \mu_1^\ast, \dots) \) is a deterministic Markov policy with
+        \( \E^{\pi^\ast}{\sum_t D(t) r(S_t, A_t) \given S_0 = s} \geq \E^{\pi}{\sum_t D(t) r(S_t, A_t) \given S_0 = s} \) for every \( s \) and every \( \pi \in \Hist \).
+    \end{enumerate}
+\end{theorem}
+\begin{proof}
+    Write \( \tau_T(t) = \sum_{k \geq T} D(k) / D(t) \) for the normalised tail, which tends to 0 as \( T \to \infty \).
+    \emph{(1)} Truncating at \( T \) is a finite-horizon problem, solved by backward induction (Chapter~\ref{ch:mdp}) with optimal value \( \Bell^{\gamma_t} \cdots \Bell^{\gamma_{T-1}} \zero \) at time \( t \), over all history-dependent policies.
+    Truncation changes every policy's value by at most \( r_{\max} \tau_T(t) \), so these values form a Cauchy sequence in \( T \); the limit \( V_t^\ast \) is the optimal normalised value-to-go, and \( V_t^\ast = \Bell^{\gamma_t} V_{t+1}^\ast \) follows by continuity of \( \Bell^{\gamma_t} \).
+    \emph{(2)} By Proposition~\ref{prop:tv-bellman} and the choice of \( \mu_t^\ast \), \( V_t^{\pi^\ast} - V_t^\ast = \gamma_t P_{\mu_t^\ast}(V_{t+1}^{\pi^\ast} - V_{t+1}^\ast) \).
+    Iterating and using \( \norm{P_\mu}_\infty = 1 \) and \( \prod_{k<T} \gamma_k = D(T) \),
+    \( \norm{V_0^{\pi^\ast} - V_0^\ast}_\infty \leq D(T) \norm{V_T^{\pi^\ast} - V_T^\ast}_\infty \leq 2 r_{\max} \sum_{k \geq T} D(k) \to 0 \).
+    So \( V_0^{\pi^\ast} = V_0^\ast \), the optimal value.
+\end{proof}
+
+\begin{example}{QH recovers Theorem~\ref{thm:qh-opt}}{gd-qh}
+    For QH, \( \gamma_0 = \sigma\gamma \) and \( \gamma_t = \gamma \) for \( t \geq 1 \).
+    The tail is stationary, so \( V_t^\ast = V_\gamma^\ast \) for \( t \geq 1 \), \( \mu_t^\ast = \mu_\gamma^\ast \) for \( t \geq 1 \), and \( \mu_0^\ast \) is greedy w.r.t.\ \( V_\gamma^\ast \) with discount \( \sigma\gamma \): exactly \( (\mu^\ast, \mu_\gamma^\ast, \mu_\gamma^\ast, \dots) \).
+    In general, if \( \gamma_t \) is constant from time \( k \) on, the optimal policy is \( k \)-step non-stationary.
+\end{example}
+
+\begin{remark}[Contraction modulus is the discount itself]
+    Each \( \Bell^{\gamma_k} \) is a \( \gamma_k \)-contraction (Theorem~\ref{thm:contraction}), so the composition \( \Bell^{\gamma_t} \cdots \Bell^{\gamma_{T-1}} \) has modulus \( \prod_{k=t}^{T-1} \gamma_k = D(T)/D(t) \).
+    A \emph{uniform} per-step contraction requires \( \sup_t \gamma_t < 1 \).
+    For hyperbolic \( D \), \( \gamma_t = \frac{1 + \eta t}{1 + \eta(t+1)} \to 1 \): the agent becomes \emph{more patient} as time passes, and there is no uniform contraction.
+    The truncation error is governed by the tail \( \sum_{k \geq T} D(k) \), not by a single \( \gamma \); for exponential \( D \) it is \( \frac{\gamma^T}{1-\gamma} \), as in Q\ref{cyq:ih-2}.
+\end{remark}
+
+\begin{lemma}{Performance difference, general \( D \)}{gd-pdl}
+    Let \( H_D < \infty \), \( S_0 \sim \rho \), \( J_\rho(\pi) = \E^{\pi}_{\rho}{\sum_t D(t) r(S_t, A_t)} \), and \( A_t^\pi = Q_t^\pi - V_t^\pi \).
+    For Markov policies \( \pi, \pi' \),
+    \[
+        J_\rho(\pi') - J_\rho(\pi) = \sum_{t \geq 0} D(t)\, \E^{\pi'}_{\rho}{A_t^\pi(S_t, A_t)}.
+    \]
+\end{lemma}
+\begin{proof}
+    Let \( W_t = D(t) V_t^\pi \) (the unnormalised value-to-go), so \( J_\rho(\pi) = \E_{\rho}{W_0(S_0)} \) and \( \norm{W_T}_\infty \leq r_{\max} \sum_{k \geq T} D(k) \to 0 \).
+    Telescoping along a trajectory of \( \pi' \) (dominated convergence passes the limit through \( \mathbb{E} \)),
+    \[
+        J_\rho(\pi') - J_\rho(\pi) = \E^{\pi'}_{\rho}{\sum_{t \geq 0} \big[D(t) r(S_t, A_t) + W_{t+1}(S_{t+1}) - W_t(S_t)\big]}.
+    \]
+    Each summand equals \( D(t) [r(S_t, A_t) + \gamma_t V_{t+1}^\pi(S_{t+1}) - V_t^\pi(S_t)] \), whose conditional expectation given \( (S_t, A_t) \) is \( D(t) A_t^\pi(S_t, A_t) \).
+\end{proof}
+For exponential \( D \) and stationary \( \pi, \pi' \), \( A_t^\pi \) does not depend on \( t \) and the right-hand side collapses to Lemma~\ref{lem:pdl}.
+For general \( D \), even a stationary \( \pi \) has a time-dependent advantage, so there is no single visitation distribution to factor out.
+
+\begin{proposition}{Policy gradient, general \( D \)}{gd-pg}
+    Let \( \pi_\theta(a \mid s, t) \) be differentiable in \( \theta \) with \( \norm{\nabla_\theta \log \pi_\theta(a \mid s, t)} \leq G \), and assume \( \sum_t (t+1) D(t) < \infty \).
+    Then
+    \[
+        \nabla_\theta J_\rho(\theta) = \sum_{t \geq 0} D(t)\, \E^{\pi_\theta}_{\rho}{\nabla_\theta \log \pi_\theta(A_t \mid S_t, t)\, Q_t^{\pi_\theta}(S_t, A_t)}.
+    \]
+\end{proposition}
+\begin{proof}
+    \( J_\rho(\theta) = \sum_t D(t) \E{r(S_t, A_t)} \), and by the likelihood-ratio trick,
+    \[
+        \nabla_\theta \E{r(S_t, A_t)} = \E{r(S_t, A_t) \sum_{u \leq t} \nabla_\theta \log \pi_\theta(A_u \mid S_u, u)},
+    \]
+    which is bounded by \( r_{\max} (t+1) G \).
+    Since \( \sum_t (t+1) D(t) < \infty \), the series of derivatives converges uniformly (Weierstrass M-test), so \( \nabla \) and \( \sum_t \) commute.
+    The double sum is absolutely convergent, so swap the order:
+    \[
+        \nabla_\theta J_\rho(\theta) = \sum_u \E{\nabla_\theta \log \pi_\theta(A_u \mid S_u, u) \sum_{t \geq u} D(t) r(S_t, A_t)}.
+    \]
+    Conditioning on \( (S_u, A_u) \) turns the inner sum into \( D(u) Q_u^{\pi_\theta}(S_u, A_u) \).
+\end{proof}
+
+\begin{remark}[Policy gradients need more than \( H_D < \infty \)]
+    The condition \( \sum_t (t+1) D(t) < \infty \) is \emph{sufficient}, not shown to be necessary: it asks for a finite ``mean delay'', a first moment of \( D \), rather than only \( H_D < \infty \).
+    It holds for exponential and QH discounting, and for \( (1 + \eta t)^{-p} \) only when \( p > 2 \).
+    As with \( \gamma^t \), dropping the factor \( D(t) \) in practice gives a biased gradient.
+\end{remark}
+
+\section{Agent-relative: time consistency}
+
+Under the agent-relative reading, the self at time \( \tau \) values a deterministic reward stream \( (x_k)_{k \geq \tau} \) as \( \sum_{k \geq \tau} D(k - \tau) x_k \), while the self at time 0 values it as \( \sum_{k \geq \tau} D(k) x_k \).
+Call \( D \) \emph{time-consistent} if, for every \( \tau \), the two selves rank every pair of such streams identically.
+
+\begin{theorem}{Time consistency characterises exponential discounting \cite{strotz1955}}{tc-exp}
+    \( D \) is time-consistent iff \( D(t) = \delta^t \) for some \( \delta \in (0, 1] \).
+\end{theorem}
+\begin{proof}
+    (\( \Leftarrow \)) \( D(k) = \delta^\tau D(k - \tau) \): the two valuations differ by a positive factor.
+    (\( \Rightarrow \)) Compare one unit at time \( \tau \) with \( c \) units at time \( k > \tau \).
+    The time-0 self prefers the latter iff \( c > D(\tau)/D(k) \), and the time-\( \tau \) self iff \( c > D(0)/D(k - \tau) = 1/D(k - \tau) \).
+    If the thresholds differed, any \( c \) strictly between them would be a \kl{preference reversal}; so \( D(\tau + h) = D(\tau) D(h) \) for all \( \tau, h \), and Proposition~\ref{prop:memoryless} gives \( D(t) = D(1)^t \).
+\end{proof}
+
+So for any non-exponential \( D \), the agent-relative reading has no single ``optimal policy''.
+The right notion is an equilibrium between successive selves, as in the \kl{Markov perfect equilibrium} of Chapter~\ref{ch:qh}.
+A general theory of which discount schedules (possibly changing with the agent's age) are time-consistent is in \cite{lattimore2014}.
+Policy \emph{evaluation} is unaffected by this issue, and it has a clean structure.
+
+\section{Evaluating a stationary policy}
+
+For a stationary \( \mu \), both readings give the same value at time 0:
+\( V_D^\mu(s) = \E^{\mu}{\sum_t D(t) r(S_t, A_t) \given S_0 = s} \).
+
+\begin{definition}{Discount generating function}{dgf}
+    The ""discount generating function"" is \( \mathcal{D}(z) = \sum_{t \geq 0} D(t) z^t \).
+    If \( H_D < \infty \), it converges absolutely for \( \abs{z} \leq 1 \), and \( \mathcal{D}(1) = H_D \).
+\end{definition}
+
+\begin{proposition}{Resolvent form}{resolvent}
+    If \( H_D < \infty \), then for every stationary \( \mu \),
+    \[
+        V_D^\mu = \mathcal{D}(P_\mu)\, r_\mu = \sum_{t \geq 0} D(t) P_\mu^t\, r_\mu ,
+    \]
+    and if \( P_\mu v = \lambda v \), then \( \mathcal{D}(P_\mu) v = \mathcal{D}(\lambda) v \).
+\end{proposition}
+\begin{proof}
+    \( \E^{\mu}{r(S_t, A_t) \given S_0 = s} = (P_\mu^t r_\mu)(s) \); sum against \( D(t) \), which converges since \( \norm{P_\mu^t}_\infty = 1 \).
+    The eigenvector statement follows termwise from \( P_\mu^t v = \lambda^t v \).
+\end{proof}
+For \( D(t) = \gamma^t \), \( \mathcal{D}(z) = \frac{1}{1 - \gamma z} \) and we recover \( V_\mu = (I - \gamma P_\mu)^{-1} r_\mu \).
+The row vector \( \rho^\top \mathcal{D}(P_\mu) / H_D \) is a probability distribution, the \( D \)-weighted analogue of the \kl{discounted state-visitation distribution} (Definition~\ref{def:dvisit}).
+The matrix \( \mathcal{D}(P_\mu) \) is the \( D \)-analogue of the successor representation.
+
+\begin{intuition}
+    \( \mathcal{D} \) acts as a \emph{filter} on the modes of the Markov chain.
+    A mode with eigenvalue \( \lambda \) is weighted by \( \mathcal{D}(\lambda) \).
+    The stationary mode \( \lambda = 1 \) gets the largest weight, \( \mathcal{D}(1) = H_D \), since \( \abs{\mathcal{D}(\lambda)} \leq \mathcal{D}(1) \).
+    Heavy-tailed discounts make \( \mathcal{D}(\lambda) \) large for \( \lambda \) near 1, so the value emphasises slow, long-run behaviour.
+\end{intuition}
+
+\subsection{Rational discounts: finitely many Bellman equations}
+
+\begin{proposition}{Rational \( \mathcal{D} \) gives a finite Bellman system}{rational}
+    Suppose \( \mathcal{D}(z) = \frac{p(z)}{\prod_{i=1}^K (1 - \gamma_i z)} \) with \( p \) a polynomial and \( \gamma_i \in [0, 1) \).
+    Let \( U_0 = r_\mu \) and, for \( i = 1, \dots, K \), let \( U_i \) solve the Bellman equation
+    \[
+        U_i = U_{i-1} + \gamma_i P_\mu U_i ,
+    \]
+    i.e.\ \( U_i \) is the \( \gamma_i \)-discounted value of \( \mu \) with reward \( U_{i-1} \).
+    Then \( V_D^\mu = p(P_\mu)\, U_K \).
+\end{proposition}
+\begin{proof}
+    \( U_K = \prod_i (I - \gamma_i P_\mu)^{-1} r_\mu \), and each factor is the absolutely convergent series \( \sum_n \gamma_i^n P_\mu^n \).
+    All matrices involved are power series in \( P_\mu \), so they commute, and the power-series identity \( \mathcal{D}(z) \prod_i (1 - \gamma_i z) = p(z) \) holds after substituting \( P_\mu \).
+    Apply Proposition~\ref{prop:resolvent}.
+\end{proof}
+
+\begin{example}{Rational discounts}{rational-ex}
+    \begin{itemize}
+        \item Exponential: \( p = 1 \), \( K = 1 \), \( \gamma_1 = \gamma \): the usual Bellman equation.
+        \item QH: \( \mathcal{D}(z) = 1 + \frac{\sigma\gamma z}{1 - \gamma z} = \frac{1 - (1-\sigma)\gamma z}{1 - \gamma z} \), so
+        \( V_D^\mu = (I - (1-\sigma)\gamma P_\mu)(I - \gamma P_\mu)^{-1} r_\mu = r_\mu + \sigma\gamma P_\mu V_\gamma^\mu \), which is \eqref{eq:qh-decomp} in matrix form.
+        \item \( D(t) = (t+1)\gamma^t \): \( \mathcal{D}(z) = (1 - \gamma z)^{-2} \), so \( U_1 = V_\gamma^\mu \) and \( U_2 = U_1 + \gamma P_\mu U_2 \): two stacked TD problems, with \( H_D = (1-\gamma)^{-2} \).
+    \end{itemize}
+\end{example}
+
+Each \( U_i \) can be learnt by TD(0) using \( U_{i-1} \) as its reward, so a rational \( D \) gives \( K \) coupled TD learners.
+Conversely, any finite-dimensional linear recursion produces \( D(t) = c^\top M^t b \), whose generating function is rational, and whose terms are of the form \( \sum_i p_i(t) \lambda_i^t \).
+A sequence of that form that tends to 0 decays geometrically, but \( \frac{1}{1 + \eta t} \) decays like \( 1/t \).
+So hyperbolic discounting admits \emph{no} exact finite-dimensional TD recursion.
+
+\subsection{Completely monotone discounts: mixtures of exponentials}
+
+Let \( \Delta D(t) = D(t+1) - D(t) \).
+\( D \) is ""completely monotone"" if \( (-\Delta)^n D(t) \geq 0 \) for all \( n, t \geq 0 \).
+
+\begin{theorem}{Hausdorff moment theorem \cite{hausdorff1921}}{hausdorff}
+    \( D \) is completely monotone (with \( D(0) = 1 \)) iff \( D(t) = \int_{[0,1]} \gamma^t\, \nu(d\gamma) \) for a probability measure \( \nu \) on \( [0, 1] \).
+\end{theorem}
+
+\begin{proposition}{Values are mixtures of exponential values}{mixture-values}
+    Let \( D(t) = \int \gamma^t\, \nu(d\gamma) \) with \( H_D < \infty \).
+    Then \( \nu(\set{1}) = 0 \), \( H_D = \int (1 - \gamma)^{-1}\, \nu(d\gamma) \), and for every \( \pi \in \Hist \),
+    \[
+        V_D^\pi(s) = \int V_\gamma^\pi(s)\, \nu(d\gamma),
+        \qquad
+        Q_D^\pi(s, a) = \int Q_\gamma^\pi(s, a)\, \nu(d\gamma).
+    \]
+\end{proposition}
+\begin{proof}
+    If \( \nu(\set{1}) > 0 \), then \( D(t) \geq \nu(\set{1}) \) for all \( t \) and \( H_D = \infty \).
+    By Tonelli, \( \sum_t \int \gamma^t \abs{r}\, \nu(d\gamma) \leq r_{\max} H_D < \infty \), so Fubini lets us exchange \( \mathbb{E} \), \( \sum_t \) and \( \int \).
+    With \( r \equiv 1 \), this gives the formula for \( H_D \).
+\end{proof}
+
+\begin{example}{Hyperbolic and QH as mixtures}{mixtures}
+    \begin{itemize}
+        \item Hyperbolic: \( \int_0^1 x^{\eta t}\, dx = \frac{1}{1 + \eta t} \).
+        Substituting \( \gamma = x^\eta \) gives \( \nu(d\gamma) = \frac{1}{\eta} \gamma^{1/\eta - 1}\, d\gamma \) on \( (0, 1) \).
+        Its density near \( \gamma = 1 \) is about \( 1/\eta > 0 \), so \( \int (1-\gamma)^{-1} \nu(d\gamma) = \infty \): this is \( H_D = \infty \) from another angle.
+        \item QH: \( \nu = (1 - \sigma)\delta_0 + \sigma\delta_\gamma \), since \( (1-\sigma) 0^t + \sigma\gamma^t \) is \( 1 \) at \( t = 0 \) and \( \sigma\gamma^t \) for \( t \geq 1 \).
+    \end{itemize}
+\end{example}
+In practice, one learns \( Q_{\gamma_i} \) on a grid \( \gamma_1 < \dots < \gamma_m \) with ordinary TD and combines them with quadrature weights approximating \( \nu \) \cite{fedus2019hyperbolic}.
+
+\begin{pitfall}[Mixtures work for evaluation, not control]
+    \( \max_a \int Q_\gamma\, d\nu \neq \int \max_a Q_\gamma\, d\nu \) in general, so \( Q_D^\ast \neq \int Q_\gamma^\ast\, d\nu \).
+    What does hold is an upper bound: \( \sup_\pi V_D^\pi(s) \leq \int V_\gamma^\ast(s)\, \nu(d\gamma) \), with equality when a single policy is optimal for \( \nu \)-almost every \( \gamma \).
+\end{pitfall}
+
+\section{Summary}
+
+\begin{center}
+    \begin{tabular}{llll}
+        \toprule
+        & exponential & general \( D \), fixed origin & general \( D \), agent-relative \\
+        \midrule
+        well-posed (\( \infty \) horizon) & always & iff \( H_D < \infty \) & iff \( H_D < \infty \) \\
+        Bellman form & stationary, \( \gamma \) & time-varying \( \gamma_t \) & evaluation only \\
+        optimal policy & stationary Markov & Markov in \( (s, t) \) & none; MPE instead \\
+        time-consistent & yes & yes (pre-committed) & iff exponential \\
+        evaluation & \( (I - \gamma P_\mu)^{-1} r_\mu \) & backward recursion & \( \mathcal{D}(P_\mu) r_\mu \) \\
+        \bottomrule
+    \end{tabular}
+\end{center}
+
+\begin{takeaways}
+    \begin{itemize}
+        \item The infinite-horizon problem is well-posed iff the \kl{effective horizon} \( H_D = \sum_t D(t) \) is finite; plain hyperbolic discounting fails this.
+        \item Fixed origin: any \( D \) is an MDP with time-varying discount \( \gamma_t = D(t+1)/D(t) \); the optimal policy is Markov in \( (s, t) \), and the PDL and policy gradient carry over with weights \( D(t) \).
+        \item Agent-relative: time consistency holds iff \( D \) is exponential.
+        \item For evaluation, the \kl{discount generating function} \( \mathcal{D} \) is the key object: rational \( \mathcal{D} \) gives finitely many Bellman equations, and \kl{completely monotone} \( D \) gives a mixture of exponential values.
+    \end{itemize}
+\end{takeaways}
+
+\begin{furtherreading}
+    Strotz \cite{strotz1955} for time inconsistency; Lattimore and Hutter \cite{lattimore2014} for a general characterisation of time-consistent discounting; Fedus et al.\ \cite{fedus2019hyperbolic} for hyperbolic discounting in deep RL via multiple horizons.
+\end{furtherreading}
