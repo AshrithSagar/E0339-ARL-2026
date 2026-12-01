@@ -1,3 +1,44 @@
 \section*{Question 2}
 
+\textbf{Worst-Case Bellman Operator.}
+Consider a finite discounted MDP with state space $\mathcal{S}$, action spaces $\mathcal{A}(s)$, transition probabilities $P(s' \mid s, a)$, deterministic immediate rewards $r(s, a)$, and discount factor $\gamma \in (0, 1)$.
+
+Define the operator $\mathcal{B} : \mathbb{R}^{|\mathcal{S}|} \to \mathbb{R}^{|\mathcal{S}|}$ as follows:
+\begin{equation*}
+    (\mathcal{B} V)(s)
+    \triangleq
+    \max_{a \in \mathcal{A}(s)}
+    \left[
+        r(s, a)
+        +
+        \gamma
+        \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+        V(s')
+    \right].
+\end{equation*}
+\begin{itemize}
+    \item[(a)] Show that $\mathcal{B}$ is monotone, i.e., for any $V, W \in \mathbb{R}^{|\mathcal{S}|}$,
+        \begin{equation*}
+            V \leq W
+            \quad \Longrightarrow \quad
+            \mathcal{B} V \leq \mathcal{B} W,
+        \end{equation*}
+        where the inequalities are componentwise.
+    \item[(b)] Show that $\mathcal{B}$ satisfies the discounted translation property, i.e., for any $V \in \mathbb{R}^{|\mathcal{S}|}$ and $c \in \mathbb{R}$,
+        \begin{equation*}
+            \mathcal{B}(V + c \mathbf{1})
+            =
+            \mathcal{B} V + \gamma c \mathbf{1},
+        \end{equation*}
+        where $\mathbf{1}$ denotes the all-ones vector.
+    \item[(c)] Using the above two properties, show that $\mathcal{B}$ is a $\gamma$-contraction with respect to the sup norm, i.e.,
+        \begin{equation*}
+            {\Vert \mathcal{B} V - \mathcal{B} W \Vert}_{\infty}
+            \leq
+            \gamma
+            {\Vert V - W \Vert}_{\infty}.
+        \end{equation*}
+        Hence, conclude that $\mathcal{B}$ admits a unique fixed point, denoted by $\bar{W}$.
+\end{itemize}
+
 \subsection*{Solution}
