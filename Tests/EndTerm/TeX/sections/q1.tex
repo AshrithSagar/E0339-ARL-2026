@@ -1,3 +1,90 @@
 \section*{Question 1}
 
+\textbf{Gambler's Ruin.}
+Consider a discounted MDP with state space $\mathcal{S} = \{0, 1, 2, 3, 4\}$, where the state represents the gambler's current capital.
+States $0$ and $4$ represent ruin and success, respectively, and are absorbing.
+
+At state $s$, the gambler can choose a wager $a$ from $\mathcal{A}(s) = \{0, 1, \dots, \min\{s, 4 - s\}\}$.
+If the gambler wagers $a \in \mathcal{A}(s)$, then their capital increases by $a$ with probability $p$ and decreases by $a$ with probability $q = 1 - p$, where $p \in (1/2, 1)$.
+That is, for $a > 0$,
+\begin{equation*}
+    P(s' \mid s, a)
+    =
+    \begin{cases}
+        p, & \text{if } s' = s + a, \\
+        q, & \text{if } s' = s - a, \\
+        0, & \text{otherwise}.
+    \end{cases}
+\end{equation*}
+For $a = 0$, we have $P(s \mid s, 0) = 1$.
+
+For some $R > 0$, the immediate reward function is given by
+\begin{equation*}
+    r(s, a)
+    =
+    \begin{cases}
+        R, & s = 4, \\
+        0, & \text{otherwise}.
+    \end{cases}
+\end{equation*}
+Thus, upon reaching state $4$, the gambler receives a reward of $R$ at every time step then onwards, whereas upon reaching state $0$, the gambler receives zero forever.
+
+Let $\gamma \in (0, 1)$ denote the discount factor and $\lambda > 0$ the risk-aversion parameter.
+For any stationary deterministic policy $\pi$, let $V_{\pi}^{N}(s)$, $V_{\pi}^{P}(s; \lambda)$, and $V_{\pi}^{D}(s; \lambda)$ denote its value functions under the risk-neutral, Porteus, and direct discounted entropic-risk formulations, respectively.
+Let $S_t$ and $A_t$ denote the state and action at time $t$, respectively, and let $\mathbb{P}_{s}^{\pi}$ denote the probability measure induced by policy $\pi$ when the initial state is $s$.
+
+Answer the following questions concerning two stationary deterministic policies:
+(i) $\mu$, which wagers the maximum admissible amount at every state; and
+(ii) $\nu$, which wagers one unit at every nonabsorbing state and zero at the absorbing states.
+\begin{itemize}
+    \item[(a)] Show that, under both the risk-neutral and Porteus formulations, the optimal value function is strictly positive at every non-absorbing state.
+        Hence, show that wagering zero is strictly suboptimal at these states.
+    \item[(b)] For both formulations, conclude that the only two candidates for an optimal stationary deterministic policy are $\mu$ and $\nu$.
+    \item[(c)] Show that $\mu$ is the unique optimal risk-neutral stationary deterministic policy if
+        \begin{equation*}
+            p \gamma + 2 p q \gamma^{2} < 1.
+        \end{equation*}
+        \textit{Hint:} A stationary deterministic policy is optimal if and only if it is greedy with respect to its own value function, under the corresponding formulation.
+    \item[(d)] By examining the Porteus value function associated with $\mu$ as $R \to \infty$, show that, for all sufficiently large $R$, $\mu$ is not optimal under the Porteus formulation if
+        \begin{equation*}
+            q {\left( q + p q^{\gamma} \right)}^{\gamma} + p q^{\gamma (1 + \gamma)} < q.
+        \end{equation*}
+        Hence, conclude that $\nu$ is the unique optimal stationary deterministic policy for the Porteus formulation.
+
+        \textit{Hint:} Consider the transformation $U(s) = \exp\left( -\lambda V_{\mu}^{P}(s; \lambda) \right)$.
+        Recall that a stationary deterministic policy is optimal if and only if it is greedy with respect to its own value function under the corresponding formulation.
+
+        \textit{Note:} For every $p \in (1/2, 1)$, there exists a $\gamma \in (0, 1)$ satisfying the inequalities in both parts (c) and (d).
+        You need not prove this.
+    \item[(e)] For a policy $\pi$, define the probability of eventual ruin starting from state $s$ as
+        \begin{equation*}
+            \rho^{\pi}(s)
+            \triangleq
+            \mathbb{P}_{s}^{\pi}(\tau_{0} < \infty),
+            \qquad
+            \tau_{0}
+            \triangleq
+            \inf\{t \geq 0 : S_t = 0\}.
+        \end{equation*}
+        Compute $\rho^{\mu}(2)$ and $\rho^{\nu}(2)$.
+        Which policy has a smaller probability of ruin?
+        Justify your answer.
+    \item[(f)] For $\pi \in \{\mu, \nu\}$, show that
+        \begin{equation*}
+            \lim_{R \to \infty}
+            V_{\pi}^{D}(2; \lambda)
+            =
+            -\frac{1}{\lambda}
+            \log \rho^{\pi}(2).
+        \end{equation*}
+        Hence, conclude that, for all sufficiently large $R$,
+        \begin{equation*}
+            V_{\nu}^{D}(2; \lambda)
+            >
+            V_{\mu}^{D}(2; \lambda).
+        \end{equation*}
+        \textit{Hint:} Express the discounted cumulative reward in terms of the first hitting time of state $4$.
+        You may find the dominated convergence theorem useful.
+\end{itemize}
+
 \subsection*{Solution}

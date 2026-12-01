@@ -1,3 +1,39 @@
 \section*{Question 3}
 
+\textbf{Reliable Policy Iteration under Quasi-Hyperbolic Discounting.}
+Consider a discounted MDP with state space $\mathcal{S} = \{s, g\}$.
+At state $s$, two actions are available:
+(i) \textbf{Stay:} Receive an immediate reward of $2$ and remain at state $s$, or
+(ii) \textbf{Exit:} Receive an immediate reward of $0$ and transition to state $g$.
+State $g$ is absorbing and has a single admissible action that yields an immediate reward of $7$.
+
+Let $\beta = \gamma = 1/2$ be the quasi-hyperbolic discounting parameters.
+Let $\mu$ be the stationary deterministic policy that chooses Exit at state $s$.
+
+For any stationary policy $\pi$, let $Q_{\pi}$ and $Q_{\pi}^{\mathrm{QH}}$ denote its exponentially discounted and quasi-hyperbolically discounted Q-value functions, respectively.
+Further, let $T_{\pi}$ denote the exponentially discounted policy-specific Q-value Bellman operator.
+\begin{itemize}
+    \item[(a)] Let $r(s, a)$ denote the immediate reward associated with state-action pair $(s, a)$.
+        Show that, for any stationary policy $\pi$,
+        \begin{equation*}
+            Q_{\pi}^{\mathrm{QH}}(s, a)
+            =
+            (1 - \beta) r(s, a)
+            +
+            \beta Q_{\pi}(s, a)
+        \end{equation*}
+        for every admissible state-action pair $(s, a)$.
+    \item[(b)] Compute $Q_{\mu}$ and $Q_{\mu}^{\mathrm{QH}}$.
+        Let $\nu$ be a stationary deterministic policy that is greedy with respect to $Q_{\mu}^{\mathrm{QH}}$.
+        Identify $\nu$.
+    \item[(c)] Recall that, in classical reliable policy iteration, if a critic $Q$ satisfies $Q \leq T_{\mu} Q$, and $\nu$ is greedy with respect to $Q$, then $Q \leq T_{\nu} Q$.
+        Check whether
+        \begin{equation*}
+            Q_{\mu} \leq T_{\nu} Q_{\mu}
+        \end{equation*}
+        holds for the above MDP.
+
+        Justify your answer and discuss its implications for extending classical reliable policy iteration to quasi-hyperbolic discounting.
+\end{itemize}
+
 \subsection*{Solution}
