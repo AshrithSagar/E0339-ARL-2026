@@ -4,17 +4,45 @@
 \chaptermark{Projected Bellman equation}
 \label{ch:linear-fa}
 
-\emph{Lectures 21--22 (classical, risk-neutral setting).}
+\begin{objectives}
+    \begin{itemize}
+        \item Set up \kl{approximate policy iteration} with a function class \( \cF \) (critic) and a policy update (actor).
+        \item Derive \kl{TD(0)} as a \kl{stochastic approximation} of a projected gradient step, and identify its limit as the \kl{projected Bellman equation}.
+        \item Prove that the projected Bellman operator is a \( \gamma \)-contraction in the stationary-distribution norm.
+    \end{itemize}
+\end{objectives}
+
+We return to the classical, risk-neutral setting.
 With large \( \cS \times \cA \), exact policy evaluation is too expensive and we cannot store \( Q_\mu \in \R^{\abs{\cS}\abs{\cA}} \).
 
 \section{Approximate policy iteration: the template}
 
-Restrict value estimates to a class \( \cF = \set{f : \cS \times \cA \to \R} \subsetneq \R^{\abs{\cS}\abs{\cA}} \) (linear features, neural networks, \dots).
+\intro[function approximation]{Function approximation} (FA) restricts value estimates to a class \( \cF = \set{f : \cS \times \cA \to \R} \subsetneq \R^{\abs{\cS}\abs{\cA}} \) (linear features, neural networks, \dots).
 \begin{itemize}
     \item \textbf{PE (critic)}: given \( \mu \), find \( f_\mu \in \cF \) with \( f_\mu \approx Q_\mu \).
     \item \textbf{PU (actor)}: from \( f_\mu \), produce \( \mu' \) (greedy, or a conservative step).
 \end{itemize}
-Many ideas exist for the actor (CPI, TRPO, PPO); far fewer for the critic, where the usual fix is to enlarge \( \cF \).
+This is ""approximate policy iteration"" (API) \cite{bertsekas1996ndp,bertsekas2011api}, and the critic/actor split is the ""actor--critic"" architecture behind most deep RL methods.
+Many ideas exist for the actor (CPI \cite{kakade2002}, TRPO \cite{schulman2015trpo}, PPO \cite{schulman2017ppo}); far fewer for the critic, where the usual fix is to enlarge \( \cF \).
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+            blk/.style={draw, rounded corners=4pt, minimum width=3.4cm, minimum height=1.1cm, align=center, font=\small},
+            arr/.style={-{Stealth[length=2.2mm]}, thick},
+        ]
+        \node[blk, fill=orange!10] (critic) at (0, 0) {\textbf{critic} (PE)\\\( f_\mu \in \cF \), \( f_\mu \approx Q_\mu \)};
+        \node[blk, fill=blue!8] (actor) at (6, 0) {\textbf{actor} (PU)\\\( \mu' \) from \( f_\mu \)};
+        \node[blk, fill=gray!10] (env) at (3, -2.3) {environment / model\\\( (s, a, r, s') \)};
+        \draw[arr] (critic) -- node[above, font=\small] {value estimate} (actor);
+        \draw[arr] (actor.south) |- node[pos=0.3, right, font=\small] {act with \( \mu' \)} (env.east);
+        \draw[arr] (env.west) -| node[pos=0.7, left, font=\small] {data} (critic.south);
+        \node[font=\scriptsize, align=center, text=red!60!black] at (0, 1.1) {errors here\dots};
+        \node[font=\scriptsize, align=center, text=red!60!black] at (6, 1.1) {\dots propagate here};
+    \end{tikzpicture}
+    \caption{Approximate policy iteration as actor--critic. With \( \cF \neq \R^{SA} \), evaluation errors corrupt the improvement step (Chapter~\ref{ch:api}).}
+    \label{fig:actor-critic}
+\end{figure}
 Natural PE objective, with \( D_\mu = \diag{d_\mu} \) a weighting (e.g.\ on-policy visitation):
 \begin{equation}
     \min_{f \in \cF} \tfrac12 \norm{Q_\mu - f}_{D_\mu}^2
@@ -34,12 +62,13 @@ Let \( \Phi \in \R^{\abs{\cS}\abs{\cA} \times d} \) (row \( \phi(s, a)^\top \) f
 \]
 Gradient descent: \( \theta_{n+1} = \theta_n + \alpha_n \Phi^\top D_\mu [Q_\mu - \Phi\theta_n] \).
 The problem: we do not know \( Q_\mu \) (plugging in \( Q_\mu \approx \Phi\theta_n \) gives nothing).
-Sutton's idea (1987/88): use \( \Bell_\mu Q_\mu = Q_\mu \) and replace \( Q_\mu \) by \( \Bell_\mu \Phi\theta_n \):
+Sutton's idea \cite{sutton1988td}: use \( \Bell_\mu Q_\mu = Q_\mu \) and replace \( Q_\mu \) by \( \Bell_\mu \Phi\theta_n \):
 \begin{equation}
     \theta_{n+1} = \theta_n + \alpha_n \Phi^\top D_\mu \big[r + \gamma P_\mu \Phi\theta_n - \Phi\theta_n\big]
     \qquad \text{(expected TD(0)).}
 \end{equation}
-With sampling this is a stochastic-approximation scheme \( \theta_{n+1} = \theta_n + \alpha_n(b - A\theta_n + M_{n+1}) \), where
+This is ""temporal-difference learning"", TD(0).
+With sampling (\( \theta_{n+1} = \theta_n + \alpha_n \delta_n \phi(s_n, a_n) \), \( \delta_n = r_n + \gamma \phi(s_n', a_n')^\top\theta_n - \phi(s_n, a_n)^\top\theta_n \)) this is a ""stochastic approximation"" scheme \cite{robbins1951,borkar2008sa} \( \theta_{n+1} = \theta_n + \alpha_n(b - A\theta_n + M_{n+1}) \), where
 \begin{equation}
     A = \Phi^\top D (I - \gamma P_\mu) \Phi,
     \qquad
@@ -47,16 +76,37 @@ With sampling this is a stochastic-approximation scheme \( \theta_{n+1} = \theta
     \qquad M_{n+1} \text{ martingale noise};
 \end{equation}
 TD(\( \lambda \)), TD(\( m \)) are variants.
-A sufficient condition for convergence is \( A \succ 0 \) (i.e.\ \( x^\top A x > 0 \) for \( x \neq 0 \)).
+A sufficient condition for convergence is \( A \succ 0 \) (i.e.\ \( x^\top A x > 0 \) for \( x \neq 0 \)): with step sizes \( \sum_n \alpha_n = \infty \), \( \sum_n \alpha_n^2 < \infty \), the iterates track the ODE \( \dot\theta = b - A\theta \), which converges to \( \theta^\ast = A^{-1}b \) (the ODE method \cite{borkar2008sa}).
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[scale=1.0]
+        \fill (5, 1.5) circle (2pt) node[below=2pt, font=\small] {\( \theta^\ast = A^{-1}b \)};
+        \draw[blue, thick, -{Stealth}] (0, 3.6) .. controls (1.5, 3.4) and (3.4, 1.4) .. (4.9, 1.52);
+        \node[blue, font=\small, anchor=south] at (0.6, 3.7) {ODE \( \dot\theta = b - A\theta \)};
+        \draw[red, thin, -{Stealth[length=1.3mm]}] (0, 3.6) -- (0.5, 3.9) -- (0.9, 3.1) -- (1.6, 3.5) -- (2.0, 2.6) -- (2.6, 2.9) -- (2.9, 2.1) -- (3.5, 2.2) -- (3.7, 1.7) -- (4.2, 1.85) -- (4.4, 1.5) -- (4.7, 1.62) -- (4.85, 1.45);
+        \node[red, font=\small, anchor=north] at (2.2, 1.9) {noisy iterates \( \theta_n \)};
+        \node[font=\small, align=left, anchor=west] at (6.6, 2.4) {
+            Decreasing steps \( \alpha_n \) average out the\\
+            martingale noise \( M_{n+1} \): asymptotically the\\
+            iterates follow the ODE \cite{borkar2008sa}.\\[3pt]
+            Finite-time versions bound \( \norm{\theta_n - \theta^\ast} \)\\
+            with high probability \cite{thoppe2019concentration,dalal2018td0}.
+        };
+    \end{tikzpicture}
+    \caption{Stochastic approximation: TD(0) is a noisy discretisation of a linear ODE.}
+    \label{fig:sa}
+\end{figure}
 If \( D_\mu > 0 \) (the chain is ergodic) and \( \Phi \) has full column rank, the limit \( \theta^\ast \) solves
 \begin{equation}
     \Phi^\top D [r + \gamma P_\mu \Phi\theta] = \Phi^\top D \Phi \theta
     \quad\Longleftrightarrow\quad
     \Pi_D \Bell_\mu \Phi\theta = \Phi\theta
-    \qquad \text{(projected Bellman equation, PBE).}
+    \qquad \text{(PBE).}
 \end{equation}
+This is the ""projected Bellman equation"" (PBE): \( \Pi_D \) is the \( D \)-orthogonal projection onto \( \col(\Phi) \).
 
-\section{The projected Bellman equation (Midterm-type question)}
+\section{The projected Bellman equation}
 
 Setting: stationary \( \pi \) with state values \( V_\pi \); \( \Phi \in \R^{\abs{\cS} \times d} \) with full column rank; \( D = \diag{d_\pi} \), \( d_\pi > 0 \) the stationary distribution of \( P_\pi \) (\( d_\pi^\top P_\pi = d_\pi^\top \)); \( \Pi_D \) the \( D \)-orthogonal projection onto \( \col(\Phi) \).
 
@@ -89,7 +139,7 @@ Setting: stationary \( \pi \) with state values \( V_\pi \); \( \Phi \in \R^{\ab
     \label{fig:projection}
 \end{figure}
 
-\begin{proposition}{Projection, PBE and contraction}{pbe}
+\begin{proposition}{Projection, PBE and contraction \cite{tsitsiklis1997td}}{pbe}
     \begin{enumerate}
         \item[(a)] \( \Pi_D = \Phi(\Phi^\top D\Phi)^{-1}\Phi^\top D \).
         \item[(b)] \( \hat V = \Phi\theta \) solves \( \Pi_D \Bell^\pi \hat V = \hat V \) iff \( \Phi^\top D (I - \gamma P_\pi) \Phi\theta = \Phi^\top D r_\pi \) (a linear system).
@@ -120,7 +170,53 @@ Setting: stationary \( \pi \) with state values \( V_\pi \); \( \Phi \in \R^{\ab
 \end{proof}
 
 \begin{remark}
-    The PBE solution is \emph{not} \( \Pi_D V_\pi \), but it is close: Tsitsiklis \& Van Roy (1997) show \( \norm{V_\pi - \Phi\theta^\ast}_D \leq \frac{1}{\sqrt{1 - \gamma^2}} \norm{V_\pi - \Pi_D V_\pi}_D \).
+    The PBE solution is \emph{not} \( \Pi_D V_\pi \), but it is close: \( \norm{V_\pi - \Phi\theta^\ast}_D \leq \frac{1}{\sqrt{1 - \gamma^2}} \norm{V_\pi - \Pi_D V_\pi}_D \) \cite{tsitsiklis1997td}.
     The same programme extends to neural networks and to risk-sensitive operators.
     Is it ``learning''? And, crucially: \emph{does solving the PBE lead to policy improvement?} (Next chapter: not necessarily.)
 \end{remark}
+
+\begin{example}{Projection versus PBE, numerically}{pbe-numbers}
+    Take the MDP of Example~\ref{ex:oscillation} with policy \( \mu = (a, a, a) \), \( \gamma = 0.9 \) and \( \Phi \) from there.
+    The stationary distribution is \( d = (0.25, 0.25, 0.5) \) (check: \( d^\top P_a = d^\top \)). Then
+    \begin{center}
+        \begin{tabular}{@{}lccc@{}}
+            \toprule
+            & \( s = 0 \) & \( s = 1 \) & \( s = 2 \) \\
+            \midrule
+            true \( V_\mu \) & 7.53 & 5.86 & 1.80 \\
+            projection \( \Pi_D V_\mu \) & 4.08 & 6.80 & 3.06 \\
+            PBE / TD limit \( \Phi\theta^\ast \) & 4.16 & 5.60 & 3.62 \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+    \( \norm{V_\mu - \Pi_D V_\mu}_D \approx 2.00 \), \( \norm{V_\mu - \Phi\theta^\ast}_D \approx 2.12 \), within the Tsitsiklis--Van Roy bound \( 2.00/\sqrt{1 - 0.81} \approx 4.58 \).
+    Note that both approximations rank the states \emph{differently} from \( V_\mu \) (state 0 is the best state in truth, but state 1 is the best in both approximations).
+\end{example}
+
+\begin{pitfall}[Off-policy weighting]
+    Part (c) needs \( d \) to be the stationary distribution of the policy being evaluated.
+    With another weighting (off-policy data), \( \Pi_D \Bell^\pi \) need not be a contraction and TD can diverge (Baird's counterexample \cite{baird1995}).
+\end{pitfall}
+
+\paragraph{How fast does TD converge?}
+Asymptotic convergence is classical \cite{tsitsiklis1997td}.
+Finite-sample, high-probability bounds for TD(0) with linear FA \cite{dalal2018td0}, concentration bounds for general stochastic approximation via Alekseev's formula \cite{thoppe2019concentration}, and tight finite-time bounds for two-timescale schemes (gradient-TD, actor--critic) \cite{dalal2018twotimescale,dalal2020tale} quantify how many samples evaluation needs; for nonlinear semi-norm contractions such as \( Q \)-learning, parameter-free optimal rates are given in \cite{naskar2026seminorm}.
+
+\begin{takeaways}
+    \begin{itemize}
+        \item API = approximate critic + (greedy or conservative) actor.
+        \item TD(0) is stochastic approximation of \( \dot\theta = b - A\theta \); its limit solves the projected Bellman equation \( \Pi_D\Bell^\pi\Phi\theta = \Phi\theta \), a linear system.
+        \( \Pi_D \Bell^\pi \) is a \( \gamma \)-contraction in \( \norm{\cdot}_D \) when \( d \) is stationary.
+        \item The PBE solution approximates \( V_\pi \) in a weighted \( \ell_2 \) sense, which says nothing about whether actions are \emph{ranked} correctly, and ranking is what the actor uses.
+    \end{itemize}
+\end{takeaways}
+
+\begin{checkyourself}
+    \cyq{fa-1} Show that \( \Pi_D \) is idempotent: \( \Pi_D^2 = \Pi_D \).
+    \cyq{fa-2} If \( \Phi = I \) (tabular), what is the PBE solution?
+    \cyq{fa-3} Why is the Jensen step in part (c) an inequality, and when is it an equality?
+\end{checkyourself}
+
+\begin{furtherreading}
+    TD and its analysis: \cite{sutton1988td,tsitsiklis1997td,dalal2018td0,thoppe2019concentration}; stochastic approximation: \cite{robbins1951,borkar2008sa}; least-squares methods: \cite{lagoudakis2003lspi}.
+\end{furtherreading}

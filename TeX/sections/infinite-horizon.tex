@@ -3,10 +3,18 @@
 \chapter{Infinite-horizon discounted MDPs}
 \label{ch:infinite}
 
-\emph{Lectures 6--8, Tutorial 1.} From here on we use rewards and maximise.
+\begin{objectives}
+    \begin{itemize}
+        \item Define the \kl{Bellman operators} \( \Bell \) and \( \Bell_\mu \) and prove they are monotone \( \gamma \)-\kl{contractions}.
+        \item Prove that a stationary, deterministic, Markov policy is optimal among all history-dependent policies.
+        \item Prove the \kl{policy improvement} lemma and convergence of \kl{value iteration} and \kl{policy iteration}.
+    \end{itemize}
+\end{objectives}
+
+From here on we use rewards and maximise.
+Standard references: \cite[Ch.~6]{puterman1994}, \cite[Ch.~2]{bertsekas1996ndp}, \cite[Ch.~4]{sutton2018}.
 
 \section{Setup}
-\index{MDP!discounted}
 
 The infinite-horizon discounted MDP is the tuple \( (\cS, \cA, \rho, P, r, \gamma) \): time-homogeneous (\( P_t \equiv P \), \( r_t \equiv r \)), no terminal reward, initial distribution \( \rho \), and discount factor \( \gamma \in [0, 1) \).
 A policy \( \pi = (\pi_0, \pi_1, \dots) \in \Hist \) generates \( S_0 \sim \rho \), \( A_t \sim \pi_t(\cdot \mid H_t) \), \( S_{t+1} \sim P(\cdot \mid S_t, A_t) \).
@@ -16,13 +24,15 @@ A policy \( \pi = (\pi_0, \pi_1, \dots) \in \Hist \) generates \( S_0 \sim \rho 
     V^\pi(s) = \E^{\pi}{\sum_{t=0}^{\infty} \gamma^t r(S_t, A_t) \given S_0 = s}.
 \end{equation}
 Maximising \( V^\pi(s) \) for every \( s \) simultaneously also maximises \( J(\pi) = \sum_s \rho(s) V^\pi(s) \).
+A ""stationary policy"" uses the same decision rule \( \mu \) at every step, \( \pi = (\mu, \mu, \dots) \); it is a ""deterministic policy"" if \( \mu(s) \) is a single action.
 
 \paragraph{Why discount?}
 \begin{itemize}
     \item \emph{Boundedness}: if \( \abs{r(s, a)} \leq r_{\max} \), then \( \abs{\sum_t \gamma^t r(S_t, A_t)} \leq r_{\max}/(1-\gamma) \); the undiscounted sum can blow up.
-    \item \emph{Economics} (Samuelson): one unit today is worth \( \gamma^t \) units if received \( t \) steps later.
+    \item \emph{Economics} \cite{samuelson1937}: one unit today is worth \( \gamma^t \) units if received \( t \) steps later.
     \item Discounting inherently prefers \emph{earlier} rewards.
     Using it where only the final outcome matters (win/lose, irrespective of how fast) makes little sense.
+    \item \emph{Effective horizon}: \( \gamma^t \) halves roughly every \( \ln 2/(1-\gamma) \) steps, so \( \frac{1}{1-\gamma} \) acts as a ``soft horizon''.
 \end{itemize}
 Time homogeneity is assumed for simplicity; otherwise we would need to store infinitely many decision rules.
 
@@ -57,6 +67,7 @@ The finite-horizon recursion \( J_0^{(n)\ast} = \Bell_0 J_1^{(n)\ast} \) becomes
         (\Bell_\mu V)(s) &= \sum_a \mu(a \mid s) \bbrac{r(s, a) + \gamma \sum_{s'} P(s' \mid s, a) V(s')}
         = r_\mu(s) + \gamma (P_\mu V)(s).
     \end{align*}
+    \( \Bell \) is the \reintro{Bellman optimality operator} and \( \Bell_\mu \) the policy-evaluation Bellman operator.
     On \( Q \in \R^{\abs{\cS}\abs{\cA}} \): \( (\Bell Q)(s, a) = r(s, a) + \gamma \sum_{s'} P(s' \mid s, a) \max_{a'} Q(s', a') \) and \( (\Bell_\mu Q)(s, a) = r(s, a) + \gamma \sum_{s', a'} P(s' \mid s, a) \mu(a' \mid s') Q(s', a') \).
 \end{definition}
 
@@ -65,12 +76,14 @@ Is \( \lim_n V_{(n)}^\ast \) the right object, and is \( \Bell \) ``nice''?
 
 \section{Contraction and the Bellman optimality equation}
 
-\begin{theorem}{\( \Bell \) is a \( \gamma \)-contraction}{contraction}
-    For all \( V, W \in \R^{\abs{\cS}} \): \( \norm{\Bell V - \Bell W}_\infty \leq \gamma \norm{V - W}_\infty \).
-    The same holds for \( \Bell_\mu \), for every \( \mu \).
+An operator \( F \) is \intro{monotone} if \( V \leq W \Rightarrow FV \leq FW \), and a \( \gamma \)-""contraction"" in a norm if \( \norm{FV - FW} \leq \gamma \norm{V - W} \).
+
+\begin{theorem}{\( \mathcal{T} \) is a monotone \( \gamma \)-contraction \cite{puterman1994,bertsekas1996ndp}}{contraction}
+    \( \Bell \) and every \( \Bell_\mu \) are monotone, and for all \( V, W \in \R^{\abs{\cS}} \): \( \norm{\Bell V - \Bell W}_\infty \leq \gamma \norm{V - W}_\infty \), and likewise for \( \Bell_\mu \).
 \end{theorem}
 \begin{proof}
-    Use \( \abs{\max_a f(a) - \max_a g(a)} \leq \max_a \abs{f(a) - g(a)} \):
+    Monotonicity: \( P(\cdot \mid s, a) \geq 0 \), and \( \max \) preserves order.
+    Contraction: use \( \abs{\max_a f(a) - \max_a g(a)} \leq \max_a \abs{f(a) - g(a)} \):
     \[
         \abs{\Bell V(s) - \Bell W(s)}
         \leq \gamma \max_a \sum_{s'} P(s' \mid s, a) \abs{V(s') - W(s')}
@@ -79,20 +92,49 @@ Is \( \lim_n V_{(n)}^\ast \) the right object, and is \( \Bell \) ``nice''?
     For \( \Bell_\mu \): \( \abs{\Bell_\mu V(s) - \Bell_\mu W(s)} = \gamma \abs{(P_\mu (V - W))(s)} \leq \gamma \norm{V - W}_\infty \) since \( P_\mu \) is row-stochastic.
 \end{proof}
 
-\begin{examtip}[Monotone + translation \( \Rightarrow \) contraction]
+\begin{technique}[Monotone + translation \( \Rightarrow \) contraction]
     An equivalent route, which generalises to the risk-sensitive operators of Chapter~\ref{ch:porteus}:
     (i) \emph{monotonicity} \( V \leq W \Rightarrow \Bell V \leq \Bell W \), and
     (ii) \emph{translation} \( \Bell(V + c\one) = \Bell V + \gamma c \one \).
     With \( \delta = \norm{V - W}_\infty \), \( W - \delta \one \leq V \leq W + \delta \one \) gives \( \Bell W - \gamma \delta \one \leq \Bell V \leq \Bell W + \gamma \delta \one \).
-\end{examtip}
+\end{technique}
 
-Since \( (\R^{\abs{\cS}}, \norm{\cdot}_\infty) \) is complete, Banach's fixed-point theorem (Theorem~\ref{thm:banach}) gives a unique \( V^\ast \) with
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[scale=0.9]
+        \draw[-{Stealth}] (-0.3, 0) -- (6.2, 0) node[right, font=\small] {\( V(s_1) \)};
+        \draw[-{Stealth}] (0, -0.3) -- (0, 5.2) node[above, font=\small] {\( V(s_2) \)};
+        \coordinate (W) at (3.4, 2.6);
+        \fill (W) circle (1.8pt) node[below right, font=\small] {\( W \)};
+        \draw[blue!60!black, thick] ($(W) + (-2.2, -2.2)$) rectangle ($(W) + (2.2, 2.2)$);
+        \fill (1.6, 4.4) circle (1.8pt) node[above left, font=\small] {\( V \)};
+        \coordinate (TW) at (3.9, 3.0);
+        \fill[red] (TW) circle (1.8pt) node[below right, font=\small, red] {\( \Bell W \)};
+        \draw[red, thick, dashed] ($(TW) + (-1.32, -1.32)$) rectangle ($(TW) + (1.32, 1.32)$);
+        \fill[red] (2.9, 4.1) circle (1.8pt) node[above, font=\small, red] {\( \Bell V \)};
+        \draw[-{Stealth}, gray] (1.6, 4.4) -- (2.85, 4.12);
+        \draw[-{Stealth}, gray] (W) -- (3.85, 2.97);
+        \node[font=\small, align=left, anchor=west] at (7, 2.6) {
+            Blue: the \( \norm{\cdot}_\infty \)-ball (a square) of radius \( \delta \)\\
+            around \( W \) containing \( V \).\\[3pt]
+            Red: after applying \( \Bell \), the images lie in a\\
+            square of radius \( \gamma\delta \) around \( \Bell W \).\\[3pt]
+            Repeating shrinks all distances geometrically,\\
+            so all iterates collapse to one point \( V^\ast \).
+        };
+    \end{tikzpicture}
+    \caption{A \( \gamma \)-contraction in \( \norm{\cdot}_\infty \) (here \( \gamma = 0.6 \)).}
+    \label{fig:contraction-2d}
+\end{figure}
+
+Since \( (\R^{\abs{\cS}}, \norm{\cdot}_\infty) \) is complete, Banach's fixed-point theorem \cite{banach1922} (Theorem~\ref{thm:banach}) gives a unique \( V^\ast \) with
 \begin{equation}
     \Bell V^\ast = V^\ast,
     \qquad
     \norm{\Bell^n V - V^\ast}_\infty \leq \gamma^n \norm{V - V^\ast}_\infty \to 0
     \quad \forall V.
 \end{equation}
+This is the infinite-horizon \reintro{Bellman optimality equation}.
 In particular \( V_{(n)}^\ast = \Bell^n 0 \to V^\ast \), and \( \Bell_\mu \) has a unique fixed point \( V_\mu = (I - \gamma P_\mu)^{-1} r_\mu \), the value of the stationary policy \( (\mu, \mu, \dots) \).
 
 \begin{figure}[ht]
@@ -121,7 +163,7 @@ In particular \( V_{(n)}^\ast = \Bell^n 0 \to V^\ast \), and \( \Bell_\mu \) has
     \label{fig:cobweb}
 \end{figure}
 
-\begin{theorem}{Optimality of a stationary deterministic Markov policy}{stationary-opt}
+\begin{theorem}{Optimality of a stationary deterministic Markov policy \cite{puterman1994}}{stationary-opt}
     Let \( V^\ast = \Bell V^\ast \) and let \( \mu^\ast : \cS \to \cA \) satisfy
     \( \mu^\ast(s) \in \argmax_a \bbrac{r(s, a) + \gamma \sum_{s'} P(s' \mid s, a) V^\ast(s')} \).
     Then for every \( s \),
@@ -133,10 +175,12 @@ In particular \( V_{(n)}^\ast = \Bell^n 0 \to V^\ast \), and \( \Bell_\mu \) has
     (\( \leq \) direction for every \( \pi \).)
     By finite-horizon DP, for every \( \pi \in \Hist \),
     \( \E^{\pi}{\sum_{t=0}^{n-1} \gamma^t r(S_t, A_t) \given S_0 = s} \leq V_{(n)}^\ast(s) \).
-    Since \( \abs{\sum_{t=0}^{n-1} \gamma^t r} \leq r_{\max}/(1-\gamma) \), dominated convergence lets us take \( n \to \infty \) inside the expectation: \( V^\pi(s) \leq \lim_n V_{(n)}^\ast(s) = V^\ast(s) \).
+    Since \( \abs{\sum_{t=0}^{n-1} \gamma^t r} \leq r_{\max}/(1-\gamma) \), dominated convergence (Theorem~\ref{thm:dct}) lets us take \( n \to \infty \) inside the expectation: \( V^\pi(s) \leq \lim_n V_{(n)}^\ast(s) = V^\ast(s) \).
     (Attainment.)
     \( \Bell_{\mu^\ast} V^\ast = \Bell V^\ast = V^\ast \), so \( V^\ast \) is the unique fixed point of \( \Bell_{\mu^\ast} \), i.e.\ \( V^\ast = V_{\mu^\ast} \).
 \end{proof}
+
+A decision rule \( \mu \) is ""greedy"" with respect to \( V \) if \( \Bell_\mu V = \Bell V \); we write \( \mu \in \greedy(V) \).
 
 \begin{remark}
     The optimal policy is \textbf{Markov}, \textbf{deterministic} and \textbf{stationary}.
@@ -145,9 +189,8 @@ In particular \( V_{(n)}^\ast = \Bell^n 0 \to V^\ast \), and \( \Bell_\mu \) has
 \end{remark}
 
 \section{Policy improvement and policy iteration}
-\index{policy iteration}
 
-\begin{lemma}{Policy improvement}{pi-improve}
+\begin{lemma}{Policy improvement \cite{howard1960}}{pi-improve}
     Let \( \pi \) be stationary and \( \mu \) greedy w.r.t.\ \( V_\pi \), i.e.\ \( \Bell_\mu V_\pi = \Bell V_\pi \).
     Then \( V_\mu \geq V_\pi \).
     If moreover \( \Bell V_\pi = \Bell_\pi V_\pi \) (i.e.\ \( \pi \) is greedy w.r.t.\ its own values) then \( V_\pi = V^\ast \).
@@ -157,25 +200,76 @@ In particular \( V_{(n)}^\ast = \Bell^n 0 \to V^\ast \), and \( \Bell_\mu \) has
     \( \Bell_\mu \) is monotone, so applying it repeatedly, \( \Bell_\mu^n V_\pi \geq \dots \geq \Bell_\mu V_\pi \geq V_\pi \); letting \( n \to \infty \), \( V_\mu = \lim_n \Bell_\mu^n V_\pi \geq V_\pi \).
     If \( \Bell V_\pi = \Bell_\pi V_\pi = V_\pi \), \( V_\pi \) is the fixed point of \( \Bell \), so \( V_\pi = V^\ast \).
 \end{proof}
+This is the ""policy improvement lemma"".
 
-\begin{examtip}[The workhorse claim]
+\begin{technique}[The workhorse claim]
     \( \Bell_\mu V \geq V \;\Longrightarrow\; V_\mu \geq V \) (monotone iteration converges to the fixed point).
-    It reappears in policy iteration, asynchronous DP, approximate PI and Reliable PI.
-\end{examtip}
+    It reappears in policy iteration, asynchronous DP (Theorem~\ref{thm:adp}), approximate PI (Theorem~\ref{thm:api-one-step}) and Reliable PI (Lemma~\ref{lem:certified}).
+\end{technique}
 
-\begin{algo}{Value iteration and policy iteration}{vi-pi}
+\begin{algo}{Value iteration and policy iteration \cite{bellman1957,howard1960}}{vi-pi}
     \textbf{VI}: \( V_{t+1} = \Bell V_t \); converges at rate \( \gamma^t \).
     \\
     \textbf{PI}: given \( \mu_t \), \emph{evaluate} \( V_{\mu_t} \) (solve \( V = \Bell_{\mu_t} V \)), then \emph{improve} \( \mu_{t+1} \in \greedy(V_{\mu_t}) \).
     Values increase monotonically, and since there are finitely many deterministic policies, PI terminates at an optimal policy.
 \end{algo}
 
+These are ""value iteration"" (VI) and ""policy iteration"" (PI).
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+                width=9cm, height=5.2cm,
+                xlabel={iteration}, ylabel={\( \tfrac13 \sum_s V(s) \)},
+                xmin=-0.5, xmax=30.5, ymin=-1.5, ymax=10.5,
+                legend style={at={(1.03,0.5)}, anchor=west, font=\small},
+                grid=major, grid style={gray!20},
+            ]
+            \addplot[blue, thick, mark=*, mark size=1pt] coordinates {
+                (0,0) (1,0.833) (2,1.652) (3,2.441) (4,3.162) (5,3.811) (6,4.395) (7,4.92) (8,5.392) (9,5.818) (10,6.201) (11,6.545) (12,6.855) (13,7.134) (14,7.385) (15,7.612) (16,7.815) (17,7.998) (18,8.163) (19,8.311) (20,8.445) (21,8.565) (22,8.673) (23,8.77) (24,8.858) (25,8.937) (26,9.008) (27,9.071) (28,9.129) (29,9.181) (30,9.227)
+            };
+            \addlegendentry{VI iterates \( V_t = \Bell^t 0 \)}
+            \addplot[red, thick, mark=square*, mark size=2pt, const plot] coordinates {(0,-0.934) (1,9.646) (30,9.646)};
+            \addlegendentry{PI values \( V_{\mu_t} \)}
+            \addplot[green!50!black, dashed, domain=-0.5:30.5] {9.646};
+            \addlegendentry{\( V^\ast \)}
+        \end{axis}
+    \end{tikzpicture}
+    \caption{VI versus PI on the three-state MDP of Example~\ref{ex:oscillation} (\( \gamma = 0.9 \), PI started from \( (b, b, b) \)). PI reaches the optimum after one improvement; VI approaches it at rate \( 0.9^t \).}
+    \label{fig:vi-vs-pi}
+\end{figure}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+            arr/.style={-{Stealth[length=2.2mm]}, thick},
+        ]
+        \draw[thick, blue!60!black] (0, 2.4) -- (7, 2.4) node[right, font=\small] {\( V = V_\mu \)};
+        \draw[thick, red!60!black] (0, 0) -- (7, 0) node[right, font=\small] {\( \mu \in \greedy(V) \)};
+        \coordinate (p0) at (0.4, 1.2);
+        \draw[arr, gray!70!black] (0.4, 0) -- (1.2, 2.4);
+        \draw[arr, gray!70!black] (1.2, 2.4) -- (2.2, 0);
+        \draw[arr, gray!70!black] (2.2, 0) -- (3.0, 2.4);
+        \draw[arr, gray!70!black] (3.0, 2.4) -- (3.8, 0);
+        \draw[arr, gray!70!black] (3.8, 0) -- (4.5, 2.4);
+        \draw[arr, gray!70!black] (4.5, 2.4) -- (5.2, 0);
+        \draw[arr, gray!70!black] (5.2, 0) -- (5.8, 1.2);
+        \fill (6.2, 1.2) circle (2.5pt) node[right, font=\small] {\( (V^\ast, \mu^\ast) \)};
+        \node[font=\scriptsize, gray!30!black, anchor=north] at (1.6, -0.1) {evaluate};
+        \node[font=\scriptsize, gray!30!black, anchor=south] at (1.7, 2.5) {improve};
+    \end{tikzpicture}
+    \caption{Generalised policy iteration \cite{sutton2018}: alternate (possibly partial) evaluation and improvement; both constraints are satisfied only at the optimum.}
+    \label{fig:gpi}
+\end{figure}
+
+Any scheme that interleaves (possibly partial) evaluation with improvement is called ""generalised policy iteration"" (GPI) \cite{sutton2018}.
 PI goes ``full greedy'', which is possible only because evaluation is exact.
 TRPO and PPO instead take \emph{conservative} steps towards the greedy policy, because with estimated values full greediness can hurt (Part~IV).
 
-\section{Tutorial: a recursion that is not Bellman}
+\section{A recursion that is not Bellman}
 
-\begin{example}{QH-type evaluation (Tutorial 1, Q2)}{tut-q2}
+\begin{example}{Evaluation under a one-step bias}{tut-q2}
     Let \( D(0) = 1 \), \( D(t) = \beta \gamma^t \) for \( t \geq 1 \), and for a stationary \( \pi \),
     \( U^\pi(s) = \E^{\pi}{R(S_0, A_0) + \beta \sum_{t \geq 1} \gamma^t R(S_t, A_t) \given S_0 = s} \).
     The \( \beta \) breaks the self-similar form: \( U^\pi(s) = R_\pi(s) + \beta \gamma (P_\pi V_\pi)(s) \).
@@ -185,4 +279,21 @@ TRPO and PPO instead take \emph{conservative} steps towards the greedy policy, b
     \]
     and \( H_\pi \) is a \( \gamma \)-contraction in \( \norm{\cdot}_\infty \) (affine with linear part \( \gamma P_\pi \)), so \( U^\pi \) is its unique fixed point.
     \emph{Check}: \( R_\pi + \gamma P_\pi(R_\pi + \beta\gamma P_\pi V_\pi) - \gamma(1 - \beta) P_\pi R_\pi = R_\pi + \beta\gamma P_\pi (R_\pi + \gamma P_\pi V_\pi) = R_\pi + \beta\gamma P_\pi V_\pi \).
+    This is exactly the quasi-hyperbolic value of Chapter~\ref{ch:qh} with \( \beta = \sigma \); the same trick drives the model-free QH critic of \cite{eshwar2024qh}.
 \end{example}
+
+\begin{takeaways}
+    \begin{itemize}
+        \item \( \Bell \) and \( \Bell_\mu \) are monotone \( \gamma \)-contractions; Banach gives unique fixed points \( V^\ast \) and \( V_\mu \).
+        \item A greedy policy w.r.t.\ \( V^\ast \) is optimal over \emph{all} history-dependent policies.
+        \item VI: cheap iterations, geometric convergence. PI: exact evaluation, monotone improvement, finite termination.
+        \item The workhorse claim \( \Bell_\mu V \geq V \Rightarrow V_\mu \geq V \) will be reused throughout.
+    \end{itemize}
+\end{takeaways}
+
+\begin{checkyourself}
+    \cyq{ih-1} Show that \( \Bell(V + c\one) = \Bell V + \gamma c\one \).
+    \cyq{ih-2} How many VI iterations from \( V_0 = 0 \) guarantee \( \norm{V_t - V^\ast}_\infty \leq \epsilon \), in terms of \( r_{\max} \), \( \gamma \), \( \epsilon \)?
+    \cyq{ih-3} Is \( \Bell \) a contraction when \( \gamma = 1 \)? What breaks?
+    \cyq{ih-4} Give an example where two different policies are optimal.
+\end{checkyourself}

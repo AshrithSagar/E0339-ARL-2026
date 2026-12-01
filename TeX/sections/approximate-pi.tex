@@ -4,13 +4,20 @@
 \chaptermark{Approximate policy iteration}
 \label{ch:api}
 
-\emph{Lectures 22--23.}
+\begin{objectives}
+    \begin{itemize}
+        \item Prove the one-step and iterated error bounds of \kl{approximate policy iteration}.
+        \item See, on a 3-state example, that API can \emph{oscillate} even when it has found an optimal policy.
+        \item Understand why value-based deep RL (DQN) inherits these failure modes \cite{gopalan2026dqn}.
+    \end{itemize}
+\end{objectives}
+
 Worse policy evaluation leads to worse policies; errors may come from function approximation and also from sampling (even in model-based settings).
 Can we guarantee \emph{any} sense of improvement?
 
 \section{One step of approximate PI}
 
-\begin{theorem}{One-step guarantee}{api-one-step}
+\begin{theorem}{One-step guarantee \cite{bertsekas1996ndp}}{api-one-step}
     Let \( \norm{\hat V_\mu - V_\mu}_\infty \leq \epsilon \) and let \( \mu' \) be greedy w.r.t.\ \( \hat V_\mu \) (\( \Bell \hat V_\mu = \Bell_{\mu'} \hat V_\mu \)).
     Then
     \[
@@ -40,7 +47,7 @@ The bound is tight: one can construct an MDP attaining it.
 Let \( \mu_k \) be the \( k \)-th API policy, \( \epsilon_k = \norm{\hat V_{\mu_k} - V_{\mu_k}}_\infty \), \( \epsilon = \sup_k \epsilon_k \).
 Note we care about \( V_{\mu_k} \), not the proxy \( \hat V_{\mu_k} \) used for computing.
 
-\begin{theorem}{API bound (Bertsekas \& Tsitsiklis)}{api-bound}
+\begin{theorem}{API bound \cite{bertsekas1996ndp}}{api-bound}
     \[
         \norm{V_\ast - V_{\mu_k}}_\infty \leq \gamma^k \norm{V_\ast - V_{\mu_0}}_\infty + \frac{2\gamma\epsilon}{(1-\gamma)^2},
         \qquad
@@ -65,15 +72,66 @@ Note we care about \( V_{\mu_k} \), not the proxy \( \hat V_{\mu_k} \) used for 
     Unrolling, \( \norm{V_\ast - V_{\mu_k}}_\infty \leq \gamma^k \norm{V_\ast - V_{\mu_0}}_\infty + \frac{2\gamma\epsilon}{1-\gamma}\sum_{j<k}\gamma^j \).
 \end{proof}
 
-The bound is tight in the worst case (Scherrer).
-Note the \( \limsup \): the limit may not exist, and essentially \emph{any} behaviour within the band is possible: \textbf{policy oscillation}.
+The bound is tight in the worst case: there are MDPs attaining it \cite{scherrer2012nonstationary}, where it is also shown that switching to \emph{non-stationary} policies (cycling through the last \( m \) greedy policies) improves the constant to \( \frac{2\gamma\epsilon}{(1-\gamma)(1-\gamma^m)} \).
+Note the \( \limsup \): the limit may not exist, and essentially \emph{any} behaviour within the band is possible: \kl{policy oscillation}.
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+                width=11cm, height=5cm,
+                xlabel={iteration \( k \)}, ylabel={\( \norm{V_\ast - V_{\mu_k}}_\infty \)},
+                xmin=0, xmax=40, ymin=0, ymax=10.5,
+                ytick={0, 3}, yticklabels={0, \( c \)},
+                grid=major, grid style={gray!20},
+            ]
+            \fill[red!8] (axis cs:0, 0) rectangle (axis cs:40, 3);
+            \addplot[gray, dashed, thick, domain=0:40, samples=60] {10*0.88^x + 3};
+            \addplot[blue, thick, mark=*, mark size=1pt] coordinates {(0,10) (1,8.4) (2,7.5) (3,6.1) (4,5.6) (5,4.2) (6,4.4) (7,3.3) (8,2.6) (9,3.2) (10,1.9) (11,2.8) (12,1.2) (13,2.5) (14,0.6) (15,2.3) (16,1.4) (17,2.8) (18,0.7) (19,2.4) (20,0.2) (21,2.6) (22,1.6) (23,0.9) (24,2.7) (25,0.4) (26,2.2) (27,1.3) (28,2.9) (29,0.8) (30,2.1) (31,0) (32,2.5) (33,1.1) (34,2.8) (35,0.5) (36,2.3) (37,1.7) (38,0.3) (39,2.6) (40,1.0)};
+            \node[font=\small, anchor=west, fill=white, inner sep=1pt] at (axis cs:12, 8.2) {bound \( \gamma^k \norm{V_\ast - V_{\mu_0}}_\infty + c \), \( c = \frac{2\gamma\epsilon}{(1-\gamma)^2} \)};
+            \node[font=\small, red!60!black, anchor=south east, fill=white, inner sep=1pt] at (axis cs:39.5, 4.2) {band \( [0, c] \): anything can happen};
+        \end{axis}
+    \end{tikzpicture}
+    \caption{A schematic API run: the transient decays geometrically, after which the error wanders inside the band forever (no convergence of \( \mu_k \)).}
+    \label{fig:api-band}
+\end{figure}
 
 \section{Policy oscillation}
-\index{policy oscillation}
+
+\intro[policy oscillation]{Policy oscillation}: the sequence \( \mu_k \) cycles instead of converging.
 
 In \emph{tabular} PI, \( V_{\mu'} \geq V_\mu \), with strict improvement at some state unless optimal; so \( V_{\mu_k} \) increases and stops, no oscillation.
 In practice, practitioners checkpoint training and pick a policy using domain knowledge; one may waste training time without knowing when to stop.
 (SGD at least guarantees that later loss values are better than initial ones; here we have no such guarantee.)
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+            st/.style={draw, circle, minimum size=8mm, fill=green!10, font=\small},
+            arr/.style={-{Stealth[length=2mm]}},
+        ]
+        \node[st] (s0) at (0, 0) {0};
+        \node[st] (s1) at (3.5, 1.6) {1};
+        \node[st] (s2) at (3.5, -1.6) {2};
+        \draw[arr, blue!70!black] (s0) edge[loop left] node[left, font=\scriptsize] {\( a \): 0.5} (s0);
+        \draw[arr, blue!70!black] (s0) to[bend left=10] node[above, font=\scriptsize, sloped] {\( a \): 0.2} (s1);
+        \draw[arr, blue!70!black] (s0) to[bend left=10] node[above, font=\scriptsize, sloped] {\( a \): 0.3} (s2);
+        \draw[arr, red!70!black] (s0) to[bend right=25] node[below, font=\scriptsize, sloped] {\( b \): 0.6} (s2);
+        \draw[arr, blue!70!black] (s1) edge[loop above] node[above, font=\scriptsize] {\( a \): 0.6} (s1);
+        \draw[arr, blue!70!black] (s2) edge[loop below] node[below, font=\scriptsize] {\( a \): 0.8} (s2);
+        \draw[arr, red!70!black] (s2) to[bend right=20] node[right, font=\scriptsize] {\( b \): 0.7} (s1);
+        \node[font=\small, align=left, anchor=west] at (5.2, 0) {
+            Rewards \( r_a = (2.6, 0.5, -0.7) \), \( r_b = (0.8, 0, -0.6) \).\\
+            Only the largest transitions are drawn;\\
+            full matrices are in Example~\ref{ex:oscillation}.\\[3pt]
+            Key decision: at state 2, \( b \) moves to state 1\\
+            (good) with probability 0.7, and its\\
+            immediate reward is barely different.
+        };
+    \end{tikzpicture}
+    \caption{The three-state MDP of Example~\ref{ex:oscillation} (blue: action \( a \), red: action \( b \)).}
+    \label{fig:osc-mdp}
+\end{figure}
 
 \begin{example}{API oscillates between an optimal and a sub-optimal policy}{oscillation}
     Three states \( \set{0, 1, 2} \), actions \( \set{a, b} \), \( \gamma = 0.9 \),
@@ -130,8 +188,44 @@ In practice, practitioners checkpoint training and pick a policy using domain kn
     \label{fig:oscillation}
 \end{figure}
 
-\begin{remark}[Related phenomena]
-    Over-estimation bias of max-based targets (Thrun \& Schwartz) motivates Double Q-learning and related fixes; see also ``Does DQN learn?'' (Gopalan \& Thoppe, IEEE TAC).
-    DQN is not ``bad'', but it may not always be good.
-    One response is to stop being greedy: \emph{conservative} policy iteration (next chapter).
+\begin{intuition}[Why the greedy step is fragile]
+    The greedy step only looks at the \emph{ordering} of \( \hat Q(s, \cdot) \).
+    If two actions are close (small \kl{action gap}), an evaluation error smaller than \( \epsilon \) can flip the order, and the whole policy jumps.
+    A small value error can thus produce a large policy change, which changes the weighting \( D_\mu \), which changes the next evaluation: a feedback loop.
+\end{intuition}
+
+\section{What about \( Q \)-learning and DQN?}
+
+Value-based methods skip explicit \kl{policy iteration}-style evaluation: \( Q \)-learning \cite{watkins1992} and DQN \cite{mnih2015dqn} iterate a sampled, projected version of the optimality operator \( \Bell \).
+The ""over-estimation bias"" of max-based targets \cite{thrun1993} motivates Double \( Q \)-learning \cite{vanhasselt2010double} and its deep variants \cite{fujimoto2018td3}.
+But there is a more basic issue.
+
+\begin{remark}[Does DQN learn? \cite{gopalan2026dqn}]
+    Gopalan \& Thoppe ask whether DQN meets a minimal criterion: does it eventually output a policy \emph{better than its initial one}?
+    Often it does not, even when it sees every state--action pair infinitely often (the condition under which tabular \( Q \)-learning provably converges).
+    They analyse linear \( Q \)-learning and SARSA(0) under \( \varepsilon \)-greedy exploration, where the update \( \theta_{n+1} = \theta_n + \alpha_n \delta_n \phi(s_n, a_n) \) has a \emph{discontinuous} driving function (the greedy policy jumps as \( \theta \) crosses action-ordering boundaries).
+    Using differential inclusions, they show the iterates converge to invariant sets of \( \dot\theta \in h(\theta) \) (a convexified, set-valued drift); the limit points correspond to fixed points of projected Bellman operators, which \emph{need not} correspond to optimal or even near-optimal policies.
+    In a 2-state, 2-action example the unique attractor's greedy policy is the \emph{worst} of the four deterministic policies, and linear \( Q \)-learning reliably converges to it.
 \end{remark}
+
+DQN is not ``bad'', but it may not always be good: its guarantees are tabular, its deployment is not.
+One response is to stop being greedy: \emph{conservative} policy iteration (next chapter).
+Another is to change what the critic computes: Reliable PI (Chapter~\ref{ch:rpi}).
+
+\begin{takeaways}
+    \begin{itemize}
+        \item With \( \epsilon \)-accurate evaluation, one greedy step loses at most \( \frac{2\gamma\epsilon}{1-\gamma} \); iterating gives a \( \frac{2\gamma\epsilon}{(1-\gamma)^2} \) band, and the bound is tight.
+        \item Inside the band, API may oscillate forever, even between an optimal and a sub-optimal policy.
+        \item Value-based deep RL inherits this: DQN-style updates can converge to poor or worst policies \cite{gopalan2026dqn}.
+    \end{itemize}
+\end{takeaways}
+
+\begin{checkyourself}
+    \cyq{api-1} Where does the factor 2 in \( 2\gamma\epsilon \) come from?
+    \cyq{api-2} Can tabular PI oscillate? Why or why not?
+    \cyq{api-3} In Example~\ref{ex:oscillation}, which of the two policies would CPI (Chapter~\ref{ch:cpi}) prefer to move towards from \( (a,a,a) \), given exact values?
+\end{checkyourself}
+
+\begin{furtherreading}
+    API theory: \cite{bertsekas1996ndp,bertsekas2011api,scherrer2012nonstationary}; LSPI \cite{lagoudakis2003lspi}; DQN analysis \cite{gopalan2026dqn}.
+\end{furtherreading}

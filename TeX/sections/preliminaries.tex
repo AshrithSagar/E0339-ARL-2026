@@ -5,7 +5,7 @@
 
 \section{Fixed-point theorems}
 
-\begin{theorem}{Banach fixed-point theorem}{banach}
+\begin{theorem}{Banach fixed-point theorem \cite{banach1922}}{banach}
     Let \( (X, d) \) be a complete metric space and \( T : X \to X \) a \( \gamma \)-contraction, \( d(Tx, Ty) \leq \gamma d(x, y) \), \( \gamma \in [0, 1) \).
     Then \( T \) has a unique fixed point \( x^\ast \), and for every \( x_0 \), \( x_n = T^n x_0 \) satisfies \( d(x_n, x^\ast) \leq \gamma^n d(x_0, x^\ast) \).
 \end{theorem}
@@ -13,13 +13,13 @@
     \( d(x_{n+1}, x_n) \leq \gamma^n d(x_1, x_0) \), so \( d(x_m, x_n) \leq \frac{\gamma^n}{1-\gamma}d(x_1, x_0) \) for \( m > n \): Cauchy, hence convergent to some \( x^\ast \); continuity of \( T \) gives \( Tx^\ast = x^\ast \).
     If \( x^\ast, y^\ast \) are fixed, \( d(x^\ast, y^\ast) \leq \gamma d(x^\ast, y^\ast) \Rightarrow x^\ast = y^\ast \).
 \end{proof}
-\( (\R^n, \norm{\cdot}_\infty) \) is complete; so is \( \R^n_{++} \) with the sup-log (Thompson) metric \( \norm{\ln x - \ln y}_\infty \).
+\( (\R^n, \norm{\cdot}_\infty) \) is complete; so is \( \R^n_{++} \) with the sup-log (Thompson) metric \( \norm{\ln x - \ln y}_\infty \) \cite{thoppe2026exponential}.
 
 \begin{theorem}{Brouwer}{brouwer}
     A continuous \( f : K \to K \), \( K \subseteq \R^n \) non-empty, compact and convex, has a fixed point. (E.g.\ \( f : [0, 1] \to [0, 1] \) must cross the diagonal.)
 \end{theorem}
 
-\begin{theorem}{Kakutani}{kakutani}
+\begin{theorem}{Kakutani \cite{kakutani1941}}{kakutani}
     Let \( X \subseteq \R^n \) be non-empty, compact and convex, and \( f : X \to 2^X \) satisfy
     (1) \( f(x) \neq \emptyset \) for all \( x \);
     (2) \( f(x) \) is convex for all \( x \);
@@ -47,8 +47,8 @@ A monotone bounded sequence in \( \R^n \) converges (used for ADP and RPI); a se
 \begin{itemize}
     \item \textbf{Jensen}: \( \varphi \) convex \( \Rightarrow \varphi(\E{X}) \leq \E{\varphi(X)} \).
     \item \textbf{H\"older}: \( \abs{\sum_i x_i y_i} \leq \norm{x}_p\norm{y}_q \), \( \frac1p + \frac1q = 1 \); we mostly use \( (1, \infty) \).
-    \item \textbf{Pinsker}: \( \dTV(p, q) = \frac12\norm{p - q}_1 \leq \sqrt{\frac12\dKL(p \| q)} \).
-    \item \textbf{Hoeffding's lemma}: \( X \in [a, b] \Rightarrow \ln\E{e^{s(X - \E{X})}} \leq \frac{s^2(b-a)^2}{8} \); equivalently \( \ER{\lambda}{X} \geq \E{X} - \frac{\lambda(b-a)^2}{8} \) for \( \lambda > 0 \).
+    \item \textbf{Pinsker} \cite{pinsker1964}: \( \dTV(p, q) = \frac12\norm{p - q}_1 \leq \sqrt{\frac12\dKL(p \| q)} \).
+    \item \textbf{Hoeffding's lemma} \cite{hoeffding1963}: \( X \in [a, b] \Rightarrow \ln\E{e^{s(X - \E{X})}} \leq \frac{s^2(b-a)^2}{8} \); equivalently \( \ER{\lambda}{X} \geq \E{X} - \frac{\lambda(b-a)^2}{8} \) for \( \lambda > 0 \).
     \item \textbf{Variance bound}: \( X \in [a, b] \Rightarrow \Var(X) \leq \frac{(b-a)^2}{4} \).
 \end{itemize}
 
