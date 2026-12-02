@@ -1,0 +1,249 @@
+%% jaquette.tex
+
+\chapter{Jaquette's theorem: proof of ultimate stationarity}
+\chaptermark{Jaquette's theorem}
+\label{ch:jaquette}
+
+This appendix proves the two structural results quoted in Chapter~\ref{ch:entropic}:
+a single stationary policy is optimal for all small \kl{risk-sensitivity} values,
+and, as a consequence, every entropic-risk MDP has an optimal \kl{ultimately stationary policy}.
+The results are due to Jaquette \cite{jaquette1973,jaquette1976}.
+We follow the self-contained proof of B\"auerle, Pitera \& Stettner \cite{bauerle2026stability} (their Theorems~4.1 and~4.5), rewritten in the notation of these notes (rewards, \( \ER{\lambda}{\cdot} \), \( \lambda > 0 \) risk-averse).
+
+\begin{remark}[On the original proof]
+    B\"auerle et al.\ \cite[Remark~4.2]{bauerle2026stability} report that Jaquette's 1973 argument, on which \cite[Theorem~1]{jaquette1976} rests, contains steps that are hard to verify, and that one inequality of its Lemma~3.4 fails for the threshold as defined there.
+    Their repair is the extra threshold \( \varepsilon_1 \) in Step~3 below.
+    Jaquette's papers are not reproduced here; the proof below is the 2026 one.
+\end{remark}
+
+\section{Setting and notation}
+
+Throughout, \( \cS \) and \( \cA \) are finite, \( \gamma \in (0, 1) \), and \( \abs{r} \leq r_{\max} \), so every return satisfies \( \abs{G_s^\pi} \leq B \coloneqq \frac{r_{\max}}{1-\gamma} \).
+
+\begin{itemize}
+    \item \( \mathbb{M} = \cA^{\cS} \) is the \emph{finite} set of deterministic decision rules; \( \abs{\mathbb{M}} = \abs{\cA}^{\abs{\cS}} \).
+    \item A deterministic Markov policy is \( \pi = (\mu_0, \mu_1, \dots) \) with \( \mu_t \in \mathbb{M} \); \( \Pi_{\mathrm{M}} \) is the set of these.
+    For \( \mu \in \mathbb{M} \), \( \mu^\infty = (\mu, \mu, \dots) \) is the stationary policy, and the shift is \( \theta\pi = (\mu_1, \mu_2, \dots) \).
+    \item Concatenation: \( \nu \cdot \pi = (\nu, \mu_0, \mu_1, \dots) \), and \( \nu^n \cdot \pi \) prepends \( n \) copies of \( \nu \).
+    \item Value of a policy at sensitivity \( \lambda \): \( J(s, \pi; \lambda) = \ER{\lambda}{G_s^\pi} \); \( J(\pi; \lambda) \in \R^{\cS} \) is the vector.
+    The optimal value is \( V_\ast^D(\lambda) \) of Chapter~\ref{ch:entropic}.
+    \item For \( \mu \in \mathbb{M} \) and \( V \in \R^{\cS} \), the state-value Porteus operator (Definition~\ref{def:porteus-ops}) is
+    \begin{align*}
+        (\Bell^\lambda_\mu V)(s) &= r(s, \mu(s)) - \frac1\lambda \ln \sum_{s'} P(s' \mid s, \mu(s))\, e^{-\gamma\lambda V(s')} \\
+        &= r(s, \mu(s)) + \gamma\, \ER{\gamma\lambda}{V(S')}.
+    \end{align*}
+    Note that \( (\Bell^\lambda_\mu V)(s) \) depends on \( \mu \) only through the single action \( \mu(s) \).
+\end{itemize}
+
+We treat \( \lambda > 0 \); the risk-seeking case \( \lambda < 0 \) is word-for-word the same with \( (0, \varepsilon) \) replaced by \( (-\varepsilon, 0) \) (Remark~\ref{rem:jaq-negative}).
+
+\section{Four tools}
+
+\begin{lemma}{Policy recursion}{jaq-recursion}
+    For every \( \pi = (\mu_0, \mu_1, \dots) \in \Pi_{\mathrm{M}} \) and \( \lambda \in \R \),
+    \( J(\pi; \lambda) = \Bell^\lambda_{\mu_0} J(\theta\pi; \gamma\lambda) \).
+    Iterating,
+    \[
+        J(\pi; \lambda) = \Bell^{\lambda}_{\mu_0} \Bell^{\gamma\lambda}_{\mu_1} \cdots \Bell^{\gamma^{n-1}\lambda}_{\mu_{n-1}}\, J(\theta^n\pi; \gamma^n\lambda).
+    \]
+\end{lemma}
+\begin{proof}
+    For \( \lambda \neq 0 \), write \( G_s^\pi = r(s, \mu_0(s)) + \gamma G' \) with \( G' = \sum_{t \geq 1} \gamma^{t-1} r(S_t, A_t) \).
+    By the Markov property, given \( S_1 = s' \), \( G' \) is distributed as \( G_{s'}^{\theta\pi} \), so
+    \begin{align*}
+        \E{e^{-\lambda G_s^\pi}} &= e^{-\lambda r(s, \mu_0(s))} \sum_{s'} P(s' \mid s, \mu_0(s))\, \E{e^{-\gamma\lambda G_{s'}^{\theta\pi}}} \\
+        &= e^{-\lambda r(s, \mu_0(s))} \sum_{s'} P(s' \mid s, \mu_0(s))\, e^{-\gamma\lambda J(s', \theta\pi; \gamma\lambda)}.
+    \end{align*}
+    Apply \( -\frac1\lambda \ln \).
+    For \( \lambda = 0 \) it is the usual risk-neutral recursion.
+\end{proof}
+
+\begin{lemma}{Monotonicity, contraction and the tail bound}{jaq-tail}
+    \begin{enumerate}
+        \item \( V \leq W \Rightarrow \Bell^\lambda_\mu V \leq \Bell^\lambda_\mu W \), and \( \norm{\Bell^\lambda_\mu V - \Bell^\lambda_\mu W}_\infty \leq \gamma \norm{V - W}_\infty \), for every \( \lambda \in \R \).
+        \item If \( \pi, \pi' \in \Pi_{\mathrm{M}} \) share their first \( n \) decision rules, then for every \( \lambda \),
+        \[
+            \norm{J(\pi; \lambda) - J(\pi'; \lambda)}_\infty \leq 2\gamma^n B.
+        \]
+    \end{enumerate}
+\end{lemma}
+\begin{proof}
+    (1) is Theorem~\ref{thm:porteus-contraction} (same proof).
+    (2) Apply Lemma~\ref{lem:jaq-recursion} to both policies with the same \( n \) operators in front; the arguments \( J(\theta^n\pi; \gamma^n\lambda) \), \( J(\theta^n\pi'; \gamma^n\lambda) \) lie in \( [-B, B] \) by monotonicity of \( \ER{\cdot}{\cdot} \), so differ by at most \( 2B \), and each of the \( n \) operators shrinks the gap by \( \gamma \).
+\end{proof}
+
+\begin{lemma}{Analytic sign stability}{jaq-analytic}
+    Fix \( s \in \cS \) and \( \pi, \pi' \in \Pi_{\mathrm{M}} \).
+    There is \( \varepsilon > 0 \) such that on \( (0, \varepsilon) \) the difference \( J(s, \pi; \lambda) - J(s, \pi'; \lambda) \) is either identically \( 0 \), or strictly positive throughout, or strictly negative throughout.
+    For a \emph{finite} family of triples \( (s, \pi, \pi') \), one \( \varepsilon \) works for all of them.
+\end{lemma}
+\begin{proof}
+    Let \( f(\lambda) = \E{e^{-\lambda G_s^\pi}} \) and \( g(\lambda) = \E{e^{-\lambda G_s^{\pi'}}} \).
+    Since \( \abs{G} \leq B \), \( \E{G^k} \) exists with \( \abs{\E{G^k}} \leq B^k \), and
+    \( f(\lambda) = \sum_{k \geq 0} \frac{(-\lambda)^k}{k!} \E{(G_s^\pi)^k} \) converges for every \( \lambda \in \R \) (exchange of sum and expectation by dominated convergence, \( \sum_k \frac{\abs{\lambda}^k B^k}{k!} = e^{\abs\lambda B} \)).
+    So \( h = g - f \) is real analytic on \( \R \).
+    Either \( h \equiv 0 \), or its zeros are isolated and in particular do not accumulate at \( 0 \): some \( (0, \varepsilon) \) contains no zero, and by continuity \( h \) has one sign there.
+    For \( \lambda > 0 \), \( J(s, \pi; \lambda) - J(s, \pi'; \lambda) = \frac1\lambda \big(\ln g(\lambda) - \ln f(\lambda)\big) \) has the sign of \( h(\lambda) \).
+    For finitely many triples take the minimum of the \( \varepsilon \)'s.
+\end{proof}
+
+\begin{intuition}
+    This lemma replaces the \emph{action gap} assumption of the heuristic in Chapter~\ref{ch:entropic}.
+    Two policies either tie for \emph{every} small \( \lambda \), or one of them wins for \emph{every} small \( \lambda \): the preference between them cannot flip infinitely often as \( \lambda \downarrow 0 \).
+    Ties at \( \lambda = 0 \) are therefore harmless.
+    Finiteness of \( \cS, \cA \) is what makes the families below finite.
+\end{intuition}
+
+\begin{lemma}{Continuity at \( \lambda = 0 \)}{jaq-continuity}
+    For every \( \pi \) and \( s \), \( J(s, \pi; \lambda) \to J(s, \pi; 0) = \E{G_s^\pi} \) as \( \lambda \to 0 \).
+\end{lemma}
+\begin{proof}
+    Lemma~\ref{lem:er-props}(6): \( \abs{\ER{\lambda}{X} - \E{X}} \leq \abs{\lambda} (2B)^2/8 \) for \( X \in [-B, B] \).
+\end{proof}
+
+The only other ingredient is the existence of an optimal deterministic Markov policy (Theorem~\ref{thm:markov-opt}): for every \( \lambda \), \( V_\ast^D(\lambda) = \sup_{\pi \in \Pi_{\mathrm{M}}} J(\pi; \lambda) \), and the greedy rules \( \mu_\eta \) satisfy \( \Bell^\eta_{\mu_\eta} V_\ast^D(\gamma\eta) = V_\ast^D(\eta) \) by \eqref{eq:direct-bellman}.
+
+The one structural fact used over and over is
+\begin{equation}
+    \lambda \in (0, \varepsilon) \implies \gamma\lambda \in (0, \varepsilon):
+    \label{eq:jaq-closed}
+\end{equation}
+an interval at zero is closed under the shift of the \kl{direct criterion}.
+
+\section{A common stationary optimal policy for small \( \lambda \)}
+
+\begin{theorem}{Jaquette; B\"auerle--Pitera--Stettner \cite{jaquette1973,bauerle2026stability}}{jaquette-small}
+    There are \( \bar\lambda > 0 \) and \( u^\ast \in \mathbb{M} \) such that the stationary policy \( (u^\ast)^\infty \) is optimal for every \( \lambda \in [0, \bar\lambda] \):
+    \[
+        J(s, (u^\ast)^\infty; \lambda) = V_\ast^D(s; \lambda) \qquad \forall s \in \cS,\ \forall \lambda \in [0, \bar\lambda].
+    \]
+    In particular \( (u^\ast)^\infty \) is risk-neutral optimal.
+    The same holds on \( [-\bar\lambda, 0] \), possibly with a different rule.
+\end{theorem}
+
+\begin{proof}
+    \textbf{Step 1 (freeze the ranking of stationary policies).}
+    Apply Lemma~\ref{lem:jaq-analytic} to the finite family \( \set{(s, \mu^\infty, \nu^\infty) : s \in \cS,\ \mu, \nu \in \mathbb{M}} \): there is \( \varepsilon_0 > 0 \) such that for each state \( s \) and each pair \( \mu, \nu \), the comparison of \( J(s, \mu^\infty; \lambda) \) and \( J(s, \nu^\infty; \lambda) \) has the same outcome for all \( \lambda \in (0, \varepsilon_0) \).
+
+    \textbf{Step 2 (one rule that is best from every state).}
+    By Step~1, for each \( s \) the relation \( \mu \succeq_s \nu \iff J(s, \mu^\infty; \lambda) \geq J(s, \nu^\infty; \lambda) \ \forall \lambda \in (0, \varepsilon_0) \) is a total preorder on the finite set \( \mathbb{M} \), so it has a greatest element \( \mu^{(s)} \).
+    Splice them:
+    \[
+        u^\ast(s) \coloneqq \mu^{(s)}(s).
+    \]
+    \emph{Claim}: \( J((u^\ast)^\infty; \lambda) \geq J(\mu^\infty; \lambda) \) for all \( \mu \in \mathbb{M} \), \( \lambda \in (0, \varepsilon_0) \).
+    Let
+    \[
+        W(s, \lambda) \coloneqq J(s, (\mu^{(s)})^\infty; \lambda) = \max_{\mu \in \mathbb{M}} J(s, \mu^\infty; \lambda).
+    \]
+    By Lemma~\ref{lem:jaq-recursion} applied to \( (\mu^{(s)})^\infty \), read off at state \( s \) only,
+    \[
+        W(s, \lambda) = \big(\Bell^\lambda_{\mu^{(s)}} J((\mu^{(s)})^\infty; \gamma\lambda)\big)(s)
+        \leq \big(\Bell^\lambda_{\mu^{(s)}} W(\cdot, \gamma\lambda)\big)(s)
+        = \big(\Bell^\lambda_{u^\ast} W(\cdot, \gamma\lambda)\big)(s).
+    \]
+    The inequality is monotonicity together with \( J(s', (\mu^{(s)})^\infty; \gamma\lambda) \leq W(s', \gamma\lambda) \), which needs \( \gamma\lambda \in (0, \varepsilon_0) \), i.e.\ \eqref{eq:jaq-closed}.
+    The last equality holds because at state \( s \) the operator only sees the action \( \mu^{(s)}(s) = u^\ast(s) \).
+    So \( W(\cdot, \lambda) \leq \Bell^\lambda_{u^\ast} W(\cdot, \gamma\lambda) \) for all \( \lambda \in (0, \varepsilon_0) \); iterating \( n \) times,
+    \begin{align*}
+        W(\cdot, \lambda) &\leq \Bell^{\lambda}_{u^\ast} \cdots \Bell^{\gamma^{n-1}\lambda}_{u^\ast} W(\cdot, \gamma^n\lambda), \\
+        J((u^\ast)^\infty; \lambda) &= \Bell^{\lambda}_{u^\ast} \cdots \Bell^{\gamma^{n-1}\lambda}_{u^\ast} J((u^\ast)^\infty; \gamma^n\lambda).
+    \end{align*}
+    Both arguments lie in \( [-B, B] \), so by Lemma~\ref{lem:jaq-tail}(1) the right-hand sides differ by at most \( 2\gamma^n B \to 0 \).
+    Hence \( W(\cdot, \lambda) \leq J((u^\ast)^\infty; \lambda) \), which is the claim.
+
+    \textbf{Step 3 (no one-step deviation helps).}
+    Apply Lemma~\ref{lem:jaq-analytic} to the finite family
+    \[
+        \set{(s, (u^\ast)^\infty, \mu \cdot (u^\ast)^\infty) : s \in \cS,\ \mu \in \mathbb{M}}
+    \]
+    and get \( \varepsilon_1 \in (0, \varepsilon_0] \) on which each comparison is frozen.
+    \emph{Claim}: \( J((u^\ast)^\infty; \lambda) \geq J(\mu \cdot (u^\ast)^\infty; \lambda) \) for all \( \mu \in \mathbb{M} \), \( \lambda \in (0, \varepsilon_1) \).
+
+    Suppose not.
+    Then, by the freezing, some \( \mu \) and \( \bar s \) have \( J(\bar s, \mu \cdot (u^\ast)^\infty; \lambda) > J(\bar s, (u^\ast)^\infty; \lambda) \) for \emph{all} \( \lambda \in (0, \varepsilon_1) \).
+    Let \( \nu \in \mathbb{M} \) agree with \( u^\ast \) except \( \nu(\bar s) = \mu(\bar s) \), and set \( V_n(\lambda) \coloneqq J(\nu^n \cdot (u^\ast)^\infty; \lambda) \).
+    \begin{itemize}
+        \item \( n = 1 \): at \( \bar s \) the first step only sees \( \nu(\bar s) = \mu(\bar s) \), so \( V_1(\bar s, \lambda) = J(\bar s, \mu \cdot (u^\ast)^\infty; \lambda) > V_0(\bar s, \lambda) \); at \( s \neq \bar s \), \( \nu(s) = u^\ast(s) \) gives \( V_1(s, \lambda) = V_0(s, \lambda) \).
+        So \( V_1(\lambda) \geq V_0(\lambda) \), strictly at \( \bar s \), for all \( \lambda \in (0, \varepsilon_1) \).
+        \item Induction: if \( V_n(\eta) \geq V_{n-1}(\eta) \) for all \( \eta \in (0, \varepsilon_1) \), then by Lemma~\ref{lem:jaq-recursion}, monotonicity and \eqref{eq:jaq-closed},
+        \( V_{n+1}(\lambda) = \Bell^\lambda_\nu V_n(\gamma\lambda) \geq \Bell^\lambda_\nu V_{n-1}(\gamma\lambda) = V_n(\lambda) \).
+    \end{itemize}
+    So \( V_n(\bar s, \lambda) \geq V_1(\bar s, \lambda) > J(\bar s, (u^\ast)^\infty; \lambda) \) for every \( n \).
+    But \( \nu^n \cdot (u^\ast)^\infty \) and \( \nu^\infty \) share \( n \) rules, so \( V_n(\lambda) \to J(\nu^\infty; \lambda) \) (Lemma~\ref{lem:jaq-tail}(2)), giving
+    \( J(\bar s, \nu^\infty; \lambda) > J(\bar s, (u^\ast)^\infty; \lambda) \): a stationary policy beating \( u^\ast \), contradicting Step~2.
+
+    \textbf{Step 4 (beat every Markov policy).}
+    Let \( \pi = (\mu_0, \mu_1, \dots) \in \Pi_{\mathrm{M}} \) and \( \lambda \in (0, \varepsilon_1) \), and let
+    \[
+        \pi_n = (\mu_0, \dots, \mu_{n-1}, u^\ast, u^\ast, \dots), \qquad \text{so } \pi_0 = (u^\ast)^\infty.
+    \]
+    By Lemma~\ref{lem:jaq-recursion}, with \( \mathcal{O}_{n} = \Bell^{\lambda}_{\mu_0} \cdots \Bell^{\gamma^{n-2}\lambda}_{\mu_{n-2}} \),
+    \[
+        J(\pi_n; \lambda) = \mathcal{O}_{n}\, J(\mu_{n-1} \cdot (u^\ast)^\infty; \gamma^{n-1}\lambda)
+        \leq \mathcal{O}_{n}\, J((u^\ast)^\infty; \gamma^{n-1}\lambda) = J(\pi_{n-1}; \lambda),
+    \]
+    by Step~3 at \( \gamma^{n-1}\lambda \in (0, \varepsilon_1) \) and monotonicity.
+    So \( J(\pi_n; \lambda) \leq J((u^\ast)^\infty; \lambda) \) for all \( n \), and \( \pi_n \) shares \( n \) rules with \( \pi \): letting \( n \to \infty \) (Lemma~\ref{lem:jaq-tail}(2)), \( J(\pi; \lambda) \leq J((u^\ast)^\infty; \lambda) \).
+
+    \textbf{Step 5 (conclude).}
+    Since deterministic Markov policies suffice (Theorem~\ref{thm:markov-opt}), Step~4 gives \( J((u^\ast)^\infty; \lambda) = V_\ast^D(\lambda) \) for \( \lambda \in (0, \varepsilon_1) \).
+    Take any \( \bar\lambda \in (0, \varepsilon_1) \).
+    For \( \lambda = 0 \), Lemma~\ref{lem:jaq-continuity} gives, for each \( \pi \in \Pi_{\mathrm{M}} \),
+    \[
+        J(\pi; 0) = \lim_{\lambda \downarrow 0} J(\pi; \lambda) \leq \lim_{\lambda \downarrow 0} J((u^\ast)^\infty; \lambda) = J((u^\ast)^\infty; 0),
+    \]
+    and Markov policies suffice in the risk-neutral case too.
+\end{proof}
+
+\begin{technique}[Splice, deviate once, roll back]
+    The proof is a risk-sensitive version of the classical argument that a stationary policy is optimal:
+    build a candidate from per-state winners (Step~2), show a single deviation cannot help (Step~3), then replace an arbitrary policy's rules one at a time from the back (Step~4), with the \( 2\gamma^n B \) tail bound handling the limit.
+    What is new is that every comparison is made at a \emph{moving} sensitivity \( \gamma^t\lambda \), which is why one needs an interval of \( \lambda \)'s closed under \( \lambda \mapsto \gamma\lambda \) and a ranking that is frozen on all of it.
+\end{technique}
+
+\section{Ultimate stationarity}
+
+\begin{theorem}{Jaquette \cite{jaquette1976,bauerle2026stability}}{jaquette-us}
+    For every \( \lambda \in \R \) there is an optimal \kl{ultimately stationary policy}.
+    Concretely, for \( \lambda > 0 \) let \( \bar\lambda, u^\ast \) be as in Theorem~\ref{thm:jaquette-small}, let
+    \[
+        k^\ast = \min\set{k \geq 0 : \gamma^k\lambda \leq \bar\lambda} = \max\set{0, \Big\lceil \frac{\ln(\lambda/\bar\lambda)}{\ln(1/\gamma)} \Big\rceil},
+    \]
+    and let \( \mu_\eta \) be the greedy rules of Theorem~\ref{thm:markov-opt}.
+    Then
+    \[
+        \tilde\pi = (\mu_\lambda, \mu_{\gamma\lambda}, \dots, \mu_{\gamma^{k^\ast-1}\lambda}, u^\ast, u^\ast, \dots)
+    \]
+    is optimal at sensitivity \( \lambda \), with \kl{stationarity horizon} at most \( k^\ast \).
+\end{theorem}
+\begin{proof}
+    By Lemma~\ref{lem:jaq-recursion},
+    \[
+        J(\tilde\pi; \lambda) = \Bell^{\lambda}_{\mu_\lambda} \cdots \Bell^{\gamma^{k^\ast-1}\lambda}_{\mu_{\gamma^{k^\ast-1}\lambda}}\, J((u^\ast)^\infty; \gamma^{k^\ast}\lambda).
+    \]
+    Since \( \gamma^{k^\ast}\lambda \in (0, \bar\lambda] \), Theorem~\ref{thm:jaquette-small} gives \( J((u^\ast)^\infty; \gamma^{k^\ast}\lambda) = V_\ast^D(\gamma^{k^\ast}\lambda) \).
+    Now peel the operators from the inside: \( \Bell^{\eta}_{\mu_\eta} V_\ast^D(\gamma\eta) = V_\ast^D(\eta) \) for each \( \eta = \gamma^{k^\ast-1}\lambda, \dots, \gamma\lambda, \lambda \) by \eqref{eq:direct-bellman} and the definition of \( \mu_\eta \).
+    Hence \( J(\tilde\pi; \lambda) = V_\ast^D(\lambda) \).
+    For \( \lambda = 0 \) take \( (u^\ast)^\infty \); for \( \lambda < 0 \) use the risk-seeking half of Theorem~\ref{thm:jaquette-small}.
+\end{proof}
+
+\begin{corollary}{Shrinking horizon \cite[Corollary~4.7]{bauerle2026stability}}{jaq-horizon}
+    The stationarity horizon needed at sensitivity \( \gamma\lambda \) is at most one less than at \( \lambda \) (and \( 0 \) once \( \gamma^k\abs{\lambda} \leq \bar\lambda \)): the optimal policy at time \( t \) of the original problem is the tail of the one designed at time \( 0 \).
+\end{corollary}
+
+\begin{remark}[The risk-seeking case]
+    \label{rem:jaq-negative}
+    For \( \lambda < 0 \), \( J(s, \pi; \lambda) - J(s, \pi'; \lambda) = \frac{1}{\lambda}(\ln g - \ln f) \) has the sign of \( -h(\lambda) \), still frozen on some \( (-\varepsilon, 0) \); monotonicity of \( \Bell^\lambda_\mu \) holds for all \( \lambda \) (Lemma~\ref{lem:er-props}(4)); and \( (-\varepsilon, 0) \) is closed under \( \lambda \mapsto \gamma\lambda \).
+    Nothing else in the proof uses the sign of \( \lambda \).
+    The tail rule for \( \lambda < 0 \) may differ from that for \( \lambda > 0 \): both are risk-neutral optimal, but they break risk-neutral ties in opposite directions (to first order, lower versus higher variance, Lemma~\ref{lem:er-props}(1)).
+\end{remark}
+
+\begin{pitfall}[What the theorem does not give]
+    \begin{itemize}
+        \item \( \bar\lambda \) and hence \( k^\ast \) are not explicit: analyticity only says the zeros of \( h \) stay away from \( 0 \), not how far. This is why the practical methods of Chapter~\ref{ch:entropic} must \emph{guess} the horizon.
+        \item Only \emph{some} optimal policy is ultimately stationary, not every one.
+        \item Finiteness of \( \cS \) and \( \cA \) is essential: with countably many states the result can fail \cite[Remark~4.6]{bauerle2026stability}, because the families in Steps~1 and~3 become infinite and the \( \varepsilon \)'s can shrink to zero.
+        \item If the risk-neutral problem has a unique optimal rule with a positive action gap, \( u^\ast \) is that rule (the heuristic of Chapter~\ref{ch:entropic}); otherwise \( u^\ast \) is the risk-neutral optimal rule singled out by the risk term.
+    \end{itemize}
+\end{pitfall}
