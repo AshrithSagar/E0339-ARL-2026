@@ -141,9 +141,40 @@ Answer the following questions concerning two stationary deterministic policies:
     }
 \end{center}
 
-\begin{align*}
+\begin{equation*}
+    \mathcal{A}(0)
+    =
+    \{
+        0
+    \},
+    \quad
+    \mathcal{A}(1)
+    =
+    \{
+        0, 1
+    \},
+    \quad
+    \mathcal{A}(2)
+    =
+    \{
+        0, 1, 2
+    \},
+    \quad
+    \mathcal{A}(3)
+    =
+    \{
+        0, 1
+    \},
+    \quad
+    \mathcal{A}(4)
+    =
+    \{
+        0
+    \}
+\end{equation*}
+\begin{equation*}
     G_{s}^{\pi}
-    & =
+    =
     \sum_{t \geq 0}
     \gamma^{t}
     r(S_t, A_t),
@@ -155,7 +186,8 @@ Answer the following questions concerning two stationary deterministic policies:
     A_t
     =
     \pi(S_t)
-    \\
+\end{equation*}
+\begin{align*}
     V_{\pi}^{N}(s)
     & =
     \mathbb{E}_{s}^{\pi} \left[
@@ -181,7 +213,8 @@ Answer the following questions concerning two stationary deterministic policies:
         \;
         V_{\ast}^{N}(s')
     \right]
-    \\
+\end{align*}
+\begin{align*}
     V_{\pi}^{P}(s; \lambda)
     & =
     r(s, \pi(s))
@@ -222,7 +255,8 @@ Answer the following questions concerning two stationary deterministic policies:
             V_{\ast}^{P}(s'; \lambda)
         }
     \right]
-    \\
+\end{align*}
+\begin{align*}
     V_{\pi}^{D}(s; \lambda)
     & =
     \mathcal{E}_{\lambda} \left[
@@ -249,6 +283,33 @@ Answer the following questions concerning two stationary deterministic policies:
     & =
     T^{\lambda}
     V_{\ast}^{D}(\gamma \lambda)
+\end{align*}
+\begin{align*}
+    \mu: \mathcal{S} \to \mathcal{A},
+    &
+    \qquad
+    \mu(0) = 0,
+    \;
+    \mu(1) = 1,
+    \;
+    \mu(2) = 2,
+    \;
+    \mu(3) = 1,
+    \;
+    \mu(4) = 0
+    \\
+    \nu: \mathcal{S} \to \mathcal{A},
+    &
+    \qquad
+    \nu(0) = 0,
+    \;
+    \nu(1) = 1,
+    \;
+    \nu(2) = 1,
+    \;
+    \nu(3) = 1,
+    \;
+    \nu(4) = 0
 \end{align*}
 
 \subsubsection*{(a)}
@@ -534,3 +595,19 @@ Answer the following questions concerning two stationary deterministic policies:
         \right]
     \right\}
 \end{align*}
+
+\subsubsection*{(b)}
+
+Since wagering 0 is suboptimal at the nonabsorbing states, we have the following actions available at each of the states.
+\begin{equation*}
+    0 \to \{ 0 \},
+    \;
+    1 \to \{ 1 \},
+    \;
+    2 \to \{ 1, 2 \},
+    \;
+    3 \to \{ 1 \},
+    \;
+    4 \to \{ 0 \}
+\end{equation*}
+We can then see that the only candidates for an optimal stationary deterministic policy are \( \mu \) and \( \nu \), for both the formulations.
