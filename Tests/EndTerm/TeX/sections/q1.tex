@@ -223,7 +223,12 @@ The reward objective, starting at state \( s \) and following the stationary det
         \gamma
         \lambda
         V(s'; \lambda)
-    }
+    },
+    &
+    V_{\pi}^{D}(\lambda)
+    =
+    T_{\pi}^{\lambda}
+    V_{\pi}^{D}(\gamma \lambda)
     \\
     (T^{\lambda} V)(s; \lambda)
     & =
@@ -241,15 +246,10 @@ The reward objective, starting at state \( s \) and following the stationary det
             \lambda
             V(s'; \lambda)
         }
-    \right]
-    \\
-    V_{\pi}^{D}(\lambda)
-    & =
-    T_{\pi}^{\lambda}
-    V_{\pi}^{D}(\gamma \lambda)
-    \\
+    \right],
+    &
     V_{\ast}^{D}(\lambda)
-    & =
+    =
     T^{\lambda}
     V_{\ast}^{D}(\gamma \lambda)
 \end{align*}
@@ -282,13 +282,35 @@ The reward objective, starting at state \( s \) and following the stationary det
         V_{\ast}^{N}(s')
     \right]
     \\
-    V_{\pi}^{N}
+    (T_{\pi}^{0} V)(s)
     & =
+    r(s, \pi(s))
+    +
+    \gamma
+    \sum_{s'}
+    P(s' \mid s, \pi(s))
+    \;
+    V(s'),
+    &
+    V_{\pi}^{N}
+    =
     T_{\pi}^{0}
     V_{\pi}^{N}
     \\
-    V_{\ast}^{N}
+    (T^{0} V)(s)
     & =
+    \max_{a} \left[
+        r(s, a)
+        +
+        \gamma
+        \sum_{s'}
+        P(s' \mid s, a)
+        \;
+        V(s')
+    \right],
+    &
+    V_{\ast}^{N}
+    =
     T^{0}
     V_{\ast}^{N}
 \end{align*}
@@ -335,14 +357,16 @@ The reward objective, starting at state \( s \) and following the stationary det
             V_{\ast}^{P}(s'; \lambda)
         }
     \right]
-    \\
+    \\ &
+    \qquad
     V_{\pi}^{P}(\lambda)
-    & =
+    =
     T_{\pi}^{\lambda}
-    V_{\pi}^{P}(\lambda)
-    \\
+    V_{\pi}^{P}(\lambda),
+    \qquad
+    \qquad
     V_{\ast}^{P}(\lambda)
-    & =
+    =
     T^{\lambda}
     V_{\ast}^{P}(\lambda)
 \end{align*}
@@ -680,4 +704,4 @@ We can then see that the only candidates for an optimal stationary deterministic
 
 \subsubsection*{(c)}
 
-Policy \( \mu \) is optimal for the risk-neutral case if \( T V_{\mu}^{N} = V_{\mu}^{N} = T_{\mu} V_{\mu}^{N} \).
+Policy \( \mu \) is optimal for the risk-neutral case if \( T^{0} V_{\mu}^{N} = V_{\mu}^{N} = T_{\mu}^{0} V_{\mu}^{N} \).
