@@ -67,7 +67,7 @@ For any \( V, W \in \mathbb{R}^{\vert \mathcal{S} \vert} \), we have
     W(s'),
     \quad
     \forall s \in \mathcal{S},
-    \forall a \in \mathcal{A}
+    \forall a \in \mathcal{A}(s)
     \\
     \implies
     r(s, a)
@@ -85,7 +85,7 @@ For any \( V, W \in \mathbb{R}^{\vert \mathcal{S} \vert} \), we have
     W(s'),
     \quad
     \forall s \in \mathcal{S},
-    \forall a \in \mathcal{A}
+    \forall a \in \mathcal{A}(s)
     \\
     \implies
     \max_{a \in \mathcal{A}(s)}
@@ -125,7 +125,6 @@ For any \( V, W \in \mathbb{R}^{\vert \mathcal{S} \vert} \), we have
 
 For any \( V \in \mathbb{R}^{\vert \mathcal{S} \vert} \) and \( c \in \mathbb{R} \), we have
 \begin{align*}
-    \implies
     \big( \mathcal{B} (V + c \mathds{1}) \big) (s)
     & =
     \max_{a \in \mathcal{A}(s)}
@@ -191,18 +190,17 @@ For any \( V \in \mathbb{R}^{\vert \mathcal{S} \vert} \) and \( c \in \mathbb{R}
 \subsubsection*{(c)}
 
 \begin{align*}
-    \implies
     &
     {\Vert \mathcal{B} V - \mathcal{B} W \Vert}_{\infty}
     =
-    \sup_{s \in \mathcal{S}}
+    \max_{s \in \mathcal{S}}
     \left\vert
     (\mathcal{B} V)(s)
     -
     (\mathcal{B} W)(s)
     \right\vert
     \\ & =
-    \sup_{s \in \mathcal{S}}
+    \max_{s \in \mathcal{S}}
     \left\vert
     \max_{a \in \mathcal{A}(s)}
     \left[
@@ -223,7 +221,7 @@ For any \( V \in \mathbb{R}^{\vert \mathcal{S} \vert} \) and \( c \in \mathbb{R}
     \right]
     \right\vert
     \\ & \leq
-    \sup_{s \in \mathcal{S}}
+    \max_{s \in \mathcal{S}}
     \max_{a \in \mathcal{A}(s)}
     \left\vert
     \left[
@@ -247,7 +245,7 @@ For any \( V \in \mathbb{R}^{\vert \mathcal{S} \vert} \) and \( c \in \mathbb{R}
     \right]
     \right\vert
 \end{align*}
-since the supremum is a non-decreasing operator and by the non-expansiveness of the \( \max \) operator, i.e.,
+since the \( \max \) operator is non-decreasing and non-expansiveness, i.e.,
 \begin{equation*}
     f(x)
     \leq
@@ -257,10 +255,10 @@ since the supremum is a non-decreasing operator and by the non-expansiveness of 
     \quad
     \implies
     \quad
-    \sup_{x \in \mathcal{X}}
+    \max_{x \in \mathcal{X}}
     f(x)
     \leq
-    \sup_{x \in \mathcal{X}}
+    \max_{x \in \mathcal{X}}
     g(x)
 \end{equation*}
 \begin{equation*}
@@ -285,7 +283,7 @@ since the supremum is a non-decreasing operator and by the non-expansiveness of 
     \implies
     {\Vert \mathcal{B} V - \mathcal{B} W \Vert}_{\infty}
     & \leq
-    \sup_{s \in \mathcal{S}}
+    \max_{s \in \mathcal{S}}
     \max_{a \in \mathcal{A}(s)}
     \left\vert
     \gamma
@@ -297,9 +295,11 @@ since the supremum is a non-decreasing operator and by the non-expansiveness of 
         W(s')
     \right]
     \right\vert
-    \\ & \leq
+    \\ & =
+    \vert
     \gamma
-    \sup_{s \in \mathcal{S}}
+    \vert
+    \max_{s \in \mathcal{S}}
     \max_{a \in \mathcal{A}(s)}
     \left\vert
     \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
@@ -310,17 +310,60 @@ since the supremum is a non-decreasing operator and by the non-expansiveness of 
     \right\vert
     \\ & \leq
     \gamma
-    \sup_{s \in \mathcal{S}}
+    \max_{s \in \mathcal{S}}
     \max_{a \in \mathcal{A}(s)}
-    \min_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
+    \max_{\substack{s' \in \mathcal{S}: \\ P(s' \mid s, a) > 0}}
     \left\vert
     V(s')
     -
     W(s')
     \right\vert
 \end{align*}
-since \( \gamma \in (0, 1) \) and by the non-expansiveness of the \( \min \) operator.
-
+since \( \gamma \in (0, 1) \) and by the non-expansiveness of the \( \min \) operator, i.e.,
+\begin{equation*}
+    \vert
+    \min_{x \in \mathcal{X}}
+    f(x)
+    -
+    \min_{x \in \mathcal{X}}
+    g(x)
+    \vert
+    \leq
+    \max_{x \in \mathcal{X}}
+    \vert
+    f(x)
+    -
+    g(x)
+    \vert,
+    \quad
+    \forall f, g
+\end{equation*}
+\begin{align*}
+    \implies
+    {\Vert \mathcal{B} V - \mathcal{B} W \Vert}_{\infty}
+    & \leq
+    \gamma
+    \max_{s \in \mathcal{S}}
+    \max_{a \in \mathcal{A}(s)}
+    \max_{\substack{s' \in \mathcal{S}}}
+    \left\vert
+    V(s')
+    -
+    W(s')
+    \right\vert
+    \\ & =
+    \gamma
+    \max_{\substack{s' \in \mathcal{S}}}
+    \left\vert
+    V(s')
+    -
+    W(s')
+    \right\vert
+    \qquad
+    =
+    \gamma
+    {\Vert V - W \Vert}_{\infty}
+\end{align*}
 \begin{equation*}
     \therefore
     \quad
@@ -330,4 +373,52 @@ since \( \gamma \in (0, 1) \) and by the non-expansiveness of the \( \min \) ope
     {\Vert V - W \Vert}_{\infty}
 \end{equation*}
 Thereby, \( \mathcal{B} \) is a \( \gamma \)-contraction.
-Since \( (\mathbb{R}, {\Vert \cdot \Vert}_{\infty}) \) is a complete metric space, we have by Banach fixed point theorem that \( \mathcal{B} \) admits a unique fixed point \( \bar{W} \).
+Since \( \big( \mathbb{R}^{\vert \mathcal{S} \vert}, {\Vert \cdot \Vert}_{\infty} \big) \) is a complete metric space and \( \gamma \in (0, 1) \), the Banach fixed-point theorem gives that \( \mathcal{B} \) admits a unique fixed point \( \bar{W} \).
+
+\paragraph{Alternate:}
+Let \( c \triangleq {\Vert V - W \Vert}_{\infty} \).
+Then, componentwise, we have
+\begin{equation*}
+    W - c \mathds{1}
+    \leq
+    V
+    \leq
+    W + c \mathds{1}
+\end{equation*}
+Applying \( \mathcal{B} \), and using (a) and (b), we have
+\begin{equation*}
+    \implies
+    \mathcal{B} (W - c \mathds{1})
+    \leq
+    \mathcal{B} V
+    \leq
+    \mathcal{B} (W + c \mathds{1})
+\end{equation*}
+\begin{equation*}
+    \implies
+    \mathcal{B} W - \gamma c \mathds{1}
+    \leq
+    \mathcal{B} V
+    \leq
+    \mathcal{B} W + \gamma c \mathds{1}
+\end{equation*}
+\begin{equation*}
+    \implies
+    \left\vert
+    (\mathcal{B} V)(s)
+    -
+    (\mathcal{B} W)(s)
+    \right\vert
+    \leq
+    \gamma c,
+    \quad
+    \forall s \in \mathcal{S}
+\end{equation*}
+\begin{equation*}
+    \therefore
+    \quad
+    {\Vert \mathcal{B} V - \mathcal{B} W \Vert}_{\infty}
+    \leq
+    \gamma
+    {\Vert V - W \Vert}_{\infty}
+\end{equation*}
