@@ -88,3 +88,55 @@ Answer the following questions concerning two stationary deterministic policies:
 \end{itemize}
 
 \subsection*{Solution}
+
+\begin{center}
+    \begin{tikzpicture}[
+            >={Stealth[length=2mm]},
+            node distance=2.6cm,
+            every state/.style={minimum size=9mm, thick},
+            every edge/.append style={thick},
+            lbl/.style={font=\small, fill=white, inner sep=1pt},
+        ]
+        \node[state, accepting] (s0) {$0$};
+        \node[state, right=of s0] (s1) {$1$};
+        \node[state, right=of s1] (s2) {$2$};
+        \node[state, right=of s2] (s3) {$3$};
+        \node[state, accepting, right=of s3] (s4) {$4$};
+
+        % Absorbing states
+        \path[->, gray]
+        (s0) edge[loop above] node[lbl, above] {$1$} ()
+        (s4) edge[loop above] node[lbl, above] {$1$} ();
+        \node[below=2mm of s0, font=\small] {ruin};
+        \node[below=2mm of s4, font=\small] {success};
+
+        % Wager a = 0: stay put
+        \path[->, gray]
+        (s1) edge[loop above] node[lbl, above] {$1$} ()
+        (s2) edge[loop above] node[lbl, above] {$1$} ()
+        (s3) edge[loop above] node[lbl, above] {$1$} ();
+
+        % Wager a = 1
+        \path[->]
+        (s1) edge[bend left=20] node[lbl] {$p$} (s2)
+        (s2) edge[bend left=20] node[lbl] {$p$} (s3)
+        (s3) edge[bend left=20] node[lbl] {$p$} (s4)
+        (s3) edge[bend left=20] node[lbl] {$q$} (s2)
+        (s2) edge[bend left=20] node[lbl] {$q$} (s1)
+        (s1) edge[bend left=20] node[lbl] {$q$} (s0);
+
+        % Wager a = 2 (only at state 2)
+        \path[->, blue, dashed]
+        (s2.50) edge[out=50, in=120, looseness=0.75] node[lbl, above=1pt] {$p$} (s4.120)
+        (s2.-130) edge[out=-130, in=-60, looseness=0.75] node[lbl, below=1pt] {$q$} (s0.-60);
+    \end{tikzpicture}
+
+    \smallskip
+    {\small
+        Gambler's ruin;\@
+        solid black: wager $a = 1$;
+        dashed blue: wager $a = 2$ (only at $s = 2$);
+        gray loops: wager $a = 0$ at $s \in \{1, 2, 3\}$, and the absorbing states $0$, $4$.
+        Reward $R$ is earned at every step spent in state $4$.
+    }
+\end{center}
