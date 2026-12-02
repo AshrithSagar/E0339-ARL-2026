@@ -140,3 +140,397 @@ Answer the following questions concerning two stationary deterministic policies:
         Reward $R$ is earned at every step spent in state $4$.
     }
 \end{center}
+
+\begin{align*}
+    G_{s}^{\pi}
+    & =
+    \sum_{t \geq 0}
+    \gamma^{t}
+    r(S_t, A_t),
+    \quad
+    S_0
+    =
+    s,
+    \;
+    A_t
+    =
+    \pi(S_t)
+    \\
+    V_{\pi}^{N}(s)
+    & =
+    \mathbb{E}_{s}^{\pi} \left[
+        G_{s}^{\pi}
+    \right]
+    =
+    r(s, \pi(s))
+    +
+    \gamma
+    \sum_{s'}
+    P(s' \mid s, \pi(s))
+    \;
+    V_{\pi}^{N}(s')
+    \\
+    V_{\ast}^{N}(s)
+    & =
+    \max_{a} \left[
+        r(s, a)
+        +
+        \gamma
+        \sum_{s'}
+        P(s' \mid s, a)
+        \;
+        V_{\ast}^{N}(s')
+    \right]
+    \\
+    V_{\pi}^{P}(s; \lambda)
+    & =
+    r(s, \pi(s))
+    +
+    \gamma
+    \mathcal{E}_{\gamma \lambda} \left[
+        V_{\pi}^{P}(S'; \lambda)
+    \right]
+    =
+    r(s, \pi(s))
+    -
+    \frac{1}{\lambda}
+    \ln
+    \sum_{s'}
+    P(s' \mid s, \pi(s))
+    \;
+    e^{
+        -
+        \gamma
+        \lambda
+        V_{\pi}^{P}(s'; \lambda)
+    }
+    \\
+    V_{\ast}^{P}(s; \lambda)
+    & =
+    \max_{a} \left[
+        r(s, a)
+        -
+        \frac{1}{\lambda}
+        \ln
+        \sum_{s'}
+        P(s' \mid s, a)
+        \;
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\ast}^{P}(s'; \lambda)
+        }
+    \right]
+    \\
+    V_{\pi}^{D}(s; \lambda)
+    & =
+    \mathcal{E}_{\lambda} \left[
+        G_{s}^{\pi}
+    \right]
+    =
+    -
+    \frac{1}{\lambda}
+    \ln
+    \mathbb{E} \left[
+        e^{
+            -
+            \lambda
+            G_{s}^{\pi}
+        }
+    \right]
+    \\
+    V_{\pi}^{D}(\lambda)
+    & =
+    T_{\pi}^{\lambda}
+    V_{\pi}^{D}(\gamma \lambda)
+    \\
+    V_{\ast}^{D}(\lambda)
+    & =
+    T^{\lambda}
+    V_{\ast}^{D}(\gamma \lambda)
+\end{align*}
+
+\subsubsection*{(a)}
+
+\begin{align*}
+    V_{\ast}^{N}(0)
+    & =
+    r(0, 0)
+    +
+    \gamma
+    V_{\ast}^{N}(0)
+    \implies
+    V_{\ast}^{N}(0)
+    =
+    0
+    \\
+    V_{\ast}^{N}(4)
+    & =
+    r(4, 0)
+    +
+    \gamma
+    V_{\ast}^{N}(4)
+    \implies
+    V_{\ast}^{N}(4)
+    =
+    \frac{R}{1 - \gamma}
+\end{align*}
+\begin{align*}
+    V_{\ast}^{N}(1)
+    & =
+    \max \left\{
+        \gamma
+        V_{\ast}^{N}(1),
+        \;
+        \gamma
+        q
+        V_{\ast}^{N}(0)
+        +
+        \gamma
+        p
+        V_{\ast}^{N}(2)
+    \right\}
+    =
+    \max \left\{
+        \gamma
+        V_{\ast}^{N}(1),
+        \;
+        \gamma
+        p
+        V_{\ast}^{N}(2)
+    \right\}
+    \\
+    V_{\ast}^{N}(2)
+    & =
+    \max \left\{
+        \gamma
+        V_{\ast}^{N}(2),
+        \;
+        \gamma
+        q
+        V_{\ast}^{N}(1)
+        +
+        \gamma
+        p
+        V_{\ast}^{N}(3),
+        \;
+        \gamma
+        q
+        V_{\ast}^{N}(0)
+        +
+        \gamma
+        p
+        V_{\ast}^{N}(4)
+    \right\}
+    \\ & =
+    \max \left\{
+        \gamma
+        V_{\ast}^{N}(2),
+        \;
+        \gamma
+        q
+        V_{\ast}^{N}(1)
+        +
+        \gamma
+        p
+        V_{\ast}^{N}(3),
+        \;
+        \frac{
+            \gamma
+            p
+            R
+        }{1 - \gamma}
+    \right\}
+    \\
+    V_{\ast}^{N}(3)
+    & =
+    \max \left\{
+        \gamma
+        V_{\ast}^{N}(3),
+        \;
+        \gamma
+        q
+        V_{\ast}^{N}(2)
+        +
+        \gamma
+        p
+        V_{\ast}^{N}(4)
+    \right\}
+    =
+    \max \left\{
+        \gamma
+        V_{\ast}^{N}(3),
+        \;
+        \gamma
+        q
+        V_{\ast}^{N}(2)
+        +
+        \frac{
+            \gamma
+            p
+            R
+        }{1 - \gamma}
+    \right\}
+\end{align*}
+
+\begin{align*}
+    V_{\ast}^{P}(0; \lambda)
+    & =
+    r(0, 0)
+    -
+    \frac{1}{\lambda}
+    \ln
+    e^{
+        -
+        \gamma
+        \lambda
+        V_{\ast}^{P}(0; \lambda)
+    }
+    \implies
+    V_{\ast}^{P}(0; \lambda)
+    =
+    0
+    \\
+    V_{\ast}^{P}(4; \lambda)
+    & =
+    r(4, 0)
+    -
+    \frac{1}{\lambda}
+    \ln
+    e^{
+        -
+        \gamma
+        \lambda
+        V_{\ast}^{P}(4; \lambda)
+    }
+    \implies
+    V_{\ast}^{P}(4; \lambda)
+    =
+    \frac{R}{1 - \gamma}
+\end{align*}
+\begin{align*}
+    V_{\ast}^{P}(1; \lambda)
+    & =
+    \max \left\{
+        -
+        \frac{1}{\lambda}
+        \ln
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\ast}^{P}(1; \lambda)
+        },
+        \;
+        -
+        \frac{1}{\lambda}
+        \ln \left[
+            q
+            e^{
+                -
+                \gamma
+                \lambda
+                V_{\ast}^{P}(0; \lambda)
+            }
+            +
+            p
+            e^{
+                -
+                \gamma
+                \lambda
+                V_{\ast}^{P}(2; \lambda)
+            }
+        \right]
+    \right\}
+    \\ & =
+    \max \left\{
+        \gamma
+        V_{\ast}^{P}(1; \lambda),
+        \;
+        -
+        \frac{1}{\lambda}
+        \ln \left[
+            q
+            +
+            p
+            e^{
+                -
+                \gamma
+                \lambda
+                V_{\ast}^{P}(2; \lambda)
+            }
+        \right]
+    \right\}
+    \\
+    V_{\ast}^{P}(2; \lambda)
+    & =
+    \max \left\{
+        \gamma
+        V_{\ast}^{P}(2; \lambda),
+        \;
+        -
+        \frac{1}{\lambda}
+        \ln \left[
+            q
+            e^{
+                -
+                \gamma
+                \lambda
+                V_{\ast}^{P}(1; \lambda)
+            }
+            +
+            p
+            e^{
+                -
+                \gamma
+                \lambda
+                V_{\ast}^{P}(3; \lambda)
+            }
+        \right],
+        -
+        \frac{1}{\lambda}
+        \ln \left[
+            q
+            +
+            p
+            e^{
+                -
+                \frac{
+                    \gamma
+                    \lambda
+                    R
+                }{1 - \gamma}
+            }
+        \right]
+    \right\}
+    \\
+    V_{\ast}^{P}(3; \lambda)
+    & =
+    \max \left\{
+        \gamma
+        V_{\ast}^{P}(3; \lambda),
+        \;
+        -
+        \frac{1}{\lambda}
+        \ln \left[
+            q
+            e^{
+                -
+                \gamma
+                \lambda
+                V_{\ast}^{P}(2; \lambda)
+            }
+            +
+            p
+            e^{
+                -
+                \frac{
+                    \gamma
+                    \lambda
+                    R
+                }{1 - \gamma}
+            }
+        \right]
+    \right\}
+\end{align*}
