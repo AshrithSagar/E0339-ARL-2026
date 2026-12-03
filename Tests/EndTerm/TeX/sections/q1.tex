@@ -803,9 +803,199 @@ Hence, the optimal value function for the risk-neutral formulation is strictly p
     \right\}
 \end{align*}
 
+Now, since
+\begin{equation*}
+    e^{-x}
+    -
+    1
+    <
+    0,
+    \quad
+    \forall x > 0,
+    \qquad
+    \ln(1 + x)
+    <
+    0,
+    \quad
+    \forall x < 0
+\end{equation*}
+\begin{equation*}
+    \implies
+    -
+    \ln \left[
+        1
+        +
+        p \left[
+            e^{-x}
+            -
+            1
+        \right]
+    \right]
+    >
+    0,
+    \quad
+    \forall x > 0,
+    \quad
+    p > 0
+\end{equation*}
+Thereby, we can see that
+\begin{equation*}
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        +
+        p
+        e^{
+            -
+            \frac{
+                \gamma
+                \lambda
+                R
+            }{1 - \gamma}
+        }
+    \right]
+    =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        1
+        +
+        p
+        \left[
+            e^{
+                -
+                \left(
+                    \frac{
+                        \gamma
+                        \lambda
+                        R
+                    }{1 - \gamma}
+                \right)
+            }
+            -
+            1
+        \right]
+    \right]
+    >
+    0,
+    \quad
+    \because
+    \frac{
+        \gamma
+        \lambda
+        R
+    }{1 - \gamma}
+    >
+    0
+\end{equation*}
+Thereby, we have that \( V_{\ast}^{P}(2; \lambda) \) is strictly positive, which then implies that \( V_{\ast}^{P}(1; \lambda) \) is strictly positive.
+Now, for \( V_{\ast}^{P}(3; \lambda) \), we have
+\begin{align*}
+    &
+    V_{\ast}^{P}(2; \lambda)
+    \geq
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        +
+        p
+        e^{
+            -
+            \frac{
+                \gamma
+                \lambda
+                R
+            }{1 - \gamma}
+        }
+    \right]
+    \implies
+    -
+    \gamma
+    \lambda
+    V_{\ast}^{P}(2; \lambda)
+    \leq
+    \gamma
+    \ln \left[
+        q
+        +
+        p
+        e^{
+            -
+            \frac{
+                \gamma
+                \lambda
+                R
+            }{1 - \gamma}
+        }
+    \right]
+    \\ &
+    \implies
+    q
+    e^{
+        -
+        \gamma
+        \lambda
+        V_{\ast}^{P}(2; \lambda)
+    }
+    \leq
+    q
+    {\left[
+            q
+            +
+            p
+            e^{
+                -
+                \frac{
+                    \gamma
+                    \lambda
+                    R
+                }{1 - \gamma}
+            }
+    \right]}^{\gamma}
+    \implies
+    V_{\ast}^{P}(3; \lambda)
+    \geq
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        {\left[
+                q
+                +
+                p
+                e^{
+                    -
+                    \frac{
+                        \gamma
+                        \lambda
+                        R
+                    }{1 - \gamma}
+                }
+        \right]}^{\gamma}
+        +
+        p
+        e^{
+            -
+            \frac{
+                \gamma
+                \lambda
+                R
+            }{1 - \gamma}
+        }
+    \right]
+\end{align*}
+
+Hence, the optimal value function for the Porteus formulation is strictly positive at every nonabsorbing states.
+
+Now, wagering \( 0 \) at the nonabsorbing states would imply that the corresponding optimal value functions are exactly zero.
+Since the optimal value functions are strictly positive at these states, as proved above, we can then see that wagering \( 0 \) is not optimal.
+Hence, wagering \( 0 \) is strictly suboptimal at the nonabsorbing states for both the formulations.
+
 \subsubsection*{(b)}
 
-Since wagering 0 is suboptimal at the nonabsorbing states, we have the following actions available at each of the states.
+Since wagering \( 0 \) is suboptimal at the nonabsorbing states, we have the following actions available at each of the states.
 \begin{equation*}
     0 \to \{ 0 \},
     \;
