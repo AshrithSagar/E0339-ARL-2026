@@ -208,8 +208,23 @@ The reward objective, starting at state \( s \) and following the stationary det
             G_{s}^{\pi}
         }
     \right]
+    =
+    r(s, \pi(s))
+    -
+    \frac{1}{\lambda}
+    \ln
+    \sum_{s'}
+    &  % Wierd placement, but can we do :) Hmm.
+    P(s' \mid s, \pi(s))
+    \;
+    e^{
+        -
+        \gamma
+        \lambda
+        V_{\pi}^{D}(s'; \gamma \lambda)
+    }
     \\
-    (T_{\pi}^{\lambda} V)(s; \lambda)
+    (T_{\pi}^{\lambda} V)(s)
     & =
     r(s, \pi(s))
     -
@@ -222,15 +237,15 @@ The reward objective, starting at state \( s \) and following the stationary det
         -
         \gamma
         \lambda
-        V(s'; \lambda)
+        V(s')
     },
     &
-    V_{\pi}^{D}(\lambda)
+    V_{\pi}^{D}(\cdot\,; \lambda)
     =
     T_{\pi}^{\lambda}
-    V_{\pi}^{D}(\gamma \lambda)
+    V_{\pi}^{D}(\cdot\,; \gamma \lambda)
     \\
-    (T^{\lambda} V)(s; \lambda)
+    (T^{\lambda} V)(s)
     & =
     \max_{a} \left[
         r(s, a)
@@ -244,14 +259,13 @@ The reward objective, starting at state \( s \) and following the stationary det
             -
             \gamma
             \lambda
-            V(s'; \lambda)
+            V(s')
         }
     \right],
     &
-    V_{\ast}^{D}(\lambda)
+    V_{\ast}^{D}(\cdot\,; \lambda)
     =
-    T^{\lambda}
-    V_{\ast}^{D}(\gamma \lambda)
+    T^{\lambda} V_{\ast}^{D}(\cdot\,; \gamma \lambda)
 \end{align*}
 
 \paragraph{Risk-neutral formulation:}
@@ -359,16 +373,16 @@ The reward objective, starting at state \( s \) and following the stationary det
     \right]
     \\ &
     \qquad
-    V_{\pi}^{P}(\lambda)
+    V_{\pi}^{P}(\cdot\,; \lambda)
     =
     T_{\pi}^{\lambda}
-    V_{\pi}^{P}(\lambda),
+    V_{\pi}^{P}(\cdot\,; \lambda),
     \qquad
     \qquad
-    V_{\ast}^{P}(\lambda)
+    V_{\ast}^{P}(\cdot\,; \lambda)
     =
     T^{\lambda}
-    V_{\ast}^{P}(\lambda)
+    V_{\ast}^{P}(\cdot\,; \lambda)
 \end{align*}
 
 \paragraph{Policies \( \mu \) and \( \nu \):}
