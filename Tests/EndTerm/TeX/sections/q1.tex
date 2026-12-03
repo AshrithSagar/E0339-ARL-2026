@@ -1335,3 +1335,515 @@ Now, if
 \end{equation*}
 Hence, shown.
 Therefore, \( \mu \) is the unique optimal deterministic stationary policy for the risk-neutral formulation if \( p \gamma + 2 p q \gamma^{2} < 1 \).
+
+\subsubsection*{(d)}
+
+We have, since \( 0 \) is strictly suboptimal,
+\begin{align*}
+    V_{\ast}^{P}(1; \lambda)
+    & =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        +
+        p
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\ast}^{P}(2; \lambda)
+        }
+    \right]
+    \\
+    V_{\ast}^{P}(2; \lambda)
+    & =
+    \max \left\{
+        -
+        \frac{1}{\lambda}
+        \ln \left[
+            q
+            e^{
+                -
+                \gamma
+                \lambda
+                V_{\ast}^{P}(1; \lambda)
+            }
+            +
+            p
+            e^{
+                -
+                \gamma
+                \lambda
+                V_{\ast}^{P}(3; \lambda)
+            }
+        \right],
+        \;
+        -
+        \frac{1}{\lambda}
+        \ln \left[
+            q
+            +
+            p
+            e^{
+                -
+                \frac{
+                    \gamma
+                    \lambda
+                    R
+                }{1 - \gamma}
+            }
+        \right]
+    \right\}
+    \\
+    V_{\ast}^{P}(3; \lambda)
+    & =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\ast}^{P}(2; \lambda)
+        }
+        +
+        p
+        e^{
+            -
+            \frac{
+                \gamma
+                \lambda
+                R
+            }{1 - \gamma}
+        }
+    \right]
+\end{align*}
+For policy \( \mu \), the value function under the Porteus formulation should satisfy
+\begin{equation*}
+    V_{\mu}^{P}(s; \lambda)
+    =
+    r(s, \mu(s))
+    -
+    \frac{1}{\lambda}
+    \ln
+    \sum_{s'}
+    P(s' \mid s, \mu(s))
+    \;
+    e^{
+        -
+        \gamma
+        \lambda
+        V_{\mu}^{P}(s'; \lambda)
+    }
+\end{equation*}
+\begin{align*}
+    V_{\mu}^{P}(0; \lambda)
+    & =
+    -
+    \frac{1}{\lambda}
+    \ln
+    e^{
+        -
+        \gamma
+        \lambda
+        V_{\mu}^{P}(0; \lambda)
+    }
+    \implies
+    V_{\mu}^{P}(0; \lambda)
+    =
+    0
+    \\
+    V_{\mu}^{P}(4; \lambda)
+    & =
+    r(4, 0)
+    -
+    \frac{1}{\lambda}
+    \ln
+    e^{
+        -
+        \gamma
+        \lambda
+        V_{\mu}^{P}(4; \lambda)
+    }
+    \implies
+    V_{\mu}^{P}(4; \lambda)
+    =
+    \frac{R}{1 - \gamma}
+\end{align*}
+\begin{align*}
+    V_{\mu}^{P}(1; \lambda)
+    & =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\mu}^{P}(0; \lambda)
+        }
+        +
+        p
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\mu}^{P}(2; \lambda)
+        }
+    \right]
+    =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        +
+        p
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\mu}^{P}(2; \lambda)
+        }
+    \right]
+    \\
+    V_{\mu}^{P}(2; \lambda)
+    & =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\mu}^{P}(0; \lambda)
+        }
+        +
+        p
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\mu}^{P}(4; \lambda)
+        }
+    \right]
+    =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        +
+        p
+        e^{
+            -
+            \frac{
+                \gamma
+                \lambda
+                R
+            }{1 - \gamma}
+        }
+    \right]
+    \\
+    V_{\mu}^{P}(3; \lambda)
+    & =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\mu}^{P}(2; \lambda)
+        }
+        +
+        p
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\mu}^{P}(4; \lambda)
+        }
+    \right]
+    =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\mu}^{P}(2; \lambda)
+        }
+        +
+        p
+        e^{
+            -
+            \frac{
+                \gamma
+                \lambda
+                R
+            }{1 - \gamma}
+        }
+    \right]
+\end{align*}
+As \( R \to \infty \), we get
+\begin{align*}
+    V_{\mu}^{P}(2; \lambda)
+    & =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        +
+        p
+        e^{
+            -
+            \frac{
+                \gamma
+                \lambda
+                R
+            }{1 - \gamma}
+        }
+    \right]
+    =
+    -
+    \frac{1}{\lambda}
+    \ln [q]
+    \implies
+    e^{
+        -
+        \gamma
+        \lambda
+        V_{\mu}^{P}(2; \lambda)
+    }
+    =
+    q^{\gamma}
+    \\
+    \implies
+    V_{\mu}^{P}(1; \lambda)
+    & =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        +
+        p
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\mu}^{P}(2; \lambda)
+        }
+    \right]
+    =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        +
+        p
+        q^{\gamma}
+    \right]
+    \implies
+    e^{
+        -
+        \gamma
+        \lambda
+        V_{\mu}^{P}(1; \lambda)
+    }
+    =
+    {\left[
+            q
+            +
+            p
+            q^{\gamma}
+    \right]}^{\gamma}
+    \\
+    \implies
+    V_{\mu}^{P}(3; \lambda)
+    & =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\mu}^{P}(2; \lambda)
+        }
+        +
+        p
+        e^{
+            -
+            \frac{
+                \gamma
+                \lambda
+                R
+            }{1 - \gamma}
+        }
+    \right]
+    =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        q^{\gamma}
+    \right]
+    \implies
+    e^{
+        -
+        \gamma
+        \lambda
+        V_{\mu}^{P}(1; \lambda)
+    }
+    =
+    {\left[
+            q
+            q^{\gamma}
+    \right]}^{\gamma}
+\end{align*}
+\begin{align*}
+    V_{\ast}^{P}(1; \lambda)
+    & =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        +
+        p
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\ast}^{P}(2; \lambda)
+        }
+    \right]
+    \\
+    V_{\ast}^{P}(2; \lambda)
+    & =
+    \max \left\{
+        -
+        \frac{1}{\lambda}
+        \ln \left[
+            q
+            e^{
+                -
+                \gamma
+                \lambda
+                V_{\ast}^{P}(1; \lambda)
+            }
+            +
+            p
+            e^{
+                -
+                \gamma
+                \lambda
+                V_{\ast}^{P}(3; \lambda)
+            }
+        \right],
+        \;
+        -
+        \frac{1}{\lambda}
+        \ln \left[
+            q
+        \right]
+    \right\}
+    \\
+    V_{\ast}^{P}(3; \lambda)
+    & =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\ast}^{P}(2; \lambda)
+        }
+    \right]
+\end{align*}
+Now, \( \mu \) is not optimal if
+\begin{equation*}
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\mu}^{P}(1; \lambda)
+        }
+        +
+        p
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\mu}^{P}(3; \lambda)
+        }
+    \right]
+    >
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+    \right]
+    \iff
+    q
+    e^{
+        -
+        \gamma
+        \lambda
+        V_{\mu}^{P}(1; \lambda)
+    }
+    +
+    p
+    e^{
+        -
+        \gamma
+        \lambda
+        V_{\mu}^{P}(3; \lambda)
+    }
+    <
+    q
+\end{equation*}
+\begin{equation*}
+    \iff
+    q
+    {\left[
+            q
+            +
+            p
+            q^{\gamma}
+    \right]}^{\gamma}
+    +
+    p
+    {\left[
+            q
+            q^{\gamma}
+    \right]}^{\gamma}
+    <
+    q
+    \iff
+    q
+    {\left[
+            q
+            +
+            p
+            q^{\gamma}
+    \right]}^{\gamma}
+    +
+    p
+    q^{\gamma (1 + \gamma)}
+    <
+    q
+\end{equation*}
+as required.
