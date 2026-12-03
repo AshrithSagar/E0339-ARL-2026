@@ -1847,3 +1847,172 @@ Now, \( \mu \) is not optimal if
     q
 \end{equation*}
 as required.
+
+\subsubsection*{(e)}
+
+\begin{equation*}
+    \rho^{\pi}(s)
+    \triangleq
+    \mathbb{P}_{s}^{\pi}(\tau_{0} < \infty),
+    \qquad
+    \tau_{0}
+    \triangleq
+    \inf\{t \geq 0 : S_t = 0\}.
+\end{equation*}
+\begin{equation*}
+    \implies
+    \rho^{\pi}(s)
+    =
+    \sum_{s'}
+    P(s' \mid s, \pi(s))
+    \rho^{\pi}(s')
+\end{equation*}
+
+\begin{align*}
+    \rho^{\mu}(0)
+    & =
+    1
+    \\
+    \rho^{\mu}(4)
+    & =
+    0
+    \\
+    \rho^{\mu}(2)
+    & =
+    q
+    \rho^{\mu}(0)
+    +
+    p
+    \rho^{\mu}(4)
+    =
+    q
+\end{align*}
+\begin{align*}
+    \rho^{\nu}(0)
+    & =
+    1
+    \\
+    \rho^{\nu}(4)
+    & =
+    0
+    \\
+    \rho^{\nu}(1)
+    & =
+    q
+    \rho^{\nu}(0)
+    +
+    p
+    \rho^{\nu}(2)
+    =
+    q
+    +
+    p
+    \rho^{\nu}(2)
+    \\
+    \rho^{\nu}(3)
+    & =
+    q
+    \rho^{\nu}(2)
+    +
+    p
+    \rho^{\nu}(4)
+    =
+    q
+    \rho^{\nu}(2)
+    \\
+    \rho^{\nu}(2)
+    & =
+    q
+    \rho^{\nu}(1)
+    +
+    p
+    \rho^{\nu}(3)
+    =
+    q
+    \left[
+        q
+        +
+        p
+        \rho^{\nu}(2)
+    \right]
+    +
+    p
+    \left[
+        q
+        \rho^{\nu}(2)
+    \right]
+    =
+    q^2
+    +
+    2
+    p
+    q
+    \rho^{\nu}(2)
+    \\
+    \implies
+    &
+    \rho^{\nu}(2)
+    =
+    \frac{q^2}{1 - 2pq}
+\end{align*}
+\begin{equation*}
+    \therefore
+    \quad
+    \boxed{
+        \rho^{\mu}(2)
+        =
+        q
+    },
+    \quad
+    \boxed{
+        \rho^{\nu}(2)
+        =
+        \frac{q^2}{1 - 2pq}
+    }
+\end{equation*}
+
+Since \( p \in (\frac{1}{2}, 1) \), we have
+\begin{equation*}
+    1
+    >
+    p
+    >
+    \frac{1}{2}
+    \implies
+    0
+    <
+    q
+    <
+    \frac{1}{2}
+    \implies
+    2 q
+    <
+    1
+    \implies
+    2 p q
+    <
+    p
+    \implies
+    1 - 2 p q
+    >
+    1 - p
+    =
+    q
+\end{equation*}
+\begin{equation*}
+    \implies
+    \frac{q}{1 - 2pq}
+    <
+    1
+    \implies
+    \frac{q^2}{1 - 2pq}
+    <
+    q
+    \implies
+    \boxed{
+        \rho^{\nu}(2)
+        <
+        \rho^{\mu}(2)
+    }
+\end{equation*}
+Hence, policy \( \nu \) has a smaller probability of ruin.
