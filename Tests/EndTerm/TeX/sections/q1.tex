@@ -1054,3 +1054,284 @@ We can then see that the only candidates for an optimal stationary deterministic
 \subsubsection*{(c)}
 
 Policy \( \mu \) is optimal for the risk-neutral case if \( T^{0} V_{\mu}^{N} = V_{\mu}^{N} = T_{\mu}^{0} V_{\mu}^{N} \).
+
+Since \( \mu \) and \( \nu \) are the only candidates for an optimal stationary deterministic policy, we can see that if supposing \( p \gamma + 2 p q \gamma^{2} < 1 \), then
+\begin{align*}
+    V_{\ast}^{N}(1)
+    & =
+    \gamma
+    p
+    V_{\ast}^{N}(2)
+    \\
+    V_{\ast}^{N}(2)
+    & =
+    \max \left\{
+        \gamma
+        q
+        V_{\ast}^{N}(1)
+        +
+        \gamma
+        p
+        V_{\ast}^{N}(3),
+        \;
+        \frac{
+            \gamma
+            p
+            R
+        }{1 - \gamma}
+    \right\}
+    \\
+    V_{\ast}^{N}(3)
+    & =
+    \gamma
+    q
+    V_{\ast}^{N}(2)
+    +
+    \frac{
+        \gamma
+        p
+        R
+    }{1 - \gamma}
+\end{align*}
+\begin{align*}
+    \implies
+    V_{\ast}^{N}(2)
+    & =
+    \max \left\{
+        \gamma
+        q
+        \left[
+            \gamma
+            p
+            V_{\ast}^{N}(2)
+        \right]
+        +
+        \gamma
+        p
+        \left[
+            \gamma
+            q
+            V_{\ast}^{N}(2)
+            +
+            \frac{
+                \gamma
+                p
+                R
+            }{1 - \gamma}
+        \right]
+        ,
+        \;
+        \frac{
+            \gamma
+            p
+            R
+        }{1 - \gamma}
+    \right\}
+    \\ & =
+    \max \left\{
+        2
+        p
+        q
+        \gamma^{2}
+        V_{\ast}^{N}(2)
+        +
+        p
+        \gamma
+        \frac{
+            \gamma
+            p
+            R
+        }{1 - \gamma}
+        ,
+        \;
+        \frac{
+            \gamma
+            p
+            R
+        }{1 - \gamma}
+    \right\}
+\end{align*}
+So, what remains to be shown is that if \( p \gamma + 2 p q \gamma^{2} < 1 \), then
+\begin{equation*}
+    2
+    p
+    q
+    \gamma^{2}
+    V_{\ast}^{N}(2)
+    +
+    p
+    \gamma
+    \frac{
+        \gamma
+        p
+        R
+    }{1 - \gamma}
+    <
+    \frac{
+        \gamma
+        p
+        R
+    }{1 - \gamma},
+    \qquad
+    V_{\ast}^{N}(2)
+    =
+    \frac{
+        \gamma
+        p
+        R
+    }{1 - \gamma}
+\end{equation*}
+We can show this by showing its converse.
+Now, if
+\begin{equation*}
+    2
+    p
+    q
+    \gamma^{2}
+    V_{\ast}^{N}(2)
+    +
+    p
+    \gamma
+    \frac{
+        \gamma
+        p
+        R
+    }{1 - \gamma}
+    \geq
+    \frac{
+        \gamma
+        p
+        R
+    }{1 - \gamma},
+    \qquad
+    V_{\ast}^{N}(2)
+    =
+    2
+    p
+    q
+    \gamma^{2}
+    V_{\ast}^{N}(2)
+    +
+    p
+    \gamma
+    \frac{
+        \gamma
+        p
+        R
+    }{1 - \gamma}
+\end{equation*}
+\begin{equation*}
+    \implies
+    V_{\ast}^{N}(2)
+    =
+    \frac{1}{
+        1
+        -
+        2
+        p
+        q
+        \gamma^{2}
+    }
+    p
+    \gamma
+    \frac{
+        \gamma
+        p
+        R
+    }{1 - \gamma}
+    \implies
+    p
+    \gamma
+    \left[
+        \frac{
+            2
+            p
+            q
+            \gamma^{2}
+        }{
+            1
+            -
+            2
+            p
+            q
+            \gamma^{2}
+        }
+    \right]
+    \geq
+    1
+    -
+    p
+    \gamma
+    \implies
+    \frac{
+        2
+        p
+        q
+        \gamma^{2}
+    }{
+        1
+        -
+        2
+        p
+        q
+        \gamma^{2}
+    }
+    \geq
+    \frac{
+        1
+        -
+        p
+        \gamma
+    }{
+        p
+        \gamma
+    }
+\end{equation*}
+\begin{equation*}
+    \implies
+    \cancel{
+        (
+            2
+            p
+            q
+            \gamma^{2}
+        )(
+            p
+            q
+        )
+    }
+    \geq
+    1
+    -
+    p
+    \gamma
+    -
+    2
+    p
+    q
+    \gamma^{2}
+    +
+    \cancel{
+        (
+            2
+            p
+            q
+            \gamma^{2}
+        )(
+            p
+            q
+        )
+    }
+    \implies
+    p
+    \gamma
+    +
+    2
+    p
+    q
+    \gamma^{2}
+    \geq
+    1
+\end{equation*}
+Hence, shown.
+Therefore, \( \mu \) is the unique optimal deterministic stationary policy for the risk-neutral formulation if \( p \gamma + 2 p q \gamma^{2} < 1 \).
