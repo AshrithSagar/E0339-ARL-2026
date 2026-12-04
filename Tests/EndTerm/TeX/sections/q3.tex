@@ -38,6 +38,32 @@ Further, let $T_{\pi}$ denote the exponentially discounted policy-specific Q-val
 
 \subsection*{Solution}
 
+\begin{center}
+    \begin{tikzpicture}[
+            >={Stealth[length=2mm]},
+            node distance=4cm,
+            every state/.style={minimum size=10mm, thick},
+            every edge/.append style={thick},
+            lbl/.style={font=\small, fill=white, inner sep=1pt, align=center},
+        ]
+        \node[state] (s) {$s$};
+        \node[state, accepting, right=of s] (g) {$g$};
+
+        \path[->]
+        (s) edge[loop above] node[lbl, above] {Stay, $r = 2$} (s)
+        (s) edge[blue] node[lbl, above] {Exit, $r = 0$} (g)
+        (g) edge[loop above] node[lbl, above] {$r = 7$} (g);
+    \end{tikzpicture}
+
+    \smallskip
+    {\small
+        MDP;\@
+        At $s$: Stay (reward $2$, remain at $s$) or Exit (reward $0$, move to $g$);
+        $g$ is absorbing with a single action of reward $7$.
+        The policy $\mu$ chooses Exit (blue).
+    }
+\end{center}
+
 \begin{align*}
     Q_{\pi}(s, a)
     & =
