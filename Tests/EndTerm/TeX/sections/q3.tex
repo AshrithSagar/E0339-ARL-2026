@@ -307,3 +307,44 @@ Further, let $T_{\pi}$ denote the exponentially discounted policy-specific Q-val
         -\frac{7}{2}
     }
 \end{equation*}
+
+\begin{align*}
+    \nu(s)
+    & \in
+    {\arg\max}_{a \in \{ \text{Stay}, \text{Exit} \}}
+    Q_{\mu}^{\mathrm{QH}}(s, a)
+    =
+    \arg\max \left\{
+        -\frac{17}{2},
+        -14
+    \right\}
+    =
+    \{
+        \text{Stay}
+    \}
+    \\
+    \nu(g)
+    & \in
+    {\arg\max}_{a \in \{ \text{Stay} \}}
+    Q_{\mu}^{\mathrm{QH}}(g, a)
+    =
+    \arg\max \left\{
+        -\frac{7}{2}
+    \right\}
+    =
+    \{
+        \text{Stay}
+    \}
+\end{align*}
+Thereby, the stationary deterministic policy \( \nu \) that is greedy with respect to \( Q_{\mu}^{\mathrm{QH}} \) is
+\begin{equation*}
+    \boxed{
+        \nu(s)
+        =
+        \text{Stay},
+        \quad
+        \nu(g)
+        =
+        \text{Stay}
+    }
+\end{equation*}
