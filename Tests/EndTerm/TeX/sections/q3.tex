@@ -52,14 +52,14 @@ Further, let $T_{\pi}$ denote the exponentially discounted policy-specific Q-val
         \path[->]
         (s) edge[loop above] node[lbl, above] {Stay, $r = 2$} (s)
         (s) edge[blue] node[lbl, above] {Exit, $r = 0$} (g)
-        (g) edge[loop above] node[lbl, above] {$r = 7$} (g);
+        (g) edge[loop above] node[lbl, above] {$\sim$ Stay, $r = 7$} (g);
     \end{tikzpicture}
 
     \smallskip
     {\small
         MDP;\@
         At $s$: Stay (reward $2$, remain at $s$) or Exit (reward $0$, move to $g$);
-        $g$ is absorbing with a single action of reward $7$.
+        $g$ is absorbing with a single action (call it Stay) of reward $7$.
         The policy $\mu$ chooses Exit (blue).
     }
 \end{center}
@@ -117,3 +117,193 @@ Further, let $T_{\pi}$ denote the exponentially discounted policy-specific Q-val
     \beta
     Q_{\pi}(s, a)
 \end{align*}
+
+\subsubsection*{(b)}
+
+\begin{align*}
+    Q_{\mu}(g, \text{Stay})
+    & =
+    r(g, \text{Stay})
+    +
+    \frac{1}{2}
+    \left[
+        Q_{\mu}(s, \text{Exit})
+        +
+        Q_{\mu}(g, \text{Stay})
+    \right]
+    =
+    7
+    +
+    \frac{1}{2}
+    \left[
+        Q_{\mu}(s, \text{Exit})
+        +
+        Q_{\mu}(g, \text{Stay})
+    \right]
+    \\
+    Q_{\mu}(s, \text{Stay})
+    & =
+    r(s, \text{Stay})
+    +
+    \frac{1}{2}
+    \left[
+        Q_{\mu}(s, \text{Exit})
+        +
+        Q_{\mu}(g, \text{Stay})
+    \right]
+    =
+    2
+    +
+    \frac{1}{2}
+    \left[
+        Q_{\mu}(s, \text{Exit})
+        +
+        Q_{\mu}(g, \text{Stay})
+    \right]
+    \\
+    Q_{\mu}(s, \text{Exit})
+    & =
+    r(s, \text{Exit})
+    +
+    \frac{1}{2}
+    \left[
+        Q_{\mu}(s, \text{Exit})
+        +
+        Q_{\mu}(g, \text{Stay})
+    \right]
+    =
+    \frac{1}{2}
+    \left[
+        Q_{\mu}(s, \text{Exit})
+        +
+        Q_{\mu}(g, \text{Stay})
+    \right]
+\end{align*}
+\begin{align*}
+    \implies
+    Q_{\mu}(s, \text{Exit})
+    & =
+    2
+    \;
+    Q_{\mu}(g, \text{Stay})
+    \\
+    \implies
+    Q_{\mu}(g, \text{Stay})
+    & =
+    7 \times -2
+    =
+    -14
+    \implies
+    Q_{\mu}(s, \text{Exit})
+    =
+    -28
+    \\
+    \implies
+    Q_{\mu}(s, \text{Stay})
+    & =
+    2
+    -
+    \frac{1}{2} [- 28 - 14]
+    =
+    2
+    -
+    21
+    =
+    -19
+\end{align*}
+\begin{equation*}
+    \therefore
+    \quad
+    \boxed{
+        Q_{\mu}(s, \text{Stay})
+        =
+        -19,
+        \quad
+        Q_{\mu}(s, \text{Exit})
+        =
+        -28,
+        \quad
+        Q_{\mu}(g, \text{Stay})
+        =
+        -14
+    }
+\end{equation*}
+
+\begin{align*}
+    Q_{\mu}^{\mathrm{QH}}(g, \text{Stay})
+    & =
+    \left(
+        1
+        -
+        \beta
+    \right)
+    r(g, \text{Stay})
+    +
+    \beta
+    Q_{\mu}(g, \text{Stay})
+    =
+    \frac{1}{2}
+    (7)
+    +
+    \frac{1}{2}
+    (-14)
+    =
+    -\frac{7}{2}
+    \\
+    Q_{\mu}^{\mathrm{QH}}(s, \text{Stay})
+    & =
+    \left(
+        1
+        -
+        \beta
+    \right)
+    r(s, \text{Stay})
+    +
+    \beta
+    Q_{\mu}(s, \text{Stay})
+    =
+    \frac{1}{2}
+    (2)
+    +
+    \frac{1}{2}
+    (-19)
+    =
+    -\frac{17}{2}
+    \\
+    Q_{\mu}^{\mathrm{QH}}(s, \text{Exit})
+    & =
+    \left(
+        1
+        -
+        \beta
+    \right)
+    r(s, \text{Exit})
+    +
+    \beta
+    Q_{\mu}(s, \text{Exit})
+    =
+    \frac{1}{2}
+    (0)
+    +
+    \frac{1}{2}
+    (-28)
+    =
+    -14
+\end{align*}
+\begin{equation*}
+    \therefore
+    \quad
+    \boxed{
+        Q_{\mu}^{\mathrm{QH}}(s, \text{Stay})
+        =
+        -\frac{17}{2},
+        \quad
+        Q_{\mu}^{\mathrm{QH}}(s, \text{Exit})
+        =
+        -14,
+        \quad
+        Q_{\mu}^{\mathrm{QH}}(g, \text{Stay})
+        =
+        -\frac{7}{2}
+    }
+\end{equation*}
