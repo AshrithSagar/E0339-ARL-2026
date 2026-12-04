@@ -2005,37 +2005,27 @@ Hence, policy \( \nu \) has a smaller probability of ruin.
 
 \subsubsection*{(f)}
 
-As seen before, as \( R \to \infty \), we have
 \begin{equation*}
-    V_{\mu}^{P}(2; \lambda)
+    V_{\pi}^{D}(s; \lambda)
     =
+    r(s, \pi(s))
     -
     \frac{1}{\lambda}
-    \ln \left[
-        q
-        +
-        p
-        e^{
-            -
-            \frac{
-                \gamma
-                \lambda
-                R
-            }{1 - \gamma}
-        }
-    \right]
-    =
-    -
-    \frac{1}{\lambda}
-    \ln [q]
-    =
-    -
-    \frac{1}{\lambda}
-    \ln \rho^{\mu}(2)
+    \ln
+    \sum_{s'}
+    P(s' \mid s, \pi(s))
+    \;
+    e^{
+        -
+        \gamma
+        \lambda
+        V_{\pi}^{D}(s'; \gamma \lambda)
+    }
 \end{equation*}
-Now,
+
+For \( \pi \in \{ \mu, \nu \} \),
 \begin{align*}
-    V_{\nu}^{P}(0; \lambda)
+    V_{\pi}^{D}(0; \lambda)
     & =
     -
     \frac{1}{\lambda}
@@ -2044,14 +2034,13 @@ Now,
         -
         \gamma
         \lambda
-        V_{\nu}^{P}(0; \lambda)
+        V_{\pi}^{D}(0; \gamma \lambda)
     }
-    \implies
-    V_{\nu}^{P}(0; \lambda)
     =
-    0
+    \gamma
+    V_{\pi}^{D}(0; \gamma \lambda)
     \\
-    V_{\nu}^{P}(4; \lambda)
+    V_{\pi}^{D}(4; \lambda)
     & =
     r(4, 0)
     -
@@ -2061,15 +2050,16 @@ Now,
         -
         \gamma
         \lambda
-        V_{\nu}^{P}(4; \lambda)
+        V_{\pi}^{D}(4; \gamma \lambda)
     }
-    \implies
-    V_{\nu}^{P}(4; \lambda)
     =
-    \frac{R}{1 - \gamma}
+    R
+    +
+    \gamma
+    V_{\pi}^{D}(4; \gamma \lambda)
 \end{align*}
 \begin{align*}
-    V_{\nu}^{P}(1; \lambda)
+    V_{\pi}^{D}(1; \lambda)
     & =
     -
     \frac{1}{\lambda}
@@ -2079,7 +2069,7 @@ Now,
             -
             \gamma
             \lambda
-            V_{\nu}^{P}(0; \lambda)
+            V_{\pi}^{D}(0; \gamma \lambda)
         }
         +
         p
@@ -2087,25 +2077,11 @@ Now,
             -
             \gamma
             \lambda
-            V_{\nu}^{P}(2; \lambda)
-        }
-    \right]
-    =
-    -
-    \frac{1}{\lambda}
-    \ln \left[
-        q
-        +
-        p
-        e^{
-            -
-            \gamma
-            \lambda
-            V_{\nu}^{P}(2; \lambda)
+            V_{\pi}^{D}(2; \gamma \lambda)
         }
     \right]
     \\
-    V_{\nu}^{P}(3; \lambda)
+    V_{\pi}^{D}(3; \lambda)
     & =
     -
     \frac{1}{\lambda}
@@ -2115,7 +2091,7 @@ Now,
             -
             \gamma
             \lambda
-            V_{\nu}^{P}(2; \lambda)
+            V_{\pi}^{D}(2; \gamma \lambda)
         }
         +
         p
@@ -2123,10 +2099,13 @@ Now,
             -
             \gamma
             \lambda
-            V_{\nu}^{P}(4; \lambda)
+            V_{\pi}^{D}(4; \gamma \lambda)
         }
     \right]
-    =
+\end{align*}
+\begin{align*}
+    V_{\mu}^{D}(2; \lambda)
+    & =
     -
     \frac{1}{\lambda}
     \ln \left[
@@ -2135,7 +2114,113 @@ Now,
             -
             \gamma
             \lambda
-            V_{\nu}^{P}(2; \lambda)
+            V_{\mu}^{D}(0; \gamma \lambda)
+        }
+        +
+        p
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\mu}^{D}(4; \gamma \lambda)
+        }
+    \right]
+    \\
+    V_{\nu}^{D}(2; \lambda)
+    & =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\nu}^{D}(1; \gamma \lambda)
+        }
+        +
+        p
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\nu}^{D}(3; \gamma \lambda)
+        }
+    \right]
+\end{align*}
+
+Now,
+\begin{equation*}
+    V_{\pi}^{D}(s; \lambda)
+    =
+    -
+    \frac{1}{\lambda}
+    \ln
+    \mathbb{E} \left[
+        e^{
+            -
+            \lambda
+            G_{s}^{\pi}
+        }
+    \right]
+\end{equation*}
+
+For \( \pi \in \{ \mu, \nu \} \),
+\begin{align*}
+    V_{\pi}^{D}(0; \lambda)
+    & =
+    0
+    \\
+    V_{\pi}^{D}(4; \lambda)
+    & =
+    \frac{R}{1 - \gamma}
+\end{align*}
+\begin{align*}
+    V_{\pi}^{D}(1; \lambda)
+    & =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        +
+        p
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\pi}^{D}(2; \gamma \lambda)
+        }
+    \right]
+    \implies
+    V_{\pi}^{D}(2; \lambda)
+    =
+    -
+    \frac{1}{\lambda}
+    \ln
+    \frac{1}{p}
+    \left[
+        e^{
+            -
+            \lambda
+            V_{\pi}^{D} \left(
+                1; \frac{\lambda}{\gamma}
+            \right)
+        }
+        -
+        q
+    \right]
+    \\
+    V_{\pi}^{D}(3; \lambda)
+    & =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\pi}^{D}(2; \gamma \lambda)
         }
         +
         p
@@ -2148,33 +2233,10 @@ Now,
             }{1 - \gamma}
         }
     \right]
-    \\
-    V_{\nu}^{P}(2; \lambda)
-    & =
-    -
-    \frac{1}{\lambda}
-    \ln \left[
-        q
-        e^{
-            -
-            \gamma
-            \lambda
-            V_{\nu}^{P}(1; \lambda)
-        }
-        +
-        p
-        e^{
-            -
-            \gamma
-            \lambda
-            V_{\nu}^{P}(3; \lambda)
-        }
-    \right]
 \end{align*}
-and as \( R \to \infty \), we have
-\begin{align*}
-    V_{\nu}^{P}(1; \lambda)
-    & =
+\begin{equation*}
+    V_{\mu}^{D}(2; \lambda)
+    =
     -
     \frac{1}{\lambda}
     \ln \left[
@@ -2183,195 +2245,49 @@ and as \( R \to \infty \), we have
         p
         e^{
             -
-            \gamma
-            \lambda
-            V_{\nu}^{P}(2; \lambda)
-        }
-    \right]
-    \implies
-    q
-    e^{
-        -
-        \gamma
-        \lambda
-        V_{\nu}^{P}(1; \lambda)
-    }
-    =
-    q
-    {\left[
-            q
-            +
-            p
-            e^{
-                -
+            \frac{
                 \gamma
                 \lambda
-                V_{\nu}^{P}(2; \lambda)
-            }
-    \right]}^{\gamma}
-    \\
-    V_{\nu}^{P}(3; \lambda)
-    & =
-    -
-    \frac{1}{\lambda}
-    \ln \left[
-        q
-        e^{
-            -
-            \gamma
-            \lambda
-            V_{\nu}^{P}(2; \lambda)
+                R
+            }{1 - \gamma}
         }
     \right]
     \implies
-    p
-    e^{
-        -
-        \gamma
-        \lambda
-        V_{\nu}^{P}(3; \lambda)
-    }
-    =
-    p
-    {\left[
-            q
-            e^{
-                -
-                \gamma
-                \lambda
-                V_{\nu}^{P}(2; \lambda)
-            }
-    \right]}^{\gamma}
-    =
-    p
-    q^{\gamma}
-    e^{
-        -
-        \gamma^{2}
-        \lambda
-        V_{\nu}^{P}(2; \lambda)
-    }
-    \\
-    V_{\nu}^{P}(2; \lambda)
-    & =
-    -
-    \frac{1}{\lambda}
-    \ln \left[
-        q
-        e^{
-            -
-            \gamma
-            \lambda
-            V_{\nu}^{P}(1; \lambda)
-        }
-        +
-        p
-        e^{
-            -
-            \gamma
-            \lambda
-            V_{\nu}^{P}(3; \lambda)
-        }
-    \right]
-    \\
-    \implies
-    &
-    V_{\nu}^{P}(2; \lambda)
+    \lim_{R \to \infty}
+    V_{\mu}^{D}(2; \lambda)
     =
     -
     \frac{1}{\lambda}
     \ln \left[
         q
-        {\left[
-                q
-                +
-                p
-                e^{
-                    -
-                    \gamma
-                    \lambda
-                    V_{\nu}^{P}(2; \lambda)
-                }
-        \right]}^{\gamma}
-        +
-        p
-        q^{\gamma}
-        e^{
-            -
-            \gamma^{2}
-            \lambda
-            V_{\nu}^{P}(2; \lambda)
-        }
     \right]
-    \\
-    \implies
-    &
-    e^{
-        -
-        \gamma
-        \lambda
-        V_{\nu}^{P}(2; \lambda)
-    }
     =
-    {\left[
-            q
-            {\left[
-                    q
-                    +
-                    p
-                    e^{
-                        -
-                        \gamma
-                        \lambda
-                        V_{\nu}^{P}(2; \lambda)
-                    }
-            \right]}^{\gamma}
-            +
-            p
-            q^{\gamma}
-            e^{
-                -
-                \gamma^{2}
-                \lambda
-                V_{\nu}^{P}(2; \lambda)
-            }
-    \right]}^{\gamma}
-\end{align*}
-Let \(
-    e^{
-        -
-        \gamma
-        \lambda
-        V_{\nu}^{P}(2; \lambda)
-    }
-    \triangleq
-    u
-\), then we have
-\begin{equation*}
-    u
-    =
-    {\left[
-            q {[q + p u]}^{\gamma}
-            +
-            p q^{\gamma} u^{\gamma}
-    \right]}^{\gamma}
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        \rho^{\mu}(2)
+    \right]
 \end{equation*}
-We should expect
-\begin{equation*}
-    u
-    =
-    {\left[
-            \frac{q^2}{1 - 2pq}
-    \right]}^{\gamma}
-\end{equation*}
-
-Since \(
-    \rho^{\nu}(2)
-    <
-    \rho^{\mu}(2)
-\), we can then see that
 \begin{equation*}
     V_{\nu}^{D}(2; \lambda)
-    >
-    V_{\mu}^{D}(2; \lambda)
+    =
+    -
+    \frac{1}{\lambda}
+    \ln \left[
+        q
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\nu}^{D}(1; \gamma \lambda)
+        }
+        +
+        p
+        e^{
+            -
+            \gamma
+            \lambda
+            V_{\nu}^{D}(3; \gamma \lambda)
+        }
+    \right]
 \end{equation*}
