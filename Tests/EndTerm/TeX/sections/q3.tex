@@ -31,9 +31,63 @@ Further, let $T_{\pi}$ denote the exponentially discounted policy-specific Q-val
         \begin{equation*}
             Q_{\mu} \leq T_{\nu} Q_{\mu}
         \end{equation*}
-        holds for the above MDP.
+        holds for the above MDP.\@
 
         Justify your answer and discuss its implications for extending classical reliable policy iteration to quasi-hyperbolic discounting.
 \end{itemize}
 
 \subsection*{Solution}
+
+\begin{align*}
+    Q_{\pi}(s, a)
+    & =
+    r(s, a)
+    +
+    \gamma
+    \sum_{s'}
+    P(s' \mid s, a)
+    \;
+    V_{\pi}(s'),
+    \qquad
+    V_{\pi}(s)
+    =
+    Q_{\pi}(s, \pi(s))
+    \\
+    Q_{\pi}^{\mathrm{QH}}(s, a)
+    & =
+    r(s, a)
+    +
+    \beta
+    \gamma
+    \sum_{s'}
+    P(s' \mid s, a)
+    \;
+    V_{\pi}(s')
+\end{align*}
+
+\subsubsection*{(a)}
+
+\begin{align*}
+    \implies
+    \left[
+        Q_{\pi}^{\mathrm{QH}}(s, a)
+        -
+        r(s, a)
+    \right]
+    & =
+    \beta
+    \left[
+        Q_{\pi}(s, a)
+        -
+        r(s, a)
+    \right]
+    \\
+    \implies
+    Q_{\pi}^{\mathrm{QH}}(s, a)
+    & =
+    (1 - \beta)
+    r(s, a)
+    +
+    \beta
+    Q_{\pi}(s, a)
+\end{align*}
