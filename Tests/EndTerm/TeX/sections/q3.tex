@@ -516,3 +516,102 @@ and from part (b), we have that
     =
     \text{Stay}
 \end{equation*}
+\begin{align*}
+    (T_{\nu} Q_{\mu}^{\mathrm{QH}})(s, a)
+    & =
+    r(s, a)
+    +
+    \gamma
+    \sum_{s'}
+    P(s' \mid s, a)
+    \;
+    Q_{\mu}^{\mathrm{QH}}(s', \nu(s'))
+    \\
+    \implies
+    (T_{\nu} Q_{\mu}^{\mathrm{QH}})(s, \text{Stay})
+    & =
+    2
+    +
+    \frac{1}{2}
+    \left[
+        Q_{\mu}^{\mathrm{QH}}(s, \text{Stay})
+        +
+        Q_{\mu}^{\mathrm{QH}}(g, \text{Stay})
+    \right]
+    =
+    2
+    +
+    \frac{1}{2}
+    \left[
+        - \frac{17}{2} - \frac{7}{2}
+    \right]
+    =
+    -4
+    \\
+    \implies
+    (T_{\nu} Q_{\mu}^{\mathrm{QH}})(s, \text{Exit})
+    & =
+    \frac{1}{2}
+    \left[
+        Q_{\mu}^{\mathrm{QH}}(s, \text{Stay})
+        +
+        Q_{\mu}^{\mathrm{QH}}(g, \text{Stay})
+    \right]
+    =
+    \frac{1}{2}
+    \left[
+        - \frac{17}{2} - \frac{7}{2}
+    \right]
+    =
+    -6
+    \\
+    \implies
+    (T_{\nu} Q_{\mu}^{\mathrm{QH}})(g, \text{Stay})
+    & =
+    7
+    +
+    \frac{1}{2}
+    \left[
+        Q_{\mu}^{\mathrm{QH}}(s, \text{Stay})
+        +
+        Q_{\mu}^{\mathrm{QH}}(g, \text{Stay})
+    \right]
+    =
+    7
+    +
+    \frac{1}{2}
+    \left[
+        - \frac{17}{2} - \frac{7}{2}
+    \right]
+    =
+    1
+\end{align*}
+\begin{equation*}
+    \implies
+    Q^{\mathrm{QH}}_{\mu}
+    =
+    \begin{bmatrix}
+        -\frac{17}{2} \\
+        -14 \\
+        -\frac{7}{2}
+    \end{bmatrix},
+    \quad
+    T_{\nu} Q^{\mathrm{QH}}_{\mu}
+    =
+    \begin{bmatrix}
+        -4 \\
+        -6 \\
+        1
+    \end{bmatrix}
+    \quad
+    \implies
+    \quad
+    Q_{\mu}^{\mathrm{QH}}
+    \leq
+    T_{\nu} Q_{\mu}^{\mathrm{QH}}
+\end{equation*}
+Hence, \(
+    Q_{\mu}^{\mathrm{QH}}
+    \leq
+    T_{\nu} Q_{\mu}^{\mathrm{QH}}
+\) holds for the quasi-hyperbolic case for the above MDP.\@
