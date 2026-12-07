@@ -127,19 +127,27 @@ Further, let $T_{\pi}$ denote the exponentially discounted policy-specific Q-val
     +
     \frac{1}{2}
     \left[
-        Q_{\mu}(s, \text{Exit})
-        +
         Q_{\mu}(g, \text{Stay})
     \right]
+    \implies
+    Q_{\mu}(g, \text{Stay})
     =
-    7
+    \frac{7}{1 - \frac{1}{2}}
+    =
+    14
+    \\
+    Q_{\mu}(s, \text{Exit})
+    & =
+    r(s, \text{Exit})
     +
     \frac{1}{2}
     \left[
-        Q_{\mu}(s, \text{Exit})
-        +
         Q_{\mu}(g, \text{Stay})
     \right]
+    =
+    \frac{14}{2}
+    =
+    7
     \\
     Q_{\mu}(s, \text{Stay})
     & =
@@ -148,68 +156,15 @@ Further, let $T_{\pi}$ denote the exponentially discounted policy-specific Q-val
     \frac{1}{2}
     \left[
         Q_{\mu}(s, \text{Exit})
-        +
-        Q_{\mu}(g, \text{Stay})
     \right]
     =
     2
     +
-    \frac{1}{2}
-    \left[
-        Q_{\mu}(s, \text{Exit})
-        +
-        Q_{\mu}(g, \text{Stay})
-    \right]
-    \\
-    Q_{\mu}(s, \text{Exit})
-    & =
-    r(s, \text{Exit})
-    +
-    \frac{1}{2}
-    \left[
-        Q_{\mu}(s, \text{Exit})
-        +
-        Q_{\mu}(g, \text{Stay})
-    \right]
+    \frac{7}{2}
     =
-    \frac{1}{2}
-    \left[
-        Q_{\mu}(s, \text{Exit})
-        +
-        Q_{\mu}(g, \text{Stay})
-    \right]
-\end{align*}
-\begin{align*}
-    \implies
-    Q_{\mu}(s, \text{Exit})
-    & =
-    2
-    \;
-    Q_{\mu}(g, \text{Stay})
-    \\
-    \implies
-    Q_{\mu}(g, \text{Stay})
-    & =
-    7 \times -2
+    \frac{11}{2}
     =
-    -14
-    \implies
-    Q_{\mu}(s, \text{Exit})
-    =
-    -28
-    \\
-    \implies
-    Q_{\mu}(s, \text{Stay})
-    & =
-    2
-    -
-    \frac{1}{2} [- 28 - 14]
-    =
-    2
-    -
-    21
-    =
-    -19
+    5.5
 \end{align*}
 \begin{equation*}
     \therefore
@@ -217,15 +172,15 @@ Further, let $T_{\pi}$ denote the exponentially discounted policy-specific Q-val
     \boxed{
         Q_{\mu}(s, \text{Stay})
         =
-        -19,
+        5.5,
         \quad
         Q_{\mu}(s, \text{Exit})
         =
-        -28,
+        7,
         \quad
         Q_{\mu}(g, \text{Stay})
         =
-        -14
+        14
     }
 \end{equation*}
 
@@ -246,9 +201,11 @@ Further, let $T_{\pi}$ denote the exponentially discounted policy-specific Q-val
     (7)
     +
     \frac{1}{2}
-    (-14)
+    (14)
     =
-    -\frac{7}{2}
+    \frac{21}{2}
+    =
+    10.5
     \\
     Q_{\mu}^{\mathrm{QH}}(s, \text{Stay})
     & =
@@ -266,9 +223,13 @@ Further, let $T_{\pi}$ denote the exponentially discounted policy-specific Q-val
     (2)
     +
     \frac{1}{2}
-    (-19)
+    \left[
+        \frac{11}{2}
+    \right]
     =
-    -\frac{17}{2}
+    \frac{15}{4}
+    =
+    3.75
     \\
     Q_{\mu}^{\mathrm{QH}}(s, \text{Exit})
     & =
@@ -286,9 +247,11 @@ Further, let $T_{\pi}$ denote the exponentially discounted policy-specific Q-val
     (0)
     +
     \frac{1}{2}
-    (-28)
+    (7)
     =
-    -14
+    \frac{7}{2}
+    =
+    3.5
 \end{align*}
 \begin{equation*}
     \therefore
@@ -296,15 +259,15 @@ Further, let $T_{\pi}$ denote the exponentially discounted policy-specific Q-val
     \boxed{
         Q_{\mu}^{\mathrm{QH}}(s, \text{Stay})
         =
-        -\frac{17}{2},
+        3.75,
         \quad
         Q_{\mu}^{\mathrm{QH}}(s, \text{Exit})
         =
-        -14,
+        3.5,
         \quad
         Q_{\mu}^{\mathrm{QH}}(g, \text{Stay})
         =
-        -\frac{7}{2}
+        10.5
     }
 \end{equation*}
 
@@ -315,8 +278,8 @@ Further, let $T_{\pi}$ denote the exponentially discounted policy-specific Q-val
     Q_{\mu}^{\mathrm{QH}}(s, a)
     =
     \arg\max \left\{
-        -\frac{17}{2},
-        -14
+        3.75,
+        3.5
     \right\}
     =
     \{
@@ -329,7 +292,7 @@ Further, let $T_{\pi}$ denote the exponentially discounted policy-specific Q-val
     Q_{\mu}^{\mathrm{QH}}(g, a)
     =
     \arg\max \left\{
-        -\frac{7}{2}
+        10.5
     \right\}
     =
     \{
@@ -370,21 +333,21 @@ With
 \begin{equation*}
     Q_{\mu}(s, \text{Stay})
     =
-    -19,
+    5.5,
     \quad
     Q_{\mu}(s, \text{Exit})
     =
-    -28,
+    7,
     \quad
     Q_{\mu}(g, \text{Stay})
     =
-    -14
+    14
 \end{equation*}
 we can see that \( \nu \) is given by
 \begin{equation*}
     \nu(s)
     =
-    \text{Stay},
+    \text{Exit},
     \quad
     \nu(g)
     =
@@ -409,36 +372,34 @@ and we have that
     +
     \frac{1}{2}
     \left[
-        Q_{\mu}(s, \text{Stay})
-        +
-        Q_{\mu}(g, \text{Stay})
+        Q_{\mu}(s, \text{Exit})
     \right]
     =
     2
     +
     \frac{1}{2}
     \left[
-        - 19 - 14
+        7
     \right]
     =
-    -\frac{29}{2}
+    \frac{11}{2}
+    =
+    5.5
     \\
     \implies
     (T_{\nu} Q_{\mu})(s, \text{Exit})
     & =
     \frac{1}{2}
     \left[
-        Q_{\mu}(s, \text{Stay})
-        +
         Q_{\mu}(g, \text{Stay})
     \right]
     =
     \frac{1}{2}
     \left[
-        - 19 - 14
+        14
     \right]
     =
-    -\frac{33}{2}
+    7
     \\
     \implies
     (T_{\nu} Q_{\mu})(g, \text{Stay})
@@ -447,8 +408,6 @@ and we have that
     +
     \frac{1}{2}
     \left[
-        Q_{\mu}(s, \text{Stay})
-        +
         Q_{\mu}(g, \text{Stay})
     \right]
     =
@@ -456,28 +415,27 @@ and we have that
     +
     \frac{1}{2}
     \left[
-        - 19 - 14
+        14
     \right]
     =
-    -\frac{19}{2}
+    14
 \end{align*}
 \begin{equation*}
     \implies
     Q_{\mu}
     =
     \begin{bmatrix}
-        -19 \\
-        -28 \\
-        -14
+        5.5 \\
+        7 \\
+        14
     \end{bmatrix},
     \quad
     T_{\nu} Q_{\mu}
     =
-    \frac{1}{2}
     \begin{bmatrix}
-        -29 \\
-        -33 \\
-        -19
+        5.5 \\
+        7 \\
+        14
     \end{bmatrix}
     \quad
     \implies
@@ -496,15 +454,15 @@ Now, for the quasi-hyperbolic discounting case, we have
 \begin{equation*}
     Q_{\mu}^{\mathrm{QH}}(s, \text{Stay})
     =
-    -\frac{17}{2},
+    3.75,
     \quad
     Q_{\mu}^{\mathrm{QH}}(s, \text{Exit})
     =
-    -14,
+    3.5,
     \quad
     Q_{\mu}^{\mathrm{QH}}(g, \text{Stay})
     =
-    -\frac{7}{2}
+    10.5
 \end{equation*}
 and from part (b), we have that
 \begin{equation*}
@@ -535,35 +493,35 @@ and from part (b), we have that
     \frac{1}{2}
     \left[
         Q_{\mu}^{\mathrm{QH}}(s, \text{Stay})
-        +
-        Q_{\mu}^{\mathrm{QH}}(g, \text{Stay})
     \right]
     =
     2
     +
     \frac{1}{2}
     \left[
-        - \frac{17}{2} - \frac{7}{2}
+        \frac{15}{4}
     \right]
     =
-    -4
+    \frac{31}{8}
+    =
+    3.875
     \\
     \implies
     (T_{\nu} Q_{\mu}^{\mathrm{QH}})(s, \text{Exit})
     & =
     \frac{1}{2}
     \left[
-        Q_{\mu}^{\mathrm{QH}}(s, \text{Stay})
-        +
         Q_{\mu}^{\mathrm{QH}}(g, \text{Stay})
     \right]
     =
     \frac{1}{2}
     \left[
-        - \frac{17}{2} - \frac{7}{2}
+        \frac{21}{2}
     \right]
     =
-    -6
+    \frac{21}{4}
+    =
+    5.25
     \\
     \implies
     (T_{\nu} Q_{\mu}^{\mathrm{QH}})(g, \text{Stay})
@@ -572,8 +530,6 @@ and from part (b), we have that
     +
     \frac{1}{2}
     \left[
-        Q_{\mu}^{\mathrm{QH}}(s, \text{Stay})
-        +
         Q_{\mu}^{\mathrm{QH}}(g, \text{Stay})
     \right]
     =
@@ -581,27 +537,27 @@ and from part (b), we have that
     +
     \frac{1}{2}
     \left[
-        - \frac{17}{2} - \frac{7}{2}
+        \frac{21}{2}
     \right]
     =
-    1
+    12.25
 \end{align*}
 \begin{equation*}
     \implies
     Q^{\mathrm{QH}}_{\mu}
     =
     \begin{bmatrix}
-        -\frac{17}{2} \\
-        -14 \\
-        -\frac{7}{2}
+        3.75 \\
+        3.5 \\
+        10.5
     \end{bmatrix},
     \quad
     T_{\nu} Q^{\mathrm{QH}}_{\mu}
     =
     \begin{bmatrix}
-        -4 \\
-        -6 \\
-        1
+        3.875 \\
+        5.25 \\
+        12.25
     \end{bmatrix}
     \quad
     \implies
