@@ -348,3 +348,171 @@ Thereby, the stationary deterministic policy \( \nu \) that is greedy with respe
         \text{Stay}
     }
 \end{equation*}
+
+\subsubsection*{(c)}
+
+We have that
+\begin{equation*}
+    Q
+    \leq
+    T_{\mu}
+    Q
+\end{equation*}
+holds trivially with equality for \( Q_{\mu} \), and we want to verify whether
+\begin{equation*}
+    Q_{\mu}
+    \leq
+    T_{\nu}
+    Q_{\mu}
+\end{equation*}
+where \( \nu \in \mathcal{G}(Q_{\mu}) \).
+With
+\begin{equation*}
+    Q_{\mu}(s, \text{Stay})
+    =
+    -19,
+    \quad
+    Q_{\mu}(s, \text{Exit})
+    =
+    -28,
+    \quad
+    Q_{\mu}(g, \text{Stay})
+    =
+    -14
+\end{equation*}
+we can see that \( \nu \) is given by
+\begin{equation*}
+    \nu(s)
+    =
+    \text{Stay},
+    \quad
+    \nu(g)
+    =
+    \text{Stay}
+\end{equation*}
+and we have that
+\begin{align*}
+    (T_{\nu} Q_{\mu})(s, a)
+    & =
+    r(s, a)
+    +
+    \gamma
+    \sum_{s'}
+    P(s' \mid s, a)
+    \;
+    Q_{\mu}(s', \nu(s'))
+    \\
+    \implies
+    (T_{\nu} Q_{\mu})(s, \text{Stay})
+    & =
+    2
+    +
+    \frac{1}{2}
+    \left[
+        Q_{\mu}(s, \text{Stay})
+        +
+        Q_{\mu}(g, \text{Stay})
+    \right]
+    =
+    2
+    +
+    \frac{1}{2}
+    \left[
+        - 19 - 14
+    \right]
+    =
+    -\frac{29}{2}
+    \\
+    \implies
+    (T_{\nu} Q_{\mu})(s, \text{Exit})
+    & =
+    \frac{1}{2}
+    \left[
+        Q_{\mu}(s, \text{Stay})
+        +
+        Q_{\mu}(g, \text{Stay})
+    \right]
+    =
+    \frac{1}{2}
+    \left[
+        - 19 - 14
+    \right]
+    =
+    -\frac{33}{2}
+    \\
+    \implies
+    (T_{\nu} Q_{\mu})(g, \text{Stay})
+    & =
+    7
+    +
+    \frac{1}{2}
+    \left[
+        Q_{\mu}(s, \text{Stay})
+        +
+        Q_{\mu}(g, \text{Stay})
+    \right]
+    =
+    7
+    +
+    \frac{1}{2}
+    \left[
+        - 19 - 14
+    \right]
+    =
+    -\frac{19}{2}
+\end{align*}
+\begin{equation*}
+    \implies
+    Q_{\mu}
+    =
+    \begin{bmatrix}
+        -19 \\
+        -28 \\
+        -14
+    \end{bmatrix},
+    \quad
+    T_{\nu} Q_{\mu}
+    =
+    \frac{1}{2}
+    \begin{bmatrix}
+        -29 \\
+        -33 \\
+        -19
+    \end{bmatrix}
+    \quad
+    \implies
+    \quad
+    Q_{\mu}
+    \leq
+    T_{\nu} Q_{\mu}
+\end{equation*}
+Hence, \(
+    Q_{\mu}
+    \leq
+    T_{\nu} Q_{\mu}
+\) holds for the above MDP.\@
+
+Now, for the quasi-hyperbolic discounting case, we have
+\begin{equation*}
+    Q_{\mu}^{\mathrm{QH}}(s, \text{Stay})
+    =
+    -\frac{17}{2},
+    \quad
+    Q_{\mu}^{\mathrm{QH}}(s, \text{Exit})
+    =
+    -14,
+    \quad
+    Q_{\mu}^{\mathrm{QH}}(g, \text{Stay})
+    =
+    -\frac{7}{2}
+\end{equation*}
+and from part (b), we have that
+\begin{equation*}
+    \nu(s)
+    =
+    \text{Stay},
+    \quad
+    \nu(g)
+    =
+    \text{Stay}
+\end{equation*}
