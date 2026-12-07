@@ -615,3 +615,29 @@ Hence, \(
     \leq
     T_{\nu} Q_{\mu}^{\mathrm{QH}}
 \) holds for the quasi-hyperbolic case for the above MDP.\@
+
+In general, since classical reliable policy iteration gives us
+\begin{equation*}
+    Q
+    \leq
+    T_{\mu} Q
+    \quad
+    \implies
+    \quad
+    Q
+    \leq
+    T_{\nu} Q,
+    \quad
+    \nu \in \mathcal{G}(Q)
+\end{equation*}
+we can use the relation
+\begin{equation*}
+    Q_{\pi}^{\mathrm{QH}}(s, a)
+    =
+    (1 - \beta)
+    r(s, a)
+    +
+    \beta
+    Q_{\pi}(s, a)
+\end{equation*}
+to prolly see that RPI should also hold for the quasi-hyperbolic case.
